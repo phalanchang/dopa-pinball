@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FNC-002: オブジェクト効果の発動</title>
+<script>/* テーマを描画前適用（チラつき防止 / FNC-001）*/(function(){try{var t=localStorage.getItem("docTheme");if(t&&t!=="default"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}})();</script><link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="rrq-toasts"><a class="rrq-toast" href="../reviews/RRQ-001.html"><span class="rt-icon">💬</span><span class="rt-body"><b>RRQ-001</b> MVP 試遊レビュー（遊んでみて追加・変更したいことを出す）</span><button class="rt-close" title="閉じる" onclick="event.preventDefault();event.stopPropagation();this.closest('.rrq-toast').remove();">×</button></a></div>
+<nav class="sidebar">
+  <div class="brand">📚 開発ドキュメント</div>
+  <div class="nav-top"><a class="toplink" href="../tasklist.html">📋 一覧 (WBS / ガント)</a><a class="toplink" href="../graph.html">🕸 トレース図</a></div>
+  <details class="nav-group" style="--gc:#0969da"><summary><span class="dot"></span><span class="gt">フロー＆規約</span><span class="gcount">5</span><span class="chev">▸</span></summary><ul><li><a href="../index.html">概要・開発フロー</a></li><li><a href="../playbook.html">開発フロー (F0–F8)</a></li><li><a href="../design-method.html">設計の作り方</a></li><li><a href="../conventions.html">ID・規約</a></li><li><a href="../todo-guide.html">ToDo/WBS の使い方</a></li></ul></details><details class="nav-group" style="--gc:#8250df"><summary><span class="dot"></span><span class="gt">F1 願い</span><span class="gcount">1</span><span class="chev">▸</span></summary><ul><li><a href="../vision.html">願い (vision)</a></li></ul></details><details class="nav-group" style="--gc:#1a7f37"><summary><span class="dot"></span><span class="gt">F2 要件</span><span class="gcount">8</span><span class="chev">▸</span></summary><ul><li><a href="../requirements/REQ-000.html">REQ-000</a></li><li><a href="../requirements/REQ-001.html">REQ-001</a></li><li><a href="../requirements/REQ-002.html">REQ-002</a></li><li><a href="../requirements/REQ-003.html">REQ-003</a></li><li><a href="../requirements/REQ-004.html">REQ-004</a></li><li><a href="../requirements/REQ-005.html">REQ-005</a></li><li><a href="../requirements/REQ-006.html">REQ-006</a></li><li><a href="../requirements/REQ-007.html">REQ-007</a></li></ul></details><details class="nav-group" style="--gc:#b3477e"><summary><span class="dot"></span><span class="gt">F3 決定</span><span class="gcount">1</span><span class="chev">▸</span></summary><ul><li><a href="../decisions/ADR-001.html">ADR-001</a></li></ul></details><details class="nav-group" style="--gc:#0f766e" open><summary><span class="dot"></span><span class="gt">F4 設計</span><span class="gcount">11</span><span class="chev">▸</span></summary><details class="nav-subgroup"><summary><span class="sgt">データ (DAT)</span><span class="gcount">2</span><span class="chev">▸</span></summary><ul><li><a href="../design/DAT-001.html">DAT-001</a></li><li><a href="../design/DAT-002.html">DAT-002</a></li></ul></details><details class="nav-subgroup" open><summary><span class="sgt">機能 (FNC)</span><span class="gcount">7</span><span class="chev">▸</span></summary><ul><li><a href="../design/FNC-001.html">FNC-001</a></li><li class="active"><a href="../design/FNC-002.html">FNC-002</a></li><li><a href="../design/FNC-003.html">FNC-003</a></li><li><a href="../design/FNC-004.html">FNC-004</a></li><li><a href="../design/FNC-005.html">FNC-005</a></li><li><a href="../design/FNC-006.html">FNC-006</a></li><li><a href="../design/FNC-007.html">FNC-007</a></li></ul></details><details class="nav-subgroup"><summary><span class="sgt">画面 (SCR)</span><span class="gcount">2</span><span class="chev">▸</span></summary><ul><li><a href="../design/SCR-001.html">SCR-001</a></li><li><a href="../design/SCR-002.html">SCR-002</a></li></ul></details></details><details class="nav-group" style="--gc:#bc4c00"><summary><span class="dot"></span><span class="gt">F6 タスク</span><span class="gcount">1</span><span class="chev">▸</span></summary><ul><li><a href="../tasks/TSK-001.html">TSK-001</a></li></ul></details><details class="nav-group" style="--gc:#7c3aed"><summary><span class="dot"></span><span class="gt">F8 試験</span><span class="gcount">1</span><span class="chev">▸</span></summary><ul><li><a href="../tests/TST-001.html">TST-001</a></li></ul></details><details class="nav-group" style="--gc:#9a3412"><summary><span class="dot"></span><span class="gt">レビュー依頼/記録</span><span class="gcount open" title="レビュー待ち 1 件">1</span><span class="gcount">1</span><span class="chev">▸</span></summary><details class="nav-subgroup"><summary><span class="sgt">レビュー依頼 (RRQ)</span><span class="gcount open" title="レビュー待ち 1 件">1</span><span class="gcount">1</span><span class="chev">▸</span></summary><ul><li><a href="../reviews/RRQ-001.html">RRQ-001<span class="rrq-open" title="レビュー待ち">●</span></a></li></ul></details></details><details class="nav-group" style="--gc:#6e7781"><summary><span class="dot"></span><span class="gt">テンプレート集</span><span class="gcount">21</span><span class="chev">▸</span></summary><ul><li><a href="../templates/adr.html">adr</a></li><li><a href="../templates/change-request.html">change-request</a></li><li><a href="../templates/data.html">data</a></li><li><a href="../templates/design-review-checklist.html">design-review-checklist</a></li><li><a href="../templates/flow.html">flow</a></li><li><a href="../templates/function.html">function</a></li><li><a href="../templates/plan.html">plan</a></li><li><a href="../templates/requirement-review-checklist.html">requirement-review-checklist</a></li><li><a href="../templates/requirement.html">requirement</a></li><li><a href="../templates/requirements-index.html">requirements-index</a></li><li><a href="../templates/resume.html">resume</a></li><li><a href="../templates/review-record.html">review-record</a></li><li><a href="../templates/review-request.html">review-request</a></li><li><a href="../templates/review-sheet.html">review-sheet</a></li><li><a href="../templates/screen.html">screen</a></li><li><a href="../templates/task.html">task</a></li><li><a href="../templates/test.html">test</a></li><li><a href="../templates/tip.html">tip</a></li><li><a href="../templates/traceability.html">traceability</a></li><li><a href="../templates/vision.html">vision</a></li><li><a href="../templates/worklog.html">worklog</a></li></ul></details>
+  <div class="theme-switch"><button class="theme-btn" id="theme-btn" type="button" aria-haspopup="true" aria-expanded="false" title="デザインテーマを切替"><span class="ts-label">テーマ：</span><span class="ts-ico">🎨</span><span class="ts-cur" id="theme-cur">現行（ライト）</span><span class="ts-chev">▾</span></button><div class="theme-menu" id="theme-menu" hidden><button class="theme-opt" data-theme="default">現行（ライト）</button><button class="theme-opt" data-theme="dark">ダーク</button><button class="theme-opt" data-theme="washi">和モダン</button><button class="theme-opt" data-theme="blueprint">ブループリント</button></div></div>
+  <div class="foot">Markdown から自動生成 / 再生成: <code>python docs/build-html.py</code></div>
+</nav>
+<main class="content">
+<article>
+<h1 id="fnc-002">FNC-002: オブジェクト効果の発動</h1>
+<details class="meta-card"><summary><div class="meta-badges"><span class="badge status">built</span></div><span class="meta-more">詳細 2項目 ▾</span></summary><dl class="meta-grid"><div class="meta-row"><dt>id</dt><dd>FNC-002</dd></div><div class="meta-row"><dt>realizes</dt><dd>REQ-002</dd></div></dl></details>
+<ul>
+<li>実装: <code>src/game/effects.ts</code>、カタログは DAT-001</li>
+<li>接触 → <code>activate(obj)</code>: 種類ごとのポイント/お金/効果。レベルで線形〜倍率スケール</li>
+<li>連鎖系（ボム・稲妻）は他オブジェクトを <code>activate</code> する。オブジェクト毎の再発動クールダウンで無限連鎖を防ぐ</li>
+<li>獲得ポイント = 基礎点 × ボール倍率 × コンボ倍率（コンボ = 1.2 秒以内の連続ヒット数。式は FNC-003）</li>
+</ul>
+</article>
+</main>
+<script>/* テーマ切替 UI（記憶=localStorage docTheme / 未知値は既定へ）*/
+(function(){
+  var btn=document.getElementById('theme-btn'),
+      menu=document.getElementById('theme-menu'),
+      cur=document.getElementById('theme-cur');
+  if(!btn||!menu||!cur)return;
+  var opts=Array.prototype.slice.call(menu.querySelectorAll('.theme-opt'));
+  var labels={};
+  opts.forEach(function(o){labels[o.getAttribute('data-theme')]=o.textContent;});
+  function norm(t){return (t&&labels.hasOwnProperty(t))?t:'default';}
+  function apply(t){
+    t=norm(t);
+    if(t==='default'){document.documentElement.removeAttribute('data-theme');}
+    else{document.documentElement.setAttribute('data-theme',t);}
+    try{localStorage.setItem('docTheme',t);}catch(e){}
+    cur.textContent=labels[t];
+    opts.forEach(function(o){o.classList.toggle('on',o.getAttribute('data-theme')===t);});
+  }
+  opts.forEach(function(o){o.addEventListener('click',function(){
+    apply(o.getAttribute('data-theme'));menu.hidden=true;
+    btn.setAttribute('aria-expanded','false');});});
+  btn.addEventListener('click',function(e){e.stopPropagation();
+    var willOpen=menu.hidden;menu.hidden=!willOpen;
+    btn.setAttribute('aria-expanded',String(willOpen));});
+  document.addEventListener('click',function(){
+    menu.hidden=true;btn.setAttribute('aria-expanded','false');});
+  menu.addEventListener('click',function(e){e.stopPropagation();});
+  apply(document.documentElement.getAttribute('data-theme')||'default');
+})();
+</script></body>
+</html>

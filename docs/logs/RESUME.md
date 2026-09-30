@@ -4,16 +4,25 @@
 - **規約バージョン**: conventions v0.7（フル）
 
 ## いまどこ
-- F0 セットアップ（start-project・フル・純配置） → **済**
-- ★今ここ: **F1 願い — 本 PJ のセッションで詰める**（「ピンボールの Web ゲーム」がユーザーの一言。
-  物理エンジンの選定・操作系・スコア/ステージ設計などは F1/F2 で）
+- F0 セットアップ → **済**
+- F1〜F8（願い→要件→設計→製造→試験）→ **MVP 製造・自動試験まで済（🟦 暫定合意）**
+  - memo.md の方針「一旦作成まで。レビューは完成品を触って追加要望を出す」に従い、RRQ で止めずに製造まで実施
+- ★今ここ: **RRQ-001（試遊レビュー）open — ユーザーの試遊待ち**
+
+## 遊び方
+```bash
+wsl bash -lc 'source ~/.nvm/nvm.sh && cd /mnt/c/code/20261001_pinball_game && corepack pnpm dev'
+```
+
+## 状態
+- 要件 REQ-001〜007: `built` 🟦（`verified` は RRQ-001 後）
+- 試験 TST-001: 単体 19 / E2E 4 すべて pass
+- 未検証（手動）: 効果音・BGM（REQ-006）、女の子画像の差し込み（REQ-007）
 
 ## 参考（環境の既知事実のみ）
-- 前身 PJ: `C:/code/20260626_pingball`（2026-06 作・規約適用前。**新規に作り直す判断済み**（2026-09-30 ユーザー確認）。
-  読み取り参照可 — 使える実装・学びがあれば拾ってよいが、書き込みはしない）
-- 隣接 PJ: dice_game（物理系ゲーム仲間）/ sound_studio（SE・BGM の供給元候補）/ gif_studio
-- 公開するなら標準は Cloudflare Workers + deploy-kit 方式（人間が cf_workers_lab へ配置依頼。
-  deploy/login 系は AI 実行禁止 = cf_workers_lab ADR-001 決定5）。完成条件の型 =「外部 URL で遊べた」
+- 前身 PJ `C:/code/20260626_pingball` は空（流用なし）
+- 隣接 PJ: sound_studio（SFX/BGM 素材の供給元候補。`src/audio/audio.ts` の SFX 名単位で差し替え可能）
+- 公開するなら Cloudflare Workers + deploy-kit（`pnpm build` の `dist/` をそのまま載せられる。deploy は人間が依頼）
 
 ## 次の一手
-1. F1（願い）から。この PJ 側のセッションで実施する
+1. RRQ-001 の返信を受けて RVW-001 を記録、要望は `change-request` で CR 起票

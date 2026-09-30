@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <meta name="theme-color" content="#0b0620" />
+    <title>Dopa Pinball</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <aside id="side">
+        <div class="mascot-wrap">
+          <canvas id="mascot" width="160" height="160" aria-label="マスコットの猫"></canvas>
+          <div id="bubble" class="bubble"></div>
+        </div>
+        <div id="heroine-frame" class="heroine"><img id="heroine" alt="" /></div>
+        <div class="help">
+          <div><kbd>Space</kbd> 長押し→離す：発射</div>
+          <div><kbd>←</kbd>/<kbd>Z</kbd> 左フリッパー</div>
+          <div><kbd>→</kbd>/<kbd>M</kbd> 右フリッパー</div>
+          <div class="touch-only">タッチ：画面の左右半分でフリッパー／待機中は長押しで発射</div>
+        </div>
+      </aside>
+      <main id="stage">
+        <header id="hud">
+          <div class="stat"><span class="label">ROUND</span><span id="hud-round" class="val">1</span></div>
+          <div class="stat grow">
+            <span class="label">SCORE / <span id="hud-target">0</span></span>
+            <span id="hud-score" class="val">0</span>
+            <div class="bar"><div id="hud-bar"></div></div>
+          </div>
+          <div class="stat"><span class="label">MONEY</span><span id="hud-money" class="val money">$0</span></div>
+          <div class="stat"><span class="label">BALLS</span><span id="hud-balls" class="val">3</span></div>
+          <div class="stat"><span class="label">COMBO</span><span id="hud-combo" class="val combo">-</span></div>
+          <button id="mute" class="icon-btn" type="button" aria-label="ミュート切替">🔊</button>
+        </header>
+        <div id="board">
+          <canvas id="game" aria-label="ピンボール盤面"></canvas>
+          <div id="overlay" class="overlay"></div>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

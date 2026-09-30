@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>タスク一覧（WBS / ガント）</title>
+<script>/* テーマを描画前適用（チラつき防止 / FNC-001）*/(function(){try{var t=localStorage.getItem("docTheme");if(t&&t!=="default"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}})();</script><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="rrq-toasts"><a class="rrq-toast" href="reviews/RRQ-001.html"><span class="rt-icon">💬</span><span class="rt-body"><b>RRQ-001</b> MVP 試遊レビュー（遊んでみて追加・変更したいことを出す）</span><button class="rt-close" title="閉じる" onclick="event.preventDefault();event.stopPropagation();this.closest('.rrq-toast').remove();">×</button></a></div>
+<nav class="sidebar">
+  <div class="brand">📚 開発ドキュメント</div>
+  <div class="nav-top"><a class="toplink active" href="tasklist.html">📋 一覧 (WBS / ガント)</a><a class="toplink" href="graph.html">🕸 トレース図</a></div>
+  <details class="nav-group" style="--gc:#0969da"><summary><span class="dot"></span><span class="gt">フロー＆規約</span><span class="gcount">5</span><span class="chev">▸</span></summary><ul><li><a href="index.html">概要・開発フロー</a></li><li><a href="playbook.html">開発フロー (F0–F8)</a></li><li><a href="design-method.html">設計の作り方</a></li><li><a href="conventions.html">ID・規約</a></li><li><a href="todo-guide.html">ToDo/WBS の使い方</a></li></ul></details><details class="nav-group" style="--gc:#8250df"><summary><span class="dot"></span><span class="gt">F1 願い</span><span class="gcount">1</span><span class="chev">▸</span></summary><ul><li><a href="vision.html">願い (vision)</a></li></ul></details><details class="nav-group" style="--gc:#1a7f37"><summary><span class="dot"></span><span class="gt">F2 要件</span><span class="gcount">8</span><span class="chev">▸</span></summary><ul><li><a href="requirements/REQ-000.html">REQ-000</a></li><li><a href="requirements/REQ-001.html">REQ-001</a></li><li><a href="requirements/REQ-002.html">REQ-002</a></li><li><a href="requirements/REQ-003.html">REQ-003</a></li><li><a href="requirements/REQ-004.html">REQ-004</a></li><li><a href="requirements/REQ-005.html">REQ-005</a></li><li><a href="requirements/REQ-006.html">REQ-006</a></li><li><a href="requirements/REQ-007.html">REQ-007</a></li></ul></details><details class="nav-group" style="--gc:#b3477e"><summary><span class="dot"></span><span class="gt">F3 決定</span><span class="gcount">1</span><span class="chev">▸</span></summary><ul><li><a href="decisions/ADR-001.html">ADR-001</a></li></ul></details><details class="nav-group" style="--gc:#0f766e"><summary><span class="dot"></span><span class="gt">F4 設計</span><span class="gcount">11</span><span class="chev">▸</span></summary><details class="nav-subgroup"><summary><span class="sgt">データ (DAT)</span><span class="gcount">2</span><span class="chev">▸</span></summary><ul><li><a href="design/DAT-001.html">DAT-001</a></li><li><a href="design/DAT-002.html">DAT-002</a></li></ul></details><details class="nav-subgroup"><summary><span class="sgt">機能 (FNC)</span><span class="gcount">7</span><span class="chev">▸</span></summary><ul><li><a href="design/FNC-001.html">FNC-001</a></li><li><a href="design/FNC-002.html">FNC-002</a></li><li><a href="design/FNC-003.html">FNC-003</a></li><li><a href="design/FNC-004.html">FNC-004</a></li><li><a href="design/FNC-005.html">FNC-005</a></li><li><a href="design/FNC-006.html">FNC-006</a></li><li><a href="design/FNC-007.html">FNC-007</a></li></ul></details><details class="nav-subgroup"><summary><span class="sgt">画面 (SCR)</span><span class="gcount">2</span><span class="chev">▸</span></summary><ul><li><a href="design/SCR-001.html">SCR-001</a></li><li><a href="design/SCR-002.html">SCR-002</a></li></ul></details></details><details class="nav-group" style="--gc:#bc4c00"><summary><span class="dot"></span><span class="gt">F6 タスク</span><span class="gcount">1</span><span class="chev">▸</span></summary><ul><li><a href="tasks/TSK-001.html">TSK-001</a></li></ul></details><details class="nav-group" style="--gc:#7c3aed"><summary><span class="dot"></span><span class="gt">F8 試験</span><span class="gcount">1</span><span class="chev">▸</span></summary><ul><li><a href="tests/TST-001.html">TST-001</a></li></ul></details><details class="nav-group" style="--gc:#9a3412"><summary><span class="dot"></span><span class="gt">レビュー依頼/記録</span><span class="gcount open" title="レビュー待ち 1 件">1</span><span class="gcount">1</span><span class="chev">▸</span></summary><details class="nav-subgroup"><summary><span class="sgt">レビュー依頼 (RRQ)</span><span class="gcount open" title="レビュー待ち 1 件">1</span><span class="gcount">1</span><span class="chev">▸</span></summary><ul><li><a href="reviews/RRQ-001.html">RRQ-001<span class="rrq-open" title="レビュー待ち">●</span></a></li></ul></details></details><details class="nav-group" style="--gc:#6e7781"><summary><span class="dot"></span><span class="gt">テンプレート集</span><span class="gcount">21</span><span class="chev">▸</span></summary><ul><li><a href="templates/adr.html">adr</a></li><li><a href="templates/change-request.html">change-request</a></li><li><a href="templates/data.html">data</a></li><li><a href="templates/design-review-checklist.html">design-review-checklist</a></li><li><a href="templates/flow.html">flow</a></li><li><a href="templates/function.html">function</a></li><li><a href="templates/plan.html">plan</a></li><li><a href="templates/requirement-review-checklist.html">requirement-review-checklist</a></li><li><a href="templates/requirement.html">requirement</a></li><li><a href="templates/requirements-index.html">requirements-index</a></li><li><a href="templates/resume.html">resume</a></li><li><a href="templates/review-record.html">review-record</a></li><li><a href="templates/review-request.html">review-request</a></li><li><a href="templates/review-sheet.html">review-sheet</a></li><li><a href="templates/screen.html">screen</a></li><li><a href="templates/task.html">task</a></li><li><a href="templates/test.html">test</a></li><li><a href="templates/tip.html">tip</a></li><li><a href="templates/traceability.html">traceability</a></li><li><a href="templates/vision.html">vision</a></li><li><a href="templates/worklog.html">worklog</a></li></ul></details>
+  <div class="theme-switch"><button class="theme-btn" id="theme-btn" type="button" aria-haspopup="true" aria-expanded="false" title="デザインテーマを切替"><span class="ts-label">テーマ：</span><span class="ts-ico">🎨</span><span class="ts-cur" id="theme-cur">現行（ライト）</span><span class="ts-chev">▾</span></button><div class="theme-menu" id="theme-menu" hidden><button class="theme-opt" data-theme="default">現行（ライト）</button><button class="theme-opt" data-theme="dark">ダーク</button><button class="theme-opt" data-theme="washi">和モダン</button><button class="theme-opt" data-theme="blueprint">ブループリント</button></div></div>
+  <div class="foot">Markdown から自動生成 / 再生成: <code>python docs/build-html.py</code></div>
+</nav>
+<main class="content">
+<article>
+<h1>📋 タスク一覧（WBS / ガント）</h1><p class="muted">Markdown（<code>docs/tasks/TSK-###.md</code>）から自動生成。ID・タスク名クリックで各タスクページへ。再生成: <code>python docs/build-html.py</code></p><div class="gantt-legend">ガント：<span class="lg lg-plan"></span>予定（start〜due）　<span class="lg lg-actual"></span>実績（着手〜完了／今日・色=状態）　<span class="lg lg-today"></span>今日</div><section class="tl-summary"><div class="card"><div class="num">9</div><div class="lbl">獲得ポイント</div></div><div class="card"><div class="num">9</div><div class="lbl">合計ポイント</div></div><div class="card"><div class="num">1/1</div><div class="lbl">完了タスク</div></div><div class="card"><div class="num">0</div><div class="lbl">着手中</div></div></section><section class="tl-progress"><div class="pg-row"><span class="pg-label">進捗（pt加重）</span><div class="pg-bar"><div class="pg-fill" style="width:100.0%"></div></div><span class="pg-num">9/9 pt（100%）</span></div><div class="pg-row"><span class="pg-label">進捗（タスク数）</span><div class="pg-bar"><div class="pg-fill alt" style="width:100.0%"></div></div><span class="pg-num">1/1 件（100%）</span></div></section><section class="tl-filters"><div class="frow"><span class="flabel">状態</span><button class="chip on" data-status="all">すべて</button><button class="chip" data-status="doing">着手中</button><button class="chip" data-status="todo">未着手</button><button class="chip" data-status="done">完了</button><span class="fsep"></span><span class="flabel">表示</span><button class="chip" id="compact-toggle">▤ コンパクト</button></div><div class="frow"><span class="flabel">タグ</span><button class="chip tagchip" data-tag="mvp">mvp</button></div></section><div class="tl-board"><table class="tl-table"><thead><tr><th>ID</th><th>タスク</th><th>優先</th><th>サイズ</th><th>pt</th><th>状態</th><th>タグ</th><th>期間</th><th class="th-gantt"><span class="ghead">ガント（1日=1マス）</span><div class="axis" style="width:120px"><span class="acell" style="width:30px"><b>9/28</b></span><span class="acell" style="width:30px">29</span><span class="acell" style="width:30px">30</span><span class="acell" style="width:30px"><b>10/1</b></span></div></th></tr></thead><tbody><tr class="task-row" data-status="done" data-depth="0" data-id="TSK-001" data-parent="" data-tags="mvp" data-started="2026-09-30T21:15:00"><td class="c-id"><a href="tasks/TSK-001.html">TSK-001</a></td><td class="c-title" style="padding-left:12px"><span class="wbs-caret nochild"></span><a href="tasks/TSK-001.html">MVP 製造 — Web ピンボール一式</a></td><td class="c-prio"><span class="badge prio-must">Must</span></td><td class="c-size">L</td><td class="c-pt"><span class="pt">9</span></td><td class="c-status"><span class="badge st-done">完了</span></td><td class="c-tags"><span class="tag">mvp</span></td><td class="c-sched">9/30–9/30</td><td class="c-gantt"><div class="track" style="width:120px"><div class="dgrid"><span class="dcell" style="width:30px"></span><span class="dcell" style="width:30px"></span><span class="dcell" style="width:30px"></span><span class="dcell" style="width:30px"></span></div><div class="gbar plan" style="left:60px;width:30px" title="予定 2026-09-30〜2026-09-30"><span class="glabel"></span></div><div class="gbar actual st-done" style="left:60px;width:30px" title="実績 2026-09-30 21:15〜2026-09-30"></div></div></td></tr></tbody></table></div><section class="tl-weekly"><h2>📈 週次ポイント</h2><p class="muted">完了日（done_at）の週ごとに獲得ポイントを集計（月曜始まり）。</p><div class="wkchart"><div class="wk"><div class="wk-bar-wrap"><span class="wk-val">9</span><div class="wk-bar" style="height:100%"></div></div><div class="wk-label">9/28〜</div></div></div></section><section class="tl-ledger"><h2>🏆 ポイント獲得台帳</h2><table class="ledger"><thead><tr><th>獲得日</th><th>タスク</th><th>獲得</th><th>累計</th></tr></thead><tbody><tr><td class="lg-date">2026-09-30</td><td><a href="tasks/TSK-001.html">TSK-001</a> MVP 製造 — Web ピンボール一式</td><td class="lg-pt">+9</td><td class="lg-cum">9</td></tr></tbody></table></section><script>
+(function(){
+  var TL_START = new Date("2026-09-28T00:00:00");
+  var DAYW = 30;
+  var GW = 120;
+  var DAY = 86400000;
+  function px(d){ return (d - TL_START)/DAY * DAYW; }
+  var today = new Date(); today.setHours(0,0,0,0);
+  var tp = px(today);
+  // 今日ライン（各トラックに差し込み、縦に連続させる）
+  document.querySelectorAll('.track').forEach(function(tr){
+    if(tp>=0 && tp<=GW){
+      var l=document.createElement('div'); l.className='today-line';
+      l.style.left=tp.toFixed(1)+'px'; tr.appendChild(l);
+    }
+  });
+  // 着手中タスクの実績バー（着手日→今日）
+  document.querySelectorAll('tr.task-row[data-started]').forEach(function(tr){
+    if(tr.getAttribute('data-status')!=='doing') return;
+    var s=tr.getAttribute('data-started'); if(!s) return;
+    var sd=new Date(s.slice(0,10)+"T00:00:00");
+    var track=tr.querySelector('.track'); if(!track) return;
+    var days=Math.round((today-sd)/DAY);
+    var el=document.createElement('div'); el.className='gbar actual st-doing';
+    el.style.left=px(sd).toFixed(1)+'px';
+    el.style.width=Math.max((days+1)*DAYW,DAYW).toFixed(1)+'px';
+    el.title='実績 '+s.slice(0,10)+'〜今日（'+days+'日）';
+    var lab=document.createElement('span'); lab.className='glabel'; lab.textContent=days+'日';
+    el.appendChild(lab);
+    track.appendChild(el);
+  });
+  // コンパクト表示トグル（localStorage で記憶）
+  var board=document.querySelector('.tl-board');
+  var ct=document.getElementById('compact-toggle');
+  function setCompact(on){
+    board.classList.toggle('compact', on);
+    if(ct) ct.classList.toggle('on', on);
+    try{ localStorage.setItem('todo-compact', on?'1':'0'); }catch(e){}
+  }
+  if(ct){
+    var saved='0'; try{ saved=localStorage.getItem('todo-compact')||'0'; }catch(e){}
+    setCompact(saved==='1');
+    ct.addEventListener('click',function(){ setCompact(!board.classList.contains('compact')); });
+  }
+  // ---- フィルタ（状態・タグとも複数選択 / OR）＋ WBS 折りたたみ ----
+  var allRows = [].slice.call(document.querySelectorAll('tr.task-row'));
+  var byId = {};
+  allRows.forEach(function(tr){ byId[tr.dataset.id] = tr; });
+  var statusF = new Set(), tagF = new Set(), collapsed = new Set();
+
+  function ancestorCollapsed(tr){
+    var p = tr.dataset.parent;
+    while(p){
+      if(collapsed.has(p)) return true;
+      var pr = byId[p]; p = pr ? pr.dataset.parent : "";
+    }
+    return false;
+  }
+  function passFilter(tr){
+    var okS = statusF.size===0 || statusF.has(tr.dataset.status);
+    var tags = (tr.dataset.tags||"").split(",").filter(Boolean);
+    var okT = tagF.size===0 || [...tagF].some(function(t){return tags.indexOf(t)>=0;});
+    return okS && okT;
+  }
+  function apply(){
+    allRows.forEach(function(tr){
+      tr.style.display = (passFilter(tr) && !ancestorCollapsed(tr)) ? "" : "none";
+    });
+  }
+  // 状態チップ（複数選択。"すべて"でクリア）
+  document.querySelectorAll('.chip[data-status]').forEach(function(c){
+    c.addEventListener('click', function(){
+      var s = c.getAttribute('data-status');
+      if(s === 'all'){
+        statusF.clear();
+        document.querySelectorAll('.chip[data-status]').forEach(function(x){
+          x.classList.toggle('on', x.getAttribute('data-status')==='all');
+        });
+      } else {
+        if(statusF.has(s)){ statusF.delete(s); c.classList.remove('on'); }
+        else { statusF.add(s); c.classList.add('on'); }
+        var allChip = document.querySelector('.chip[data-status="all"]');
+        if(allChip) allChip.classList.toggle('on', statusF.size===0);
+      }
+      apply();
+    });
+  });
+  // タグチップ（複数選択 OR）
+  document.querySelectorAll('.chip[data-tag]').forEach(function(c){
+    c.addEventListener('click', function(){
+      var t = c.getAttribute('data-tag');
+      if(tagF.has(t)){ tagF.delete(t); c.classList.remove('on'); }
+      else { tagF.add(t); c.classList.add('on'); }
+      apply();
+    });
+  });
+  // WBS 折りたたみ（親の ▾ をクリックで子を開閉）
+  document.querySelectorAll('.wbs-caret[data-toggle]').forEach(function(c){
+    c.addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation();
+      var id = c.getAttribute('data-toggle');
+      if(collapsed.has(id)){ collapsed.delete(id); c.classList.remove('collapsed'); }
+      else { collapsed.add(id); c.classList.add('collapsed'); }
+      apply();
+    });
+  });
+})();
+</script>
+</article>
+</main>
+<script>/* テーマ切替 UI（記憶=localStorage docTheme / 未知値は既定へ）*/
+(function(){
+  var btn=document.getElementById('theme-btn'),
+      menu=document.getElementById('theme-menu'),
+      cur=document.getElementById('theme-cur');
+  if(!btn||!menu||!cur)return;
+  var opts=Array.prototype.slice.call(menu.querySelectorAll('.theme-opt'));
+  var labels={};
+  opts.forEach(function(o){labels[o.getAttribute('data-theme')]=o.textContent;});
+  function norm(t){return (t&&labels.hasOwnProperty(t))?t:'default';}
+  function apply(t){
+    t=norm(t);
+    if(t==='default'){document.documentElement.removeAttribute('data-theme');}
+    else{document.documentElement.setAttribute('data-theme',t);}
+    try{localStorage.setItem('docTheme',t);}catch(e){}
+    cur.textContent=labels[t];
+    opts.forEach(function(o){o.classList.toggle('on',o.getAttribute('data-theme')===t);});
+  }
+  opts.forEach(function(o){o.addEventListener('click',function(){
+    apply(o.getAttribute('data-theme'));menu.hidden=true;
+    btn.setAttribute('aria-expanded','false');});});
+  btn.addEventListener('click',function(e){e.stopPropagation();
+    var willOpen=menu.hidden;menu.hidden=!willOpen;
+    btn.setAttribute('aria-expanded',String(willOpen));});
+  document.addEventListener('click',function(){
+    menu.hidden=true;btn.setAttribute('aria-expanded','false');});
+  menu.addEventListener('click',function(e){e.stopPropagation();});
+  apply(document.documentElement.getAttribute('data-theme')||'default');
+})();
+</script></body>
+</html>

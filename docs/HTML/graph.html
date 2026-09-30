@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>トレーサビリティ・グラフ</title>
+<script>/* テーマを描画前適用（チラつき防止 / FNC-001）*/(function(){try{var t=localStorage.getItem("docTheme");if(t&&t!=="default"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}})();</script><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="rrq-toasts"><a class="rrq-toast" href="reviews/RRQ-001.html"><span class="rt-icon">💬</span><span class="rt-body"><b>RRQ-001</b> MVP 試遊レビュー（遊んでみて追加・変更したいことを出す）</span><button class="rt-close" title="閉じる" onclick="event.preventDefault();event.stopPropagation();this.closest('.rrq-toast').remove();">×</button></a></div>
+<nav class="sidebar">
+  <div class="brand">📚 開発ドキュメント</div>
+  <div class="nav-top"><a class="toplink" href="tasklist.html">📋 一覧 (WBS / ガント)</a><a class="toplink active" href="graph.html">🕸 トレース図</a></div>
+  <details class="nav-group" style="--gc:#0969da"><summary><span class="dot"></span><span class="gt">フロー＆規約</span><span class="gcount">5</span><span class="chev">▸</span></summary><ul><li><a href="index.html">概要・開発フロー</a></li><li><a href="playbook.html">開発フロー (F0–F8)</a></li><li><a href="design-method.html">設計の作り方</a></li><li><a href="conventions.html">ID・規約</a></li><li><a href="todo-guide.html">ToDo/WBS の使い方</a></li></ul></details><details class="nav-group" style="--gc:#8250df"><summary><span class="dot"></span><span class="gt">F1 願い</span><span class="gcount">1</span><span class="chev">▸</span></summary><ul><li><a href="vision.html">願い (vision)</a></li></ul></details><details class="nav-group" style="--gc:#1a7f37"><summary><span class="dot"></span><span class="gt">F2 要件</span><span class="gcount">8</span><span class="chev">▸</span></summary><ul><li><a href="requirements/REQ-000.html">REQ-000</a></li><li><a href="requirements/REQ-001.html">REQ-001</a></li><li><a href="requirements/REQ-002.html">REQ-002</a></li><li><a href="requirements/REQ-003.html">REQ-003</a></li><li><a href="requirements/REQ-004.html">REQ-004</a></li><li><a href="requirements/REQ-005.html">REQ-005</a></li><li><a href="requirements/REQ-006.html">REQ-006</a></li><li><a href="requirements/REQ-007.html">REQ-007</a></li></ul></details><details class="nav-group" style="--gc:#b3477e"><summary><span class="dot"></span><span class="gt">F3 決定</span><span class="gcount">1</span><span class="chev">▸</span></summary><ul><li><a href="decisions/ADR-001.html">ADR-001</a></li></ul></details><details class="nav-group" style="--gc:#0f766e"><summary><span class="dot"></span><span class="gt">F4 設計</span><span class="gcount">11</span><span class="chev">▸</span></summary><details class="nav-subgroup"><summary><span class="sgt">データ (DAT)</span><span class="gcount">2</span><span class="chev">▸</span></summary><ul><li><a href="design/DAT-001.html">DAT-001</a></li><li><a href="design/DAT-002.html">DAT-002</a></li></ul></details><details class="nav-subgroup"><summary><span class="sgt">機能 (FNC)</span><span class="gcount">7</span><span class="chev">▸</span></summary><ul><li><a href="design/FNC-001.html">FNC-001</a></li><li><a href="design/FNC-002.html">FNC-002</a></li><li><a href="design/FNC-003.html">FNC-003</a></li><li><a href="design/FNC-004.html">FNC-004</a></li><li><a href="design/FNC-005.html">FNC-005</a></li><li><a href="design/FNC-006.html">FNC-006</a></li><li><a href="design/FNC-007.html">FNC-007</a></li></ul></details><details class="nav-subgroup"><summary><span class="sgt">画面 (SCR)</span><span class="gcount">2</span><span class="chev">▸</span></summary><ul><li><a href="design/SCR-001.html">SCR-001</a></li><li><a href="design/SCR-002.html">SCR-002</a></li></ul></details></details><details class="nav-group" style="--gc:#bc4c00"><summary><span class="dot"></span><span class="gt">F6 タスク</span><span class="gcount">1</span><span class="chev">▸</span></summary><ul><li><a href="tasks/TSK-001.html">TSK-001</a></li></ul></details><details class="nav-group" style="--gc:#7c3aed"><summary><span class="dot"></span><span class="gt">F8 試験</span><span class="gcount">1</span><span class="chev">▸</span></summary><ul><li><a href="tests/TST-001.html">TST-001</a></li></ul></details><details class="nav-group" style="--gc:#9a3412"><summary><span class="dot"></span><span class="gt">レビュー依頼/記録</span><span class="gcount open" title="レビュー待ち 1 件">1</span><span class="gcount">1</span><span class="chev">▸</span></summary><details class="nav-subgroup"><summary><span class="sgt">レビュー依頼 (RRQ)</span><span class="gcount open" title="レビュー待ち 1 件">1</span><span class="gcount">1</span><span class="chev">▸</span></summary><ul><li><a href="reviews/RRQ-001.html">RRQ-001<span class="rrq-open" title="レビュー待ち">●</span></a></li></ul></details></details><details class="nav-group" style="--gc:#6e7781"><summary><span class="dot"></span><span class="gt">テンプレート集</span><span class="gcount">21</span><span class="chev">▸</span></summary><ul><li><a href="templates/adr.html">adr</a></li><li><a href="templates/change-request.html">change-request</a></li><li><a href="templates/data.html">data</a></li><li><a href="templates/design-review-checklist.html">design-review-checklist</a></li><li><a href="templates/flow.html">flow</a></li><li><a href="templates/function.html">function</a></li><li><a href="templates/plan.html">plan</a></li><li><a href="templates/requirement-review-checklist.html">requirement-review-checklist</a></li><li><a href="templates/requirement.html">requirement</a></li><li><a href="templates/requirements-index.html">requirements-index</a></li><li><a href="templates/resume.html">resume</a></li><li><a href="templates/review-record.html">review-record</a></li><li><a href="templates/review-request.html">review-request</a></li><li><a href="templates/review-sheet.html">review-sheet</a></li><li><a href="templates/screen.html">screen</a></li><li><a href="templates/task.html">task</a></li><li><a href="templates/test.html">test</a></li><li><a href="templates/tip.html">tip</a></li><li><a href="templates/traceability.html">traceability</a></li><li><a href="templates/vision.html">vision</a></li><li><a href="templates/worklog.html">worklog</a></li></ul></details>
+  <div class="theme-switch"><button class="theme-btn" id="theme-btn" type="button" aria-haspopup="true" aria-expanded="false" title="デザインテーマを切替"><span class="ts-label">テーマ：</span><span class="ts-ico">🎨</span><span class="ts-cur" id="theme-cur">現行（ライト）</span><span class="ts-chev">▾</span></button><div class="theme-menu" id="theme-menu" hidden><button class="theme-opt" data-theme="default">現行（ライト）</button><button class="theme-opt" data-theme="dark">ダーク</button><button class="theme-opt" data-theme="washi">和モダン</button><button class="theme-opt" data-theme="blueprint">ブループリント</button></div></div>
+  <div class="foot">Markdown から自動生成 / 再生成: <code>python docs/build-html.py</code></div>
+</nav>
+<main class="content">
+<article>
+<h1>🕸 トレーサビリティ・グラフ</h1>
+<p class="lead">成果物のつながりを対話的に一望します。ノードをクリックすると連結ノードだけがハイライトされ、
+背景クリックで解除。ノードの「開く」からそのページへ移動できます。
+（26 ノード / 65 エッジ・自己完結：外部CDN不要）</p>
+<div class="graph-toolbar">
+  <div class="lens-toggle">
+    <button data-lens="all" class="active">① 全体トレース</button>
+    <button data-lens="design">② 設計レンズ（要件→画面/機能/データ）</button>
+  </div>
+</div>
+<div class="graph-legend"><span class="lg"><i style="background:#a371f7"></i>願い</span><span class="lg"><i style="background:#2da44e"></i>要件</span><span class="lg"><i style="background:#bf3989"></i>決定</span><span class="lg"><i style="background:#0f766e"></i>画面</span><span class="lg"><i style="background:#0969da"></i>機能</span><span class="lg"><i style="background:#bf8700"></i>データ</span><span class="lg"><i style="background:#cf222e"></i>タスク</span><span class="lg"><i style="background:#7c3aed"></i>試験</span><span class="lg"><i style="background:#9a3412"></i>レビュー依頼</span></div>
+<div class="graph-wrap">
+  <div id="cy"></div>
+  <div id="cy-info" hidden></div>
+  <div class="graph-hint">クリック=連結ハイライト ／ 背景=解除 ／ ホイール=拡大縮小 ／ ドラッグ=移動</div>
+</div>
+<script>window.GRAPH_DATA={"elements": [{"data": {"id": "REQ-000", "title": "要件一覧 (REQ-000 Index)", "type": "REQ", "typeLabel": "要件", "color": "#2da44e", "url": "requirements/REQ-000.html"}, "position": {"x": 370, "y": -112.0}}, {"data": {"id": "REQ-001", "title": "ブラウザで遊べるピンボール本体（発射・フリッパー・物理）", "type": "REQ", "typeLabel": "要件", "color": "#2da44e", "url": "requirements/REQ-001.html"}, "position": {"x": 370, "y": -80.0}}, {"data": {"id": "REQ-002", "title": "オブジェクト接触でポイント・お金・特殊効果が得られる", "type": "REQ", "typeLabel": "要件", "color": "#2da44e", "url": "requirements/REQ-002.html"}, "position": {"x": 370, "y": -48.0}}, {"data": {"id": "REQ-003", "title": "ラウンド制（目標スコア・残りボール・ゲームオーバー）", "type": "REQ", "typeLabel": "要件", "color": "#2da44e", "url": "requirements/REQ-003.html"}, "position": {"x": 370, "y": -16.0}}, {"data": {"id": "REQ-004", "title": "ショップでオブジェクト購入・レベルアップができる", "type": "REQ", "typeLabel": "要件", "color": "#2da44e", "url": "requirements/REQ-004.html"}, "position": {"x": 370, "y": 16.0}}, {"data": {"id": "REQ-005", "title": "派手なエフェクト（パーティクル・画面揺れ・数字ポップ）", "type": "REQ", "typeLabel": "要件", "color": "#2da44e", "url": "requirements/REQ-005.html"}, "position": {"x": 370, "y": 48.0}}, {"data": {"id": "REQ-006", "title": "効果音と BGM", "type": "REQ", "typeLabel": "要件", "color": "#2da44e", "url": "requirements/REQ-006.html"}, "position": {"x": 370, "y": 80.0}}, {"data": {"id": "REQ-007", "title": "マスコット（猫）表示と女の子画像の差し込み口", "type": "REQ", "typeLabel": "要件", "color": "#2da44e", "url": "requirements/REQ-007.html"}, "position": {"x": 370, "y": 112.0}}, {"data": {"id": "ADR-001", "title": "技術スタック — Vite + TypeScript + Canvas2D + 自前物理 + Web Audio 合成", "type": "ADR", "typeLabel": "決定", "color": "#bf3989", "url": "decisions/ADR-001.html"}, "position": {"x": 555, "y": 0.0}}, {"data": {"id": "DAT-001", "title": "オブジェクトカタログ", "type": "DAT", "typeLabel": "データ", "color": "#bf8700", "url": "design/DAT-001.html"}, "position": {"x": 1110, "y": -16.0}}, {"data": {"id": "DAT-002", "title": "ラン状態（進行データ）", "type": "DAT", "typeLabel": "データ", "color": "#bf8700", "url": "design/DAT-002.html"}, "position": {"x": 1110, "y": 16.0}}, {"data": {"id": "FNC-001", "title": "物理とボール制御（発射・フリッパー・衝突）", "type": "FNC", "typeLabel": "機能", "color": "#0969da", "url": "design/FNC-001.html"}, "position": {"x": 925, "y": -96.0}}, {"data": {"id": "FNC-002", "title": "オブジェクト効果の発動", "type": "FNC", "typeLabel": "機能", "color": "#0969da", "url": "design/FNC-002.html"}, "position": {"x": 925, "y": -64.0}}, {"data": {"id": "FNC-003", "title": "ラウンド進行と判定", "type": "FNC", "typeLabel": "機能", "color": "#0969da", "url": "design/FNC-003.html"}, "position": {"x": 925, "y": -32.0}}, {"data": {"id": "FNC-004", "title": "ショップ（購入・強化・リロール）", "type": "FNC", "typeLabel": "機能", "color": "#0969da", "url": "design/FNC-004.html"}, "position": {"x": 925, "y": 0.0}}, {"data": {"id": "FNC-005", "title": "エフェクト（パーティクル・揺れ・数字ポップ・トレイル）", "type": "FNC", "typeLabel": "機能", "color": "#0969da", "url": "design/FNC-005.html"}, "position": {"x": 925, "y": 32.0}}, {"data": {"id": "FNC-006", "title": "サウンド（効果音合成・BGM）", "type": "FNC", "typeLabel": "機能", "color": "#0969da", "url": "design/FNC-006.html"}, "position": {"x": 925, "y": 64.0}}, {"data": {"id": "FNC-007", "title": "マスコット反応", "type": "FNC", "typeLabel": "機能", "color": "#0969da", "url": "design/FNC-007.html"}, "position": {"x": 925, "y": 96.0}}, {"data": {"id": "SCR-001", "title": "ゲーム画面（盤面＋HUD＋マスコット）", "type": "SCR", "typeLabel": "画面", "color": "#0f766e", "url": "design/SCR-001.html"}, "position": {"x": 740, "y": -16.0}}, {"data": {"id": "SCR-002", "title": "ショップ画面", "type": "SCR", "typeLabel": "画面", "color": "#0f766e", "url": "design/SCR-002.html"}, "position": {"x": 740, "y": 16.0}}, {"data": {"id": "TSK-001", "title": "MVP 製造 — Web ピンボール一式", "type": "TSK", "typeLabel": "タスク", "color": "#cf222e", "url": "tasks/TSK-001.html"}, "position": {"x": 1480, "y": 0.0}}, {"data": {"id": "TST-001", "title": "MVP 自動試験（単体＋E2E）", "type": "TST", "typeLabel": "試験", "color": "#7c3aed", "url": "tests/TST-001.html"}, "position": {"x": 1665, "y": 0.0}}, {"data": {"id": "RRQ-001", "title": "MVP 試遊レビュー（遊んでみて追加・変更したいことを出す）", "type": "RRQ", "typeLabel": "レビュー依頼", "color": "#9a3412", "url": "reviews/RRQ-001.html"}, "position": {"x": 1850, "y": 0.0}}, {"data": {"id": "WSH-001", "title": "当たるたびに気持ちよく報酬が弾ける、中毒性のあるピンボールを遊びたい", "type": "WSH", "typeLabel": "願い", "color": "#a371f7", "url": "vision.html"}, "position": {"x": 185, "y": -32.0}}, {"data": {"id": "WSH-002", "title": "稼いだお金で盤面を育てる「デッキ構築」の楽しさがほしい", "type": "WSH", "typeLabel": "願い", "color": "#a371f7", "url": "vision.html"}, "position": {"x": 185, "y": 0.0}}, {"data": {"id": "WSH-003", "title": "かわいいキャラクター（マスコット・女の子）が一緒にいてほしい", "type": "WSH", "typeLabel": "願い", "color": "#a371f7", "url": "vision.html"}, "position": {"x": 185, "y": 32.0}}, {"data": {"id": "e0", "source": "FNC-004", "target": "TSK-001"}}, {"data": {"id": "e1", "source": "REQ-001", "target": "RRQ-001"}}, {"data": {"id": "e2", "source": "REQ-006", "target": "RRQ-001"}}, {"data": {"id": "e3", "source": "ADR-001", "target": "REQ-001"}}, {"data": {"id": "e4", "source": "FNC-004", "target": "TST-001"}}, {"data": {"id": "e5", "source": "REQ-002", "target": "RRQ-001"}}, {"data": {"id": "e6", "source": "ADR-001", "target": "FNC-001"}}, {"data": {"id": "e7", "source": "ADR-001", "target": "FNC-006"}}, {"data": {"id": "e8", "source": "REQ-001", "target": "FNC-001"}}, {"data": {"id": "e9", "source": "REQ-006", "target": "FNC-006"}}, {"data": {"id": "e10", "source": "REQ-007", "target": "TSK-001"}}, {"data": {"id": "e11", "source": "REQ-004", "target": "SCR-002"}}, {"data": {"id": "e12", "source": "ADR-001", "target": "REQ-005"}}, {"data": {"id": "e13", "source": "REQ-005", "target": "TSK-001"}}, {"data": {"id": "e14", "source": "DAT-001", "target": "TSK-001"}}, {"data": {"id": "e15", "source": "REQ-003", "target": "RRQ-001"}}, {"data": {"id": "e16", "source": "REQ-002", "target": "DAT-001"}}, {"data": {"id": "e17", "source": "REQ-005", "target": "FNC-005"}}, {"data": {"id": "e18", "source": "FNC-002", "target": "TSK-001"}}, {"data": {"id": "e19", "source": "REQ-005", "target": "TST-001"}}, {"data": {"id": "e20", "source": "REQ-004", "target": "RRQ-001"}}, {"data": {"id": "e21", "source": "REQ-001", "target": "TSK-001"}}, {"data": {"id": "e22", "source": "REQ-006", "target": "TSK-001"}}, {"data": {"id": "e23", "source": "FNC-007", "target": "TSK-001"}}, {"data": {"id": "e24", "source": "REQ-004", "target": "FNC-004"}}, {"data": {"id": "e25", "source": "REQ-007", "target": "SCR-001"}}, {"data": {"id": "e26", "source": "FNC-006", "target": "TSK-001"}}, {"data": {"id": "e27", "source": "REQ-001", "target": "TST-001"}}, {"data": {"id": "e28", "source": "REQ-002", "target": "TSK-001"}}, {"data": {"id": "e29", "source": "FNC-002", "target": "TST-001"}}, {"data": {"id": "e30", "source": "WSH-003", "target": "REQ-007"}}, {"data": {"id": "e31", "source": "REQ-002", "target": "TST-001"}}, {"data": {"id": "e32", "source": "REQ-003", "target": "DAT-002"}}, {"data": {"id": "e33", "source": "REQ-004", "target": "DAT-001"}}, {"data": {"id": "e34", "source": "REQ-004", "target": "DAT-002"}}, {"data": {"id": "e35", "source": "REQ-001", "target": "SCR-001"}}, {"data": {"id": "e36", "source": "SCR-002", "target": "TSK-001"}}, {"data": {"id": "e37", "source": "WSH-001", "target": "REQ-006"}}, {"data": {"id": "e38", "source": "REQ-003", "target": "TSK-001"}}, {"data": {"id": "e39", "source": "FNC-005", "target": "TSK-001"}}, {"data": {"id": "e40", "source": "REQ-004", "target": "TSK-001"}}, {"data": {"id": "e41", "source": "REQ-003", "target": "TST-001"}}, {"data": {"id": "e42", "source": "WSH-001", "target": "RRQ-001"}}, {"data": {"id": "e43", "source": "REQ-004", "target": "TST-001"}}, {"data": {"id": "e44", "source": "WSH-002", "target": "RRQ-001"}}, {"data": {"id": "e45", "source": "WSH-003", "target": "RRQ-001"}}, {"data": {"id": "e46", "source": "FNC-003", "target": "TSK-001"}}, {"data": {"id": "e47", "source": "TSK-001", "target": "RRQ-001"}}, {"data": {"id": "e48", "source": "WSH-001", "target": "REQ-001"}}, {"data": {"id": "e49", "source": "FNC-003", "target": "TST-001"}}, {"data": {"id": "e50", "source": "WSH-002", "target": "REQ-004"}}, {"data": {"id": "e51", "source": "REQ-003", "target": "SCR-001"}}, {"data": {"id": "e52", "source": "WSH-001", "target": "REQ-002"}}, {"data": {"id": "e53", "source": "DAT-002", "target": "TSK-001"}}, {"data": {"id": "e54", "source": "REQ-002", "target": "FNC-002"}}, {"data": {"id": "e55", "source": "WSH-001", "target": "REQ-005"}}, {"data": {"id": "e56", "source": "REQ-005", "target": "RRQ-001"}}, {"data": {"id": "e57", "source": "SCR-001", "target": "TSK-001"}}, {"data": {"id": "e58", "source": "REQ-003", "target": "FNC-003"}}, {"data": {"id": "e59", "source": "REQ-007", "target": "RRQ-001"}}, {"data": {"id": "e60", "source": "ADR-001", "target": "REQ-006"}}, {"data": {"id": "e61", "source": "FNC-001", "target": "TSK-001"}}, {"data": {"id": "e62", "source": "WSH-002", "target": "REQ-003"}}, {"data": {"id": "e63", "source": "REQ-007", "target": "FNC-007"}}, {"data": {"id": "e64", "source": "FNC-001", "target": "TST-001"}}]};</script>
+<script src="vendor/dagre.min.js"></script>
+<script src="vendor/cytoscape.min.js"></script>
+<script src="vendor/cytoscape-dagre.min.js"></script>
+<script>
+(function(){
+  if(window.cytoscape&&window.cytoscapeDagre){try{cytoscape.use(cytoscapeDagre);}catch(e){}}
+  var DESIGN=new Set(['REQ','SCR','FNC','DAT']);
+  var LAYOUT={name:'preset',fit:true,padding:30};
+  var cy=cytoscape({
+    container:document.getElementById('cy'),
+    elements:window.GRAPH_DATA.elements,
+    wheelSensitivity:0.2,
+    style:[
+      {selector:'node',style:{'shape':'round-rectangle','background-color':'data(color)','label':'data(id)','width':'label','height':'label','padding':'7px','font-size':10,'font-weight':600,'color':'#ffffff','text-valign':'center','text-halign':'center','text-outline-width':1.2,'text-outline-color':'data(color)','border-width':1,'border-color':'rgba(27,31,36,0.18)','min-zoomed-font-size':5}},
+      {selector:'edge',style:{'width':1.1,'line-color':'#ccd1d6','target-arrow-color':'#ccd1d6','target-arrow-shape':'triangle','arrow-scale':0.7,'curve-style':'bezier'}},
+      {selector:'.faded',style:{'opacity':0.10}},
+      {selector:'node.hl',style:{'border-width':2,'border-color':'#1f2328'}},
+      {selector:'edge.hl',style:{'line-color':'#57606a','target-arrow-color':'#57606a','width':2}}
+    ],
+    layout:LAYOUT
+  });
+  var info=document.getElementById('cy-info'),sel=null;
+  function clear(){sel=null;cy.elements().removeClass('faded hl');info.hidden=true;}
+  function showInfo(n){var d=n.data();info.innerHTML='<b>'+d.id+'</b> <span class="ci-type">'+d.typeLabel+'</span><div class="ci-title">'+(d.title||'')+'</div>'+(d.url?'<a href="'+d.url+'">開く →</a>':'');info.hidden=false;}
+  cy.on('tap','node',function(e){var n=e.target;if(sel===n.id()){clear();return;}sel=n.id();var nb=n.closedNeighborhood();cy.elements().addClass('faded');nb.removeClass('faded');nb.addClass('hl');showInfo(n);});
+  cy.on('tap',function(e){if(e.target===cy){clear();}});
+  function applyLens(lens){
+    clear();
+    if(lens==='design'){
+      cy.batch(function(){
+        cy.nodes().forEach(function(n){n.style('display',DESIGN.has(n.data('type'))?'element':'none');});
+        cy.edges().forEach(function(ed){var s=cy.getElementById(ed.data('source')),t=cy.getElementById(ed.data('target'));ed.style('display',(DESIGN.has(s.data('type'))&&DESIGN.has(t.data('type')))?'element':'none');});
+      });
+    }else{cy.elements().style('display','element');}
+    cy.layout(LAYOUT).run();cy.fit(undefined,30);
+  }
+  document.querySelectorAll('.lens-toggle button').forEach(function(b){b.onclick=function(){document.querySelectorAll('.lens-toggle button').forEach(function(x){x.classList.remove('active');});b.classList.add('active');applyLens(b.dataset.lens);};});
+  cy.ready(function(){cy.fit(undefined,30);});
+})();
+</script>
+</article>
+</main>
+<script>/* テーマ切替 UI（記憶=localStorage docTheme / 未知値は既定へ）*/
+(function(){
+  var btn=document.getElementById('theme-btn'),
+      menu=document.getElementById('theme-menu'),
+      cur=document.getElementById('theme-cur');
+  if(!btn||!menu||!cur)return;
+  var opts=Array.prototype.slice.call(menu.querySelectorAll('.theme-opt'));
+  var labels={};
+  opts.forEach(function(o){labels[o.getAttribute('data-theme')]=o.textContent;});
+  function norm(t){return (t&&labels.hasOwnProperty(t))?t:'default';}
+  function apply(t){
+    t=norm(t);
+    if(t==='default'){document.documentElement.removeAttribute('data-theme');}
+    else{document.documentElement.setAttribute('data-theme',t);}
+    try{localStorage.setItem('docTheme',t);}catch(e){}
+    cur.textContent=labels[t];
+    opts.forEach(function(o){o.classList.toggle('on',o.getAttribute('data-theme')===t);});
+  }
+  opts.forEach(function(o){o.addEventListener('click',function(){
+    apply(o.getAttribute('data-theme'));menu.hidden=true;
+    btn.setAttribute('aria-expanded','false');});});
+  btn.addEventListener('click',function(e){e.stopPropagation();
+    var willOpen=menu.hidden;menu.hidden=!willOpen;
+    btn.setAttribute('aria-expanded',String(willOpen));});
+  document.addEventListener('click',function(){
+    menu.hidden=true;btn.setAttribute('aria-expanded','false');});
+  menu.addEventListener('click',function(e){e.stopPropagation();});
+  apply(document.documentElement.getAttribute('data-theme')||'default');
+})();
+</script></body>
+</html>
