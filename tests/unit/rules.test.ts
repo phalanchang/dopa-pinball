@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MAX_LEVEL } from "../../src/game/catalog";
 import { computeHit } from "../../src/game/effects";
 import { makeRng } from "../../src/game/rng";
 import {
@@ -10,12 +11,15 @@ import {
   upgradeCost,
 } from "../../src/game/rules";
 import {
+  STORAGE,
   buyExtraBall,
   buyItem,
+  itemPrice,
   newRun,
   openShop,
   reroll,
   startNextRound,
+  stored,
   upgradeObject,
 } from "../../src/game/state";
 
@@ -74,7 +78,7 @@ describe("ショップ（REQ-004）", () => {
     openShop(s, makeRng(3));
     s.money = 100;
     const before = s.objects.length;
-    const price = s.shop.items[0].price;
+    const price = itemPrice(s, s.shop.items[0]);
     expect(buyItem(s, 0).ok).toBe(true);
     expect(s.money).toBe(100 - price);
     expect(s.objects.length).toBe(before + 1);
@@ -91,23 +95,32 @@ describe("ショップ（REQ-004）", () => {
     expect(reroll(s, makeRng(1)).ok).toBe(false);
   });
 
-  it("盤面が満杯なら購入できない", () => {
+  it("REQ-009: 盤面が満杯でも購入でき、倉庫に入る", () => {
     const s = newRun(7);
     openShop(s, makeRng(3));
     s.money = 100;
-    expect(buyItem(s, 0)).toEqual({ ok: false, reason: "盤面がいっぱい" });
+    expect(buyItem(s, 0).ok).toBe(true);
+    expect(stored(s)).toHaveLength(1);
+    expect(stored(s)[0].slot).toBe(STORAGE);
   });
 
-  it("強化でレベルが上がり、最大 Lv5", () => {
+  it("REQ-010: 強化でレベルが上がり、最大 Lv30。費用は急激に高くなる", () => {
     const s = newRun(20);
-    s.money = 1000;
+    s.money = 1e12;
     const o = s.objects[0];
     let spent = 0;
-    for (let l = 1; l < 5; l++) spent += upgradeCost(o.kind, l);
-    for (let i = 0; i < 4; i++) expect(upgradeObject(s, o.id).ok).toBe(true);
-    expect(o.level).toBe(5);
-    expect(s.money).toBe(1000 - spent);
-    expect(upgradeObject(s, o.id).ok).toBe(false);
+    for (let l = 1; l < MAX_LEVEL; l++) spent += upgradeCost(o.kind, l);
+    for (let i = 1; i < MAX_LEVEL; i++) expect(upgradeObject(s, o.id).ok).toBe(true);
+    expect(o.level).toBe(30);
+    expect(s.money).toBe(1e12 - spent);
+    expect(upgradeObject(s, o.id)).toEqual({ ok: false, reason: "最大レベル" });
+    // バンパー（$4）: Lv1→2 は $4、Lv10→11 は $596
+    expect(upgradeCost("bumper", 1)).toBe(4);
+    expect(upgradeCost("bumper", 10)).toBe(596);
+    for (let l = 2; l < 30; l++) {
+      const inc = upgradeCost("bumper", l + 1) - upgradeCost("bumper", l);
+      expect(inc).toBeGreaterThan(upgradeCost("bumper", l) - upgradeCost("bumper", l - 1));
+    }
   });
 
   it("リロールは回数ごとに高くなる / ボール+1 で持ちボールが増える", () => {

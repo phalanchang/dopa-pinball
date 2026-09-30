@@ -1,5 +1,7 @@
 import { sound } from "./audio/audio";
+import { CHARACTERS, type CharacterId } from "./game/characters";
 import { Game } from "./game/game";
+import { SLOTS } from "./game/table";
 import { Renderer } from "./render/renderer";
 import { Mascot, loadHeroine } from "./ui/mascot";
 import { Screens } from "./ui/screens";
@@ -10,10 +12,8 @@ const mascot = new Mascot(
   document.getElementById("mascot") as HTMLCanvasElement,
   document.getElementById("bubble") as HTMLElement,
 );
-loadHeroine(
-  document.getElementById("heroine") as HTMLImageElement,
-  document.getElementById("heroine-frame") as HTMLElement,
-);
+const heroineImg = document.getElementById("heroine") as HTMLImageElement;
+const heroineFrame = document.getElementById("heroine-frame") as HTMLElement;
 
 const game = new Game({
   hud: () => screens.hud(),
@@ -34,10 +34,20 @@ const game = new Game({
 const screens = new Screens(game);
 const renderer = new Renderer(canvas);
 
+/** タイトル → キャラ選択（CR-006） */
 function startGame(): void {
   sound.unlock();
   sound.startBgm();
-  game.newGame();
+  game.phase = "select";
+  screens.select(pickCharacter);
+  mascot.say("normal", "だれで遊ぶにゃ？");
+}
+
+function pickCharacter(id: CharacterId): void {
+  mascot.palette = CHARACTERS[id].palette;
+  loadHeroine(heroineImg, heroineFrame, id);
+  screens.charCard(id);
+  game.newGame(id);
   screens.hide();
 }
 
@@ -53,7 +63,11 @@ const LAUNCH = new Set(["Space", "ArrowDown", "Enter"]);
 window.addEventListener("keydown", (e) => {
   if (LEFT.has(e.code)) game.setFlipper("L", true);
   else if (RIGHT.has(e.code)) game.setFlipper("R", true);
-  else if (LAUNCH.has(e.code)) {
+  else if (e.code === "KeyS") {
+    if (!e.repeat) game.useSkill();
+  } else if (e.code === "KeyF") {
+    if (!e.repeat) game.toggleAuto();
+  } else if (LAUNCH.has(e.code)) {
     if (game.phase === "title" && !e.repeat) {
       startGame();
     } else if (!e.repeat) game.chargeStart();
@@ -98,6 +112,18 @@ canvas.addEventListener("pointerup", pointerUp);
 canvas.addEventListener("pointercancel", pointerUp);
 board.addEventListener("contextmenu", (e) => e.preventDefault());
 
+// ---- スキル / オートフリッパーのボタン ----
+const skillBtn = document.getElementById("btn-skill") as HTMLButtonElement;
+skillBtn.addEventListener("click", () => {
+  game.useSkill();
+  skillBtn.blur();
+});
+const autoBtn = document.getElementById("btn-auto") as HTMLButtonElement;
+autoBtn.addEventListener("click", () => {
+  game.toggleAuto();
+  autoBtn.blur();
+});
+
 // ---- ミュート ----
 const muteBtn = document.getElementById("mute") as HTMLButtonElement;
 muteBtn.addEventListener("click", () => {
@@ -118,13 +144,15 @@ function frame(now: number): void {
   last = now;
   acc += dt;
   let n = 0;
-  while (acc >= STEP && n < 12) {
+  // 重いフレーム（大量ボール）で追いつき地獄にならないよう、1 フレームの最大ステップ数を絞る
+  while (acc >= STEP && n < 6) {
     game.update(STEP);
     acc -= STEP;
     n++;
   }
-  if (n === 12) acc = 0;
+  if (n === 6) acc = 0;
   mascot.update(dt);
+  screens.tick();
   renderer.draw(game);
   requestAnimationFrame(frame);
 }
@@ -132,5 +160,5 @@ requestAnimationFrame(frame);
 
 // ---- E2E / デバッグ用フック（?debug のときだけ） ----
 if (new URLSearchParams(location.search).has("debug")) {
-  Object.assign(window, { __pinball: game });
+  Object.assign(window, { __pinball: game, __slots: SLOTS });
 }

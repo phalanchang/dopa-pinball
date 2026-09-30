@@ -1,54 +1,93 @@
 // バランス調整用シミュレーター（`pnpm sim`）。素朴なボットが遊び、貪欲に買い物して到達ラウンドを出す
 import { it } from "vitest";
+import { CHARACTER_IDS, type CharacterId } from "../../src/game/characters";
+import { FACILITY_KINDS, LIFT_ZONE } from "../../src/game/facilities";
 import { Game } from "../../src/game/game";
 import { upgradeCost } from "../../src/game/rules";
-import { buyItem, upgradeObject } from "../../src/game/state";
+import { buyAutoFlipper, buyFacility, buyItem, upgradeObject } from "../../src/game/state";
+
+const DT = 1 / 120;
+
+interface RoundStat {
+  t: number;
+  bottomRatio: number;
+}
+
+/** 1 ラウンド遊ぶ。オートフリッパー相当のボットで操作し、スキルはたまったら即使う */
+function playRound(g: Game, useFacilities: boolean): RoundStat {
+  g.run.autoFlipperOwned = true;
+  g.autoOn = true;
+  if (!useFacilities) g.world.facilities = { lift: 0, fan: 0, kicker: 0 };
+  let t = 0;
+  let ballTime = 0;
+  let bottomTime = 0;
+  while (g.phase === "play" && t < 900) {
+    if (g.world.plungerBall() && !g.charging) {
+      g.chargeStart();
+      g.charge = 0.7 + Math.random() * 0.3;
+      g.chargeRelease();
+    }
+    if (g.skillReady) g.useSkill();
+    g.update(DT);
+    t += DT;
+    for (const b of g.world.balls) {
+      if (b.onPlunger) continue;
+      ballTime += DT;
+      if (b.y > LIFT_ZONE.y0) bottomTime += DT;
+    }
+  }
+  return { t, bottomRatio: ballTime > 0 ? bottomTime / ballTime : 0 };
+}
+
+function shop(g: Game, useFacilities: boolean): void {
+  g.goShop();
+  const run = g.run;
+  if (useFacilities) {
+    buyAutoFlipper(run);
+    for (const k of FACILITY_KINDS) buyFacility(run, k);
+  }
+  for (let i = 0; i < 3; i++) buyItem(run, i);
+  for (const o of [...run.objects].sort(
+    (a, b) => upgradeCost(a.kind, a.level) - upgradeCost(b.kind, b.level),
+  ))
+    upgradeObject(run, o.id);
+  g.syncColliders();
+  g.nextRound();
+}
+
+function fullRun(ch: CharacterId, useFacilities: boolean) {
+  const g = new Game({ hud() {}, roundEnd() {}, mascot() {} });
+  g.newGame(ch);
+  const stats: RoundStat[] = [];
+  for (let guard = 0; guard < 40; guard++) {
+    stats.push(playRound(g, useFacilities));
+    if (g.phase !== "result") break;
+    shop(g, useFacilities);
+  }
+  return { round: g.run.round, stats, balls: g.world.balls.length };
+}
 
 it("balance sim", () => {
-  const reached: number[] = [];
-  const log: string[] = [];
-  for (let run = 0; run < 12; run++) {
-    const g = new Game({ hud() {}, roundEnd() {}, mascot() {} });
-    g.newGame();
-    const hold: Record<string, number> = { L: -1, R: -1 };
-    let guard = 0;
-    while (guard++ < 30) {
-      let t = 0;
-      while (g.phase === "play" && t < 900) {
-        if (g.world.plungerBall() && !g.charging) {
-          g.chargeStart();
-          g.charge = 0.7 + Math.random() * 0.3;
-          g.chargeRelease();
+  for (const useFac of [false, true]) {
+    const lines: string[] = [];
+    for (const ch of CHARACTER_IDS) {
+      const reached: number[] = [];
+      let bottom = 0;
+      let rounds = 0;
+      let time = 0;
+      for (let n = 0; n < 4; n++) {
+        const r = fullRun(ch, useFac);
+        reached.push(r.round);
+        for (const s of r.stats) {
+          bottom += s.bottomRatio;
+          time += s.t;
+          rounds++;
         }
-        for (const f of g.world.flippers) {
-          const k = f.side;
-          hold[k] -= 1 / 120;
-          const near = g.world.balls.some(
-            (b) =>
-              Math.hypot(b.x - f.px, b.y - f.py) < 75 &&
-              b.y < f.py + 10 &&
-              (k === "L" ? b.x < 225 : b.x > 217),
-          );
-          if (near && hold[k] < -0.25) hold[k] = 0.15;
-          g.setFlipper(k, hold[k] > 0);
-        }
-        g.update(1 / 120);
-        t += 1 / 120;
       }
-      if (run === 0) log.push(`R${g.run.round} score=${g.run.score} money=${g.run.money} t=${Math.round(t)}`);
-      if (g.phase !== "result") break;
-      g.goShop();
-      // 貪欲: 買えるだけ買う → 強化
-      for (let i = 0; i < 3; i++) buyItem(g.run, i);
-      for (const o of [...g.run.objects].sort(
-        (a, b) => upgradeCost(a.kind, a.level) - upgradeCost(b.kind, b.level),
-      ))
-        upgradeObject(g.run, o.id);
-      g.syncColliders();
-      g.nextRound();
+      lines.push(
+        `${ch.padEnd(6)} reached=${reached.sort((a, b) => a - b).join(",")} avgRoundSec=${(time / rounds).toFixed(0)} bottomRatio=${((bottom / rounds) * 100).toFixed(0)}%`,
+      );
     }
-    reached.push(g.run.round);
+    console.log(`--- facilities=${useFac}\n${lines.join("\n")}`);
   }
-  console.log(log.join("\n"));
-  console.log("reached", reached.sort((a, b) => a - b).join(","));
-}, 600000);
+}, 1_200_000);

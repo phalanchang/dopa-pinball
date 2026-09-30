@@ -1,23 +1,46 @@
 // ゲーム進行の中枢。物理イベント → 効果（FNC-002）→ 演出（FNC-005）/ 音（FNC-006）/ ラウンド判定（FNC-003）
+// ＋ スキル（FNC-011）/ オートフリッパー（FNC-010）/ 施設（FNC-009）/ 制限時間（REQ-014）
 import { type Sfx, sound } from "../audio/audio";
 import { type Ball, type PhysEvent, World } from "../physics/world";
 import { Fx } from "../render/fx";
 import { CATALOG, type ObjectInstance, type ObjectKind } from "./catalog";
+import { CHARACTERS, type CharacterId } from "./characters";
 import { BOMB_RADIUS, computeHit, cooldown, zapTargets } from "./effects";
-import { COMBO_WINDOW, LEFTOVER_BALL_BONUS, MAX_BALL_MULT, clearReward, interest, points } from "./rules";
-import { type RunState, newRun, openShop, startNextRound, target } from "./state";
+import { submitBest } from "./records";
+import {
+  COMBO_WINDOW,
+  LEFTOVER_BALL_BONUS,
+  MAX_BALL_MULT,
+  SAFETY_MAX_BALLS,
+  clearReward,
+  interest,
+  points,
+  timeLimit,
+} from "./rules";
+import {
+  type RunState,
+  STORAGE,
+  interestCap,
+  newRun,
+  openShop,
+  placed,
+  startNextRound,
+  target,
+} from "./state";
 import { SLOTS } from "./table";
 
-export type Phase = "title" | "play" | "result" | "shop" | "gameover";
+export type Phase = "title" | "select" | "play" | "result" | "shop" | "gameover";
 export type Mood = "normal" | "happy" | "wow" | "sad";
 
 export interface RoundResult {
   cleared: boolean;
+  timeUp: boolean;
   score: number;
   target: number;
   reward: number;
   interest: number;
   ballBonus: number;
+  newRecord: boolean;
 }
 
 export interface GameListener {
@@ -26,7 +49,6 @@ export interface GameListener {
   mascot(mood: Mood, line: string): void;
 }
 
-const MAX_BALLS = 6;
 const MAX_CHAIN_DEPTH = 4;
 const SFX_BY_KIND: Record<string, Sfx> = {
   peg: "peg",
@@ -53,25 +75,51 @@ export class Game {
   pulse = new Map<number, number>();
   targetReached = false;
   rng: () => number = Math.random;
+  /** スキルゲージ 0..1 */
+  skillCharge = 0;
+  /** 効果時間の残り（フィーバー / ゴールドラッシュ） */
+  skillTime = 0;
+  /** オートフリッパー ON/OFF（購入済みのときだけ意味を持つ） */
+  autoOn = false;
+  /** 制限時間の残り秒。制限なしは null */
+  timeLeft: number | null = null;
+  private manual = { L: false, R: false };
+  private autoHold = { L: -1, R: -1 };
   private objCd = new Map<number, number>();
   private endTimer = -1;
+  private lastTick = -1;
 
   constructor(private listener: GameListener) {}
 
-  newGame(): void {
-    this.run = newRun(SLOTS.length);
+  get character() {
+    return CHARACTERS[this.run.character];
+  }
+
+  get autoActive(): boolean {
+    return this.run.autoFlipperOwned && this.autoOn;
+  }
+
+  newGame(character: CharacterId): void {
+    this.run = newRun(SLOTS.length, character);
+    this.autoOn = false;
+    this.skillCharge = 0;
+    this.skillTime = 0;
     this.startRound();
-    this.listener.mascot("happy", "いっぱい当てて稼ぐにゃ！");
+    this.listener.mascot("happy", this.character.line);
   }
 
   startRound(): void {
     this.world = new World();
+    this.world.facilities = { ...this.run.facilities };
     this.syncColliders();
     this.world.spawnOnPlunger();
     this.combo = 0;
     this.comboTimer = 0;
     this.targetReached = false;
     this.endTimer = -1;
+    this.skillTime = 0;
+    this.timeLeft = timeLimit(this.run.round);
+    this.lastTick = -1;
     this.objCd.clear();
     this.phase = "play";
     this.listener.hud();
@@ -80,9 +128,10 @@ export class Game {
   nextRound(): void {
     startNextRound(this.run);
     this.startRound();
+    const lim = this.timeLeft !== null ? `（制限時間 ${this.timeLeft} 秒！）` : "";
     this.listener.mascot(
       "normal",
-      `ラウンド ${this.run.round}！目標 ${target(this.run).toLocaleString()} 点`,
+      `ラウンド ${this.run.round}！目標 ${target(this.run).toLocaleString()} 点${lim}`,
     );
   }
 
@@ -93,26 +142,41 @@ export class Game {
   }
 
   onBought(kind: ObjectKind): void {
-    this.listener.mascot("happy", `${CATALOG[kind].name}を置いたにゃ！`);
+    const where = this.run.objects[this.run.objects.length - 1]?.slot === STORAGE ? "倉庫に入れた" : "置いた";
+    this.listener.mascot("happy", `${CATALOG[kind].name}を${where}にゃ！`);
   }
 
   syncColliders(): void {
-    this.world.colliders = this.run.objects.map((o) => ({
+    this.world.colliders = placed(this.run).map((o) => ({
       objId: o.id,
       kind: o.kind,
       x: SLOTS[o.slot].x,
       y: SLOTS[o.slot].y,
       r: CATALOG[o.kind].radius,
     }));
+    this.world.facilities = { ...this.run.facilities };
   }
 
   // ---- 入力 ----
   setFlipper(side: "L" | "R", pressed: boolean): void {
+    this.manual[side] = pressed;
+    this.applyFlippers();
+  }
+
+  private applyFlippers(): void {
     for (const f of this.world.flippers) {
-      if (f.side !== side) continue;
+      const pressed = this.manual[f.side] || this.autoHold[f.side] > 0;
       if (pressed && !f.pressed && this.phase === "play") sound.play("flip");
       f.pressed = pressed;
     }
+  }
+
+  toggleAuto(): boolean {
+    if (!this.run.autoFlipperOwned) return false;
+    this.autoOn = !this.autoOn;
+    this.listener.mascot("normal", this.autoOn ? "オートフリッパー ON にゃ" : "オートフリッパー OFF にゃ");
+    this.listener.hud();
+    return true;
   }
 
   chargeStart(): void {
@@ -136,6 +200,46 @@ export class Game {
     this.listener.hud();
   }
 
+  // ---- スキル（CR-006） ----
+  get skillReady(): boolean {
+    return this.phase === "play" && this.skillCharge >= 1 && this.skillTime <= 0;
+  }
+
+  useSkill(): boolean {
+    if (!this.skillReady) return false;
+    const c = this.character;
+    this.skillCharge = 0;
+    this.skillTime = c.skillDuration;
+    sound.play("skill");
+    this.fx.doFlash(0.6, c.color);
+    this.fx.addShake(10);
+    this.fx.text(221, 300, `${c.skillName}!!`, c.color, 46);
+    for (let i = 0; i < 4; i++) this.fx.ring(221, 400, c.color, 120 + i * 60, 6, 0.4 + i * 0.12);
+    switch (c.id) {
+      case "kuro":
+        for (let i = 0; i < 8; i++) {
+          if (this.world.balls.length >= SAFETY_MAX_BALLS) break;
+          const x = 50 + this.rng() * 340;
+          this.world.spawnAt(x, 110 + this.rng() * 60, (this.rng() - 0.5) * 400, this.rng() * 200);
+          this.fx.burst(x, 130, c.color, 12, 200);
+        }
+        break;
+      case "tora":
+        this.objCd.clear();
+        for (const o of placed(this.run)) {
+          const p = SLOTS[o.slot];
+          this.fx.bolt(221, -10, p.x, p.y, "#fca5a5");
+          this.activate(o.id, null, 2);
+        }
+        break;
+      default:
+        break;
+    }
+    this.listener.mascot("wow", `${c.skillName}にゃーー！！`);
+    this.listener.hud();
+    return true;
+  }
+
   // ---- 更新 ----
   update(dt: number): void {
     this.time += dt;
@@ -152,7 +256,10 @@ export class Game {
       this.combo = 0;
       this.listener.hud();
     }
-    sound.intensity = Math.min(1, this.combo / 15);
+    sound.intensity = Math.min(1, this.combo / 15 + (this.skillTime > 0 ? 0.5 : 0));
+    this.updateSkill(dt);
+    this.updateAuto(dt);
+    if (this.updateTimer(dt)) return;
 
     let simDt = dt;
     if (this.fx.hitStop > 0) {
@@ -164,8 +271,63 @@ export class Game {
 
     if (this.endTimer >= 0) {
       this.endTimer -= dt;
-      if (this.endTimer < 0) this.endRound();
+      if (this.endTimer < 0) this.endRound(false);
     }
+  }
+
+  private updateSkill(dt: number): void {
+    if (this.skillTime > 0) {
+      this.skillTime -= dt;
+      if (this.skillTime <= 0) this.listener.hud();
+      return;
+    }
+    if (this.skillCharge < 1) {
+      const before = this.skillCharge;
+      this.skillCharge = Math.min(1, this.skillCharge + dt / this.character.skillCharge);
+      if (before < 1 && this.skillCharge >= 1) {
+        sound.play("buy");
+        this.listener.mascot("happy", `${this.character.skillName}、いけるにゃ！（S キー）`);
+      }
+    }
+  }
+
+  /** CR-005: ボールがフリッパーに近づいたら自動で短く弾く */
+  private updateAuto(dt: number): void {
+    for (const side of ["L", "R"] as const) {
+      this.autoHold[side] -= dt;
+      if (!this.autoActive || this.autoHold[side] > -0.16) continue;
+      const f = this.world.flippers.find((x) => x.side === side);
+      if (!f) continue;
+      const near = this.world.balls.some(
+        (b) =>
+          !b.onPlunger &&
+          b.vy > -150 &&
+          b.y < f.py + 14 &&
+          b.y > f.py - 70 &&
+          (side === "L"
+            ? b.x > f.px - 20 && b.x < f.px + f.len + 10
+            : b.x < f.px + 20 && b.x > f.px - f.len - 10),
+      );
+      if (near) this.autoHold[side] = 0.13;
+    }
+    this.applyFlippers();
+  }
+
+  /** CR-007: 制限時間。時間切れでラウンドを終えたら true */
+  private updateTimer(dt: number): boolean {
+    if (this.timeLeft === null || this.targetReached) return false;
+    this.timeLeft = Math.max(0, this.timeLeft - dt);
+    const sec = Math.ceil(this.timeLeft);
+    if (sec !== this.lastTick) {
+      this.lastTick = sec;
+      if (sec <= 10 && sec > 0) sound.play("tick");
+      this.listener.hud();
+    }
+    if (this.timeLeft <= 0) {
+      this.endRound(true);
+      return true;
+    }
+    return false;
   }
 
   private handle(e: PhysEvent): void {
@@ -182,6 +344,22 @@ export class Game {
         break;
       case "flipper":
         this.fx.burst(e.x, e.y, "#e0f2fe", 4, 120, 2);
+        break;
+      case "lift":
+        sound.play("lift");
+        this.fx.burst(e.x, e.y, "#6ee7b7", 18, 260, 3, -300);
+        this.fx.ring(e.x, e.y, "#6ee7b7", 40, 3);
+        this.fx.text(e.x, e.y - 20, "LIFT!", "#6ee7b7", 16);
+        break;
+      case "fan":
+        this.fx.burst(e.x, e.y, "#bfdbfe", 10, 220, 2, -400);
+        this.fx.ring(e.x, e.y, "#93c5fd", 26, 2, 0.25);
+        break;
+      case "kicker":
+        sound.play("kicker");
+        this.fx.burst(e.x, e.y, "#fbbf24", 30, 380, 3, -200);
+        this.fx.ring(e.x, e.y, "#fbbf24", 60, 5);
+        this.fx.text(e.x, e.y - 30, "SAVE!", "#fde047", 22);
         break;
       case "wall":
         break;
@@ -200,7 +378,7 @@ export class Game {
       this.world.spawnOnPlunger();
       const left = this.run.ballsLeft;
       this.listener.mascot("sad", left === 1 ? "ラスト 1 球…がんばるにゃ" : `あと ${left} 球にゃ`);
-    } else {
+    } else if (!this.targetReached) {
       this.endTimer = 1.0;
     }
     this.listener.hud();
@@ -211,11 +389,18 @@ export class Game {
       this.combo++;
       this.comboTimer = COMBO_WINDOW;
     }
-    const pts = points(base, ball?.mult ?? 1, this.combo);
+    const fever = this.run.character === "mike" && this.skillTime > 0 ? 3 : 1;
+    const pts = points(base, ball?.mult ?? 1, this.combo) * fever;
     this.run.score += pts;
     this.run.totalScore += pts;
     if (pts > 0)
-      this.fx.text(x, y - 18, `+${pts.toLocaleString()}`, "#fff", Math.min(40, 14 + Math.sqrt(pts)));
+      this.fx.text(
+        x,
+        y - 18,
+        `+${pts.toLocaleString()}`,
+        fever > 1 ? "#fdba74" : "#fff",
+        Math.min(40, 14 + Math.sqrt(pts)),
+      );
     if (!this.targetReached && this.run.score >= target(this.run)) {
       this.targetReached = true;
       sound.play("clear");
@@ -225,7 +410,7 @@ export class Game {
       this.fx.addHitStop(0.2);
       this.listener.mascot("happy", "目標達成にゃ！");
       // 目標到達で即クリア（演出の余韻を残して終了）
-      if (this.endTimer < 0) this.endTimer = 1.6;
+      this.endTimer = 1.6;
     }
     this.listener.hud();
     return pts;
@@ -233,13 +418,16 @@ export class Game {
 
   activate(objId: number, ball: Ball | null, depth: number): void {
     const o = this.run.objects.find((x) => x.id === objId);
-    if (!o) return;
+    if (!o || o.slot === STORAGE) return;
     if ((this.objCd.get(o.id) ?? -1) > this.time) return;
-    this.objCd.set(o.id, this.time + cooldown(o.kind, o.level));
+    const cdMul = o.kind === "split" && this.run.character === "kuro" ? 0.5 : 1;
+    this.objCd.set(o.id, this.time + cooldown(o.kind, o.level) * cdMul);
     const pos = SLOTS[o.slot];
     const def = CATALOG[o.kind];
     const out = computeHit(o.kind, o.level, this.rng);
     this.pulse.set(o.id, 1);
+    if (o.kind === "coin" && this.run.character === "mike") out.money += 1;
+    if (this.run.character === "shiro" && this.skillTime > 0) out.money += 1;
 
     if (out.multAdd && ball) {
       ball.mult = Math.min(MAX_BALL_MULT, ball.mult + out.multAdd);
@@ -250,7 +438,7 @@ export class Game {
     if (out.money) {
       this.run.money += out.money;
       this.fx.text(pos.x + 24, pos.y - 34, `+$${out.money}`, "#facc15", 20);
-      this.fx.burst(pos.x, pos.y, "#facc15", 6 + out.money * 3, 300, 3, 600);
+      this.fx.burst(pos.x, pos.y, "#facc15", 6 + Math.min(20, out.money * 3), 300, 3, 600);
       this.listener.hud();
     }
     this.fx.burst(pos.x, pos.y, def.color, Math.min(40, 8 + pts / 8), 200 + Math.min(300, pts));
@@ -260,7 +448,7 @@ export class Game {
       this.fx.addShake(Math.min(14, pts / 60));
       this.fx.addHitStop(0.04);
     }
-    if (this.combo > 0 && this.combo % 10 === 0) {
+    if (this.combo > 0 && this.combo % 10 === 0 && depth === 0) {
       this.fx.text(221, 420, `${this.combo} COMBO!`, "#f0abfc", 36);
       this.fx.doFlash(0.2, "#f0abfc");
       this.listener.mascot("wow", `${this.combo} コンボ！すごいにゃ！`);
@@ -292,32 +480,37 @@ export class Game {
     }
   }
 
+  private bombRadius(): number {
+    return BOMB_RADIUS * (this.run.character === "tora" ? 1.5 : 1);
+  }
+
   private explode(o: ObjectInstance, depth: number): void {
     const p = SLOTS[o.slot];
+    const R = this.bombRadius();
     this.fx.doFlash(0.45, "#fb923c");
     this.fx.addShake(14);
     this.fx.addHitStop(0.07);
-    this.fx.ring(p.x, p.y, "#fdba74", BOMB_RADIUS, 8, 0.45);
-    this.fx.ring(p.x, p.y, "#fff7ed", BOMB_RADIUS * 0.6, 4, 0.3);
+    this.fx.ring(p.x, p.y, "#fdba74", R, 8, 0.45);
+    this.fx.ring(p.x, p.y, "#fff7ed", R * 0.6, 4, 0.3);
     this.fx.burst(p.x, p.y, "#fb923c", 60, 480, 4);
     this.fx.burst(p.x, p.y, "#fef3c7", 30, 300, 2);
     for (const b of this.world.balls) {
       const d = Math.hypot(b.x - p.x, b.y - p.y);
-      if (d < BOMB_RADIUS && d > 1 && !b.onPlunger) {
+      if (d < R && d > 1 && !b.onPlunger) {
         b.vx += ((b.x - p.x) / d) * 500;
         b.vy += ((b.y - p.y) / d) * 500;
       }
     }
-    for (const other of this.run.objects) {
+    for (const other of placed(this.run)) {
       if (other.id === o.id) continue;
       const q = SLOTS[other.slot];
-      if (Math.hypot(q.x - p.x, q.y - p.y) <= BOMB_RADIUS) this.activate(other.id, null, depth + 1);
+      if (Math.hypot(q.x - p.x, q.y - p.y) <= R) this.activate(other.id, null, depth + 1);
     }
   }
 
   private zap(o: ObjectInstance, ball: Ball | null, depth: number): void {
     const p = SLOTS[o.slot];
-    const others = this.run.objects.filter((x) => x.id !== o.id);
+    const others = placed(this.run).filter((x) => x.id !== o.id);
     const n = Math.min(others.length, zapTargets(o.level));
     for (let i = 0; i < n; i++) {
       const idx = Math.floor(this.rng() * others.length);
@@ -330,8 +523,8 @@ export class Game {
   }
 
   private split(o: ObjectInstance, ball: Ball | null): void {
-    const live = this.world.balls.filter((b) => !b.onPlunger).length;
-    if (live >= MAX_BALLS) return;
+    // CR-001: ゲーム上の上限なし（安全弁のみ）
+    if (this.world.balls.length >= SAFETY_MAX_BALLS) return;
     const p = SLOTS[o.slot];
     const a = -Math.PI / 2 + (this.rng() - 0.5) * 1.6;
     const r = CATALOG[o.kind].radius + 12;
@@ -344,37 +537,70 @@ export class Game {
     );
     this.fx.text(p.x, p.y - 30, "MULTI BALL!", "#fca5a5", 26);
     this.fx.ring(p.x, p.y, "#fca5a5", 70, 5);
-    this.listener.mascot("wow", "ボールが増えたにゃ！");
+    if (this.world.balls.length % 10 === 0) {
+      this.fx.text(221, 460, `${this.world.balls.length} BALLS!!`, "#fca5a5", 38);
+      this.listener.mascot("wow", `ボールが ${this.world.balls.length} 個にゃ！！`);
+    }
   }
 
-  private endRound(): void {
+  private endRound(timeUp: boolean): void {
     const s = this.run;
     const tgt = target(s);
-    const cleared = s.score >= tgt;
+    const cleared = !timeUp && s.score >= tgt;
+    this.endTimer = -1;
     if (cleared) {
-      const intr = interest(s.money);
+      const cap = interestCap(s);
+      const intr = interest(s.money, cap);
       const ballBonus = s.ballsLeft * LEFTOVER_BALL_BONUS;
-      const reward = clearReward(s.money) + ballBonus;
+      const reward = clearReward(s.money, cap) + ballBonus;
       s.money += reward;
       this.phase = "result";
       sound.play("clear");
       this.listener.mascot("happy", `ラウンド ${s.round} クリア！お買い物にゃ`);
-      this.listener.roundEnd({ cleared, score: s.score, target: tgt, reward, interest: intr, ballBonus });
+      this.listener.roundEnd({
+        cleared,
+        timeUp,
+        score: s.score,
+        target: tgt,
+        reward,
+        interest: intr,
+        ballBonus,
+        newRecord: false,
+      });
     } else {
       this.phase = "gameover";
-      sound.play("gameover");
-      this.listener.mascot("sad", "ざんねん…もう一回やるにゃ？");
-      this.listener.roundEnd({ cleared, score: s.score, target: tgt, reward: 0, interest: 0, ballBonus: 0 });
+      this.world.balls = [];
+      sound.play(timeUp ? "timeup" : "gameover");
+      const newRecord = submitBest({ round: s.round, totalScore: s.totalScore, character: s.character });
+      this.listener.mascot("sad", timeUp ? "時間切れにゃ…" : "ざんねん…もう一回やるにゃ？");
+      this.listener.roundEnd({
+        cleared,
+        timeUp,
+        score: s.score,
+        target: tgt,
+        reward: 0,
+        interest: 0,
+        ballBonus: 0,
+        newRecord,
+      });
     }
     this.listener.hud();
   }
 
-  /** E2E / デバッグ用: 目標到達扱いでラウンドを終える */
+  /** E2E / デバッグ用: 目標到達扱い（または未達）でラウンドを終える */
   debugForceEnd(clear: boolean): void {
     if (this.phase !== "play") return;
     if (clear) this.run.score = Math.max(this.run.score, target(this.run));
     this.world.balls = [];
     this.run.ballsLeft = 0;
-    this.endRound();
+    this.endRound(false);
+  }
+
+  /** E2E / デバッグ用: 指定ラウンドから始め直す */
+  debugJumpRound(round: number): void {
+    this.run.round = round;
+    this.run.score = 0;
+    this.run.ballsLeft = this.run.ballsPerRound;
+    this.startRound();
   }
 }

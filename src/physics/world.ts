@@ -1,6 +1,16 @@
 // FNC-001 物理ワールド（ボール・フリッパー・壁・オブジェクト）
 import type { ObjectKind } from "../game/catalog";
 import {
+  FAN_ZONES,
+  type FacilityLevels,
+  KICKER_POS,
+  LIFT_ZONE,
+  fanForce,
+  kickerCooldown,
+  liftWait,
+  noFacilities,
+} from "../game/facilities";
+import {
   BALL_R,
   DRAIN_Y,
   FLIPPERS,
@@ -14,6 +24,8 @@ import { type Body, applyKick, circleVsCapsule, circleVsPoint, closestOnSegment,
 
 export const GRAVITY = 1500;
 export const SUBSTEPS = 8;
+/** 衝突のグリッド（ボール同士）のセル幅 */
+const CELL = 24;
 const MAX_SPEED = 2600;
 const FLIP_UP_SPEED = 28;
 const FLIP_DOWN_SPEED = 14;
@@ -26,6 +38,10 @@ export interface Ball extends Body {
   fresh: boolean;
   trail: { x: number; y: number }[];
   stillTime: number;
+  /** ボールリフト用: 最後にオブジェクトへ当たってからの秒数 */
+  liftTime: number;
+  /** ファンの再発動までの秒数 */
+  fanCd: number;
 }
 
 export interface Flipper extends FlipperDef {
@@ -47,7 +63,10 @@ export type PhysEvent =
   | { type: "wall"; speed: number; x: number; y: number }
   | { type: "sling"; ballId: number; x: number; y: number }
   | { type: "flipper"; speed: number; x: number; y: number }
-  | { type: "drain"; ballId: number };
+  | { type: "drain"; ballId: number }
+  | { type: "lift"; x: number; y: number }
+  | { type: "kicker"; x: number; y: number }
+  | { type: "fan"; x: number; y: number };
 
 const BOUNCE: Record<ObjectKind, { e: number; kick: number }> = {
   peg: { e: 0.6, kick: 0 },
@@ -65,6 +84,9 @@ export class World {
   flippers: Flipper[] = FLIPPERS.map((f) => ({ ...f, angle: f.rest, angVel: 0, pressed: false }));
   walls: Seg[] = buildWalls();
   colliders: Collider[] = [];
+  facilities: FacilityLevels = noFacilities();
+  /** センターキッカーの再起動までの秒数（0 以下で待機中） */
+  kickerCd = 0;
   private nextBallId = 1;
 
   spawnOnPlunger(): Ball {
@@ -95,6 +117,8 @@ export class World {
       fresh: false,
       trail: [],
       stillTime: 0,
+      liftTime: 0,
+      fanCd: 0,
     };
   }
 
@@ -114,8 +138,12 @@ export class World {
 
   step(dt: number): PhysEvent[] {
     const events: PhysEvent[] = [];
-    const h = dt / SUBSTEPS;
-    for (let s = 0; s < SUBSTEPS; s++) {
+    // ボールが多いときはサブステップを減らして負荷を抑える（速度上限 2600 でも 1 サブステップ < ボール半径）
+    const n = this.balls.length;
+    const sub = n > 150 ? 4 : n > 60 ? 5 : SUBSTEPS;
+    const h = dt / sub;
+    this.kickerCd -= dt;
+    for (let s = 0; s < sub; s++) {
       this.stepFlippers(h);
       for (const b of this.balls) {
         if (b.onPlunger) continue;
@@ -123,6 +151,7 @@ export class World {
         this.collideWalls(b, events);
         this.collideFlippers(b, events);
         this.collideObjects(b, events);
+        this.collideKicker(b, events);
       }
       this.collideBalls();
     }
@@ -197,38 +226,84 @@ export class World {
       const vn = resolve(b, c, bounce.e);
       if (vn <= 0) continue;
       if (bounce.kick) applyKick(b, c, bounce.kick);
+      b.liftTime = 0;
       events.push({ type: "object", ballId: b.id, objId: o.objId, speed: vn });
     }
   }
 
+  kickerReady(): boolean {
+    return this.facilities.kicker > 0 && this.kickerCd <= 0;
+  }
+
+  private collideKicker(b: Ball, events: PhysEvent[]): void {
+    if (!this.kickerReady()) return;
+    const c = circleVsPoint(b, KICKER_POS.x, KICKER_POS.y, KICKER_POS.r);
+    if (!c) return;
+    resolve(b, c, 0.5);
+    b.vx = (Math.random() - 0.5) * 500;
+    b.vy = -1500 - Math.random() * 300;
+    this.kickerCd = kickerCooldown(this.facilities.kicker);
+    events.push({ type: "kicker", x: KICKER_POS.x, y: KICKER_POS.y });
+  }
+
   private collideBalls(): void {
     const bs = this.balls;
-    for (let i = 0; i < bs.length; i++) {
-      for (let j = i + 1; j < bs.length; j++) {
-        const a = bs[i];
-        const b = bs[j];
-        if (a.onPlunger || b.onPlunger) continue;
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const d = Math.hypot(dx, dy);
-        const rr = a.r + b.r;
-        if (d >= rr || d < 1e-6) continue;
-        const nx = dx / d;
-        const ny = dy / d;
-        const push = (rr - d) / 2;
-        a.x -= nx * push;
-        a.y -= ny * push;
-        b.x += nx * push;
-        b.y += ny * push;
-        const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
-        if (rv < 0) {
-          const imp = -rv * 0.95;
-          a.vx -= nx * imp;
-          a.vy -= ny * imp;
-          b.vx += nx * imp;
-          b.vy += ny * imp;
-        }
+    if (bs.length < 16) {
+      for (let i = 0; i < bs.length; i++) {
+        for (let j = i + 1; j < bs.length; j++) this.collidePair(bs[i], bs[j]);
       }
+      return;
+    }
+    // 多数ボール: 空間グリッドで近いものだけ判定
+    const grid = new Map<number, Ball[]>();
+    for (const b of bs) {
+      if (b.onPlunger) continue;
+      const key = Math.floor(b.x / CELL) * 1000 + Math.floor(b.y / CELL);
+      const cell = grid.get(key);
+      if (cell) cell.push(b);
+      else grid.set(key, [b]);
+    }
+    for (const [key, cell] of grid) {
+      const cx = Math.floor(key / 1000);
+      const cy = key - cx * 1000;
+      for (let i = 0; i < cell.length; i++) {
+        for (let j = i + 1; j < cell.length; j++) this.collidePair(cell[i], cell[j]);
+      }
+      // 右・下・右下・左下の隣接セル（重複しない向きだけ）
+      for (const [ox, oy] of [
+        [1, 0],
+        [0, 1],
+        [1, 1],
+        [-1, 1],
+      ]) {
+        const other = grid.get((cx + ox) * 1000 + (cy + oy));
+        if (!other) continue;
+        for (const a of cell) for (const b of other) this.collidePair(a, b);
+      }
+    }
+  }
+
+  private collidePair(a: Ball, b: Ball): void {
+    if (a.onPlunger || b.onPlunger) return;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const d = Math.hypot(dx, dy);
+    const rr = a.r + b.r;
+    if (d >= rr || d < 1e-6) return;
+    const nx = dx / d;
+    const ny = dy / d;
+    const push = (rr - d) / 2;
+    a.x -= nx * push;
+    a.y -= ny * push;
+    b.x += nx * push;
+    b.y += ny * push;
+    const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+    if (rv < 0) {
+      const imp = -rv * 0.95;
+      a.vx -= nx * imp;
+      a.vy -= ny * imp;
+      b.vx += nx * imp;
+      b.vy += ny * imp;
     }
   }
 
@@ -240,10 +315,16 @@ export class World {
       return;
     }
     b.trail.push({ x: b.x, y: b.y });
-    if (b.trail.length > 14) b.trail.shift();
+    const trailMax = this.balls.length > 50 ? 5 : 14;
+    while (b.trail.length > trailMax) b.trail.shift();
     const sp = Math.hypot(b.vx, b.vy);
-    // 発射レーンに戻ってきたら再装填
+    // 発射レーンに戻ってきたら再装填。すでに待機中のボールがいれば自動で打ち直す（重なり防止）
     if (b.x > LANE_X && b.y > PLUNGER_POS.y - 30 && sp < 60) {
+      if (this.balls.some((o) => o !== b && o.onPlunger)) {
+        b.vx = 0;
+        b.vy = -2100;
+        return;
+      }
       b.onPlunger = true;
       b.vx = 0;
       b.vy = 0;
@@ -256,6 +337,30 @@ export class World {
       b.vx = (Math.random() - 0.5) * 300;
       b.vy = -250;
       b.stillTime = 0;
+    }
+    // CR-004 上昇気流ファン: 壁際を落ちてくるボールを内側・上向きに吹き返す（浮いたまま止まらないよう一回ごと）
+    const fan = this.facilities.fan;
+    b.fanCd -= dt;
+    if (fan > 0 && b.vy > 150 && b.fanCd <= 0) {
+      FAN_ZONES.forEach((fz, i) => {
+        if (b.x > fz.x0 && b.x < fz.x1 && b.y > fz.y0 && b.y < fz.y1) {
+          b.vy = -fanForce(fan);
+          b.vx = (i === 0 ? 1 : -1) * (300 + 60 * fan);
+          b.fanCd = 0.4;
+          events.push({ type: "fan", x: b.x, y: b.y });
+        }
+      });
+    }
+    // CR-004 ボールリフト: しばらくオブジェクトに当たっていないボールが下の方にいたら、上へ打ち上げる
+    b.liftTime += dt;
+    const lift = this.facilities.lift;
+    const z = LIFT_ZONE;
+    const inZone = b.x > z.x0 && b.x < z.x1 && b.y > z.y0 && b.y < z.y1;
+    if (lift > 0 && !cradled && inZone && b.vy > -400 && b.liftTime >= liftWait(lift)) {
+      b.liftTime = 0;
+      b.vx = (Math.random() - 0.5) * 400;
+      b.vy = -1700 - Math.random() * 300;
+      events.push({ type: "lift", x: b.x, y: b.y });
     }
     if (b.y >= DRAIN_Y) events.push({ type: "drain", ballId: b.id });
   }

@@ -1,28 +1,15 @@
-// TST-001 プレイの一巡（タイトル → プレイ → クリア → ショップ → 次ラウンド / ゲームオーバー）
-import type { Page } from "@playwright/test";
-import type { Game } from "../../src/game/game";
+// TST-001 プレイの一巡（タイトル → キャラ選択 → プレイ → クリア → ショップ → 次ラウンド / ゲームオーバー）
 import { expect, test } from "./evidence-fixture";
-
-declare global {
-  interface Window {
-    __pinball: Game;
-  }
-}
-
-async function start(page: Page, errors: string[]): Promise<void> {
-  page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
-  });
-  await page.goto("/?debug");
-  await expect(page.locator("#btn-start")).toBeVisible();
-}
+import { pickChar, start } from "./helpers";
 
 test("REQ-001/002/005: 発射してボールがオブジェクトに当たり得点が入る", async ({ page, evidence }) => {
   const errors: string[] = [];
   await start(page, errors);
   await evidence.capture("タイトル画面");
   await page.click("#btn-start");
+  await expect(page.locator(".char-opt")).toHaveCount(4);
+  await evidence.capture("キャラクター選択");
+  await page.click("[data-char='mike']");
   await expect(page.locator("#overlay")).not.toHaveClass(/show/);
   await expect(page.locator("#hud-balls")).toHaveText("3");
   await evidence.capture("ラウンド1開始（プランジャーにボール待機）");
@@ -55,7 +42,7 @@ test("REQ-001/002/005: 発射してボールがオブジェクトに当たり得
 test("REQ-003/004: クリア → ショップで購入・強化 → 次ラウンド", async ({ page, evidence }) => {
   const errors: string[] = [];
   await start(page, errors);
-  await page.click("#btn-start");
+  await pickChar(page);
   await page.evaluate(() => {
     window.__pinball.debugForceEnd(true);
     window.__pinball.run.money = 60;
@@ -89,11 +76,13 @@ test("REQ-003/004: クリア → ショップで購入・強化 → 次ラウン
 test("REQ-003: 目標未達でゲームオーバー → リトライ", async ({ page, evidence }) => {
   const errors: string[] = [];
   await start(page, errors);
-  await page.click("#btn-start");
+  await pickChar(page);
   await page.evaluate(() => window.__pinball.debugForceEnd(false));
   await expect(page.locator(".card h2")).toContainText("GAME OVER");
   await evidence.capture("ゲームオーバー");
   await page.click("#btn-retry");
+  await expect(page.locator(".char-opt")).toHaveCount(4);
+  await page.click("[data-char='mike']");
   await expect(page.locator("#hud-round")).toHaveText("1");
   await expect(page.locator("#hud-balls")).toHaveText("3");
   expect(errors).toEqual([]);
@@ -103,7 +92,7 @@ test("REQ-001: スマホ幅でもレイアウトが崩れない", async ({ page,
   const errors: string[] = [];
   await page.setViewportSize({ width: 390, height: 844 });
   await start(page, errors);
-  await page.click("#btn-start");
+  await pickChar(page);
   await page.waitForTimeout(300);
   const box = await page.locator("#game").boundingBox();
   expect(box?.width).toBeGreaterThan(250);

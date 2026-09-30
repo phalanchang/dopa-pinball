@@ -25,11 +25,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `lint` / `lint:fix` | Biome（`src` `tests`）。**CRLF が混ざると format エラー** → `lint:fix` で直る |
 | `typecheck` / `test` | tsc / Vitest（`tests/unit/**` のみ） |
 | `e2e` | Playwright（webServer で Vite を port 5199 に自動起動） |
-| `sim` | `SIM=1 vitest run` → `tests/sim/balance.test.ts`。ボット自動プレイでバランス（スコア・所持金・到達ラウンド・ハマり）を計測 |
+| `sim` | `SIM=1 vitest run` → `tests/sim/`。`balance.test.ts` は 4 キャラの通しプレイ（到達ラウンド・下部滞在率）、`facilities.test.ts` は同じ盤面で施設ごとの効果（下部滞在率・ヒット/分）。盤面形状や施設・物理を変えたら回して比較する |
 
 - 単体テスト 1 本: `corepack pnpm exec vitest run tests/unit/physics.test.ts -t "フリッパー"`
 - E2E 1 本: `corepack pnpm exec playwright test -g "ショップ"`
-- E2E はページを `/?debug` で開くと `window.__pinball`（`Game` インスタンス）が公開される。`debugForceEnd(true|false)` でクリア／ゲームオーバーを強制できる
+- E2E はページを `/?debug` で開くと `window.__pinball`（`Game` インスタンス）と `window.__slots`（スロット座標）が公開される。`debugForceEnd(true|false)` でクリア／ゲームオーバー、`debugJumpRound(n)` で任意ラウンドへ。E2E の共通処理（タイトル → キャラ選択）は `tests/e2e/helpers.ts`
 - E2E 証跡は `IT/evidence/<TS>/`（`tests/e2e/evidence-fixture.ts` の `evidence.capture()`、teardown が `試験ケース一覧.md` を生成。Git 管理外）
 - Windows 側 Python でファイルを書くときは `newline="\n"` を指定（`.gitattributes` で LF 固定）
 
@@ -39,11 +39,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - `src/physics/` — 自前物理。`collide.ts` は円 vs カプセル線分／円の純関数（`resolve` は面の表面速度を受け取り、フリッパーの打ち返しはこれで出る）。`world.ts` の `World` がボール・フリッパー・壁・オブジェクト当たり判定を持ち、`step()` が `PhysEvent[]`（object/sling/flipper/wall/drain）を返す。ゲームルールは知らない
 - `src/game/table.ts` — 盤面ジオメトリ（論理 480×820、壁・スリング・デフレクター・フリッパー定義・配置スロット `SLOTS`）。形状を変えたら `pnpm sim` でハマり（ボール停止）が出ないか確認する
-- `src/game/` のルール層は純関数中心でテスト対象: `catalog.ts`（オブジェクト 8 種の定義＝DAT-001 の正）、`effects.ts`（`computeHit` = 種類×Lv → 点/お金/倍率/特殊）、`rules.ts`（目標スコア・利子・コンボ倍率などの式）、`state.ts`（`RunState` とショップ操作。オブジェクトは `slot` 番号で盤面に置かれる）。乱数は `Rng` を注入（テストは `makeRng(seed)`）
-- `src/game/game.ts` の `Game` が中枢: 物理イベント → `activate()`（効果適用・ボム/稲妻の連鎖・分裂）→ `Fx` 演出・`sound` 再生・ラウンド判定。フェーズは `title | play | result | shop | gameover`。UI へは `GameListener`（`hud` / `roundEnd` / `mascot`）で通知するだけで DOM を触らない。`run.objects` を変えたら `syncColliders()` で物理側に反映する
-- `src/render/` — `renderer.ts`（盤面描画。`drawObject` はショップのアイコンでも共用）、`fx.ts`（パーティクル・リング・浮遊テキスト・稲妻・揺れ・フラッシュ・ヒットストップ）
+- `src/game/` のルール層は純関数中心でテスト対象: `catalog.ts`（オブジェクト 8 種＝DAT-001 の正、Lv 上限 30）、`effects.ts`（`computeHit` = 種類×Lv → 点/お金/倍率/特殊）、`rules.ts`（目標スコア・利子・コンボ・強化費・制限時間・安全弁 300 個などの定数と式）、`facilities.ts`（施設 3 種の価格・式・盤面上の位置）、`characters.ts`（キャラ 4 人＝DAT-003）、`records.ts`（ベスト記録の localStorage。失敗しても無視）、`state.ts`（`RunState` とショップ・配置・施設の操作）。乱数は `Rng` を注入（テストは `makeRng(seed)`）
+- オブジェクトは `slot` 番号で盤面に置かれ、`slot === STORAGE (-1)` は倉庫。当たり判定・連鎖は必ず `placed(run)` を使う（`run.objects` をそのまま回すと倉庫の物まで発動する）
+- 価格は `state.ts` の `price()` を通す（シロのパッシブ 20% 引きがここで効く）
+- `src/game/game.ts` の `Game` が中枢: 物理イベント → `activate()`（効果適用・ボム/稲妻の連鎖・分裂）→ `Fx` 演出・`sound` 再生・ラウンド判定。フェーズは `title | select | play | result | shop | gameover`。スキル（`useSkill`、キャラ別の分岐）・オートフリッパー（`updateAuto`。手動入力と OR）・制限時間（`updateTimer`）もここ。UI へは `GameListener`（`hud` / `roundEnd` / `mascot`）で通知するだけで DOM を触らない。`run.objects` を変えたら `syncColliders()` で物理側に反映する
+- `src/physics/world.ts` は施設の物理も持つ（`world.facilities` は `syncColliders()` で `run.facilities` からコピー）。ボールリフトは `ball.liftTime`（最後のオブジェクトヒットからの秒数）、ファンは一回ごとの吹き返し（`ball.fanCd`）。常時力をかける方式はボールが浮いたまま止まるので不可（FNC-009 の経緯）
+- `src/render/` — `renderer.ts`（盤面描画。`drawObject` はショップのアイコンと配置エディタでも共用。ボール 40 個超で発光・残像を省く）、`fx.ts`（パーティクル・リング・浮遊テキスト・稲妻・揺れ・フラッシュ・ヒットストップ）
 - `src/audio/audio.ts` — Web Audio 合成の SFX（名前 `Sfx` 単位 → 将来 sound_studio 素材へ差し替える単位）と先読みスケジューラの BGM。`unlock()` はユーザー操作内で呼ぶ
-- `src/ui/` — `screens.ts`（HUD とタイトル/結果/ショップ/ゲームオーバーの DOM オーバーレイ）、`mascot.ts`（猫の Canvas 描画とセリフ。`public/assets/heroine.png` があれば女の子画像を表示）
+- `src/ui/` — `screens.ts`（HUD・操作バーとタイトル/キャラ選択/結果/ショップ（3 タブ）/ゲームオーバーの DOM オーバーレイ。`tick()` は毎フレーム呼ばれスキルゲージと残り時間を更新）、`editor.ts`（配置タブのドラッグ＆ドロップ）、`mascot.ts`（`drawCat` でキャラの毛色の猫を描く。女の子画像は `public/assets/heroine-<id>.png` → `heroine.png`）
 - ソースのコメントに設計 ID（FNC-/DAT-/SCR-）を書いている。挙動を変えたら対応する `docs/design/*.md` も更新する
 
 ## ドキュメント規約（ID 連鎖型）
@@ -74,7 +77,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **会話で詰めた内容は docs に反映してから進む**: チャットで固めた手順・比較・決定は、対応する成果物（REQ/ADR/TSK 等）に書いてビルドしてから実行する
 - **`docs/human/` は AI 不可侵**（人間の一次ソース。読み取りのみ）
 - 各フェーズ末でコミットし `docs/logs/RESUME.md` を最新化（中断耐性）。夜間自走は暫定合意 🟦 で進め、朝レビューで確定
-- 現状（2026-09-30）: MVP は 🟦 暫定合意で製造済み。RRQ-001（試遊レビュー）が open。要望は CR として起票する
+- 現状は `docs/logs/RESUME.md` を見る。要望は CR として起票する
 
 ## 参考
 

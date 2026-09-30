@@ -1,0 +1,71 @@
+// CR-004 / FNC-009 施設（盤面の決まった場所に建つ常設設備）
+export type FacilityKind = "lift" | "fan" | "kicker";
+
+export interface FacilityDef {
+  kind: FacilityKind;
+  name: string;
+  price: number;
+  color: string;
+  describe: (level: number) => string;
+}
+
+export const FACILITY_MAX_LEVEL = 5;
+
+export const FACILITIES: Record<FacilityKind, FacilityDef> = {
+  lift: {
+    kind: "lift",
+    name: "ボールリフト",
+    price: 12,
+    color: "#34d399",
+    describe: (l) => `${liftWait(l).toFixed(1)} 秒オブジェクトに当たらず下の方にいるボールを打ち上げる`,
+  },
+  fan: {
+    kind: "fan",
+    name: "上昇気流ファン",
+    price: 10,
+    color: "#93c5fd",
+    describe: (l) => `壁際を落ちてくるボールを内側・上へ吹き返す（速さ ${fanForce(l)}）`,
+  },
+  kicker: {
+    kind: "kicker",
+    name: "センターキッカー",
+    price: 15,
+    color: "#fbbf24",
+    describe: (l) => `フリッパー間のボールを跳ね上げる（${kickerCooldown(l).toFixed(1)} 秒ごと）`,
+  },
+};
+
+export const FACILITY_KINDS = Object.keys(FACILITIES) as FacilityKind[];
+
+/** 0 = 未購入 */
+export type FacilityLevels = Record<FacilityKind, number>;
+
+export function noFacilities(): FacilityLevels {
+  return { lift: 0, fan: 0, kicker: 0 };
+}
+
+/** 購入（Lv0→1）も強化も同じ式: 基本価格 × 1.8^Lv */
+export function facilityCost(kind: FacilityKind, level: number): number {
+  return Math.ceil(FACILITIES[kind].price * 1.8 ** level);
+}
+
+/** オブジェクトに当たらないまま、この秒数が過ぎたら打ち上げる */
+export function liftWait(level: number): number {
+  return Math.max(1.2, 4.5 - 0.8 * (level - 1));
+}
+
+export function fanForce(level: number): number {
+  return 900 + 150 * level;
+}
+
+export function kickerCooldown(level: number): number {
+  return Math.max(1.5, 8 - 1.5 * (level - 1));
+}
+
+// 盤面上の配置（論理座標）
+export const LIFT_ZONE = { x0: 10, x1: 432, y0: 480, y1: 820 };
+export const FAN_ZONES = [
+  { x0: 8, x1: 72, y0: 360, y1: 610 },
+  { x0: 370, x1: 434, y0: 360, y1: 610 },
+];
+export const KICKER_POS = { x: 221, y: 772, r: 11 };

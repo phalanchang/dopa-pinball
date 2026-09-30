@@ -1,0 +1,271 @@
+// CR-001〜007 の機能テスト
+import { describe, expect, it } from "vitest";
+import { luckyChance } from "../../src/game/catalog";
+import { KICKER_POS, LIFT_ZONE, facilityCost } from "../../src/game/facilities";
+import { Game } from "../../src/game/game";
+import { makeRng } from "../../src/game/rng";
+import { SAFETY_MAX_BALLS, TIME_LIMIT_SEC, interest, timeLimit } from "../../src/game/rules";
+import {
+  STORAGE,
+  buyAutoFlipper,
+  buyFacility,
+  facilityPrice,
+  itemPrice,
+  moveObject,
+  newRun,
+  openShop,
+  placed,
+  stored,
+} from "../../src/game/state";
+import { World } from "../../src/physics/world";
+
+const quiet = () => new Game({ hud() {}, roundEnd() {}, mascot() {} });
+
+describe("CR-002 配置（REQ-009）", () => {
+  it("空きスロットへ移動 / 占有スロットへは入れ替え / 倉庫へ外す / 倉庫から付ける", () => {
+    const s = newRun(20);
+    const [a, b] = s.objects;
+    const free = 15;
+    expect(moveObject(s, a.id, free).ok).toBe(true);
+    expect(a.slot).toBe(free);
+    const bSlot = b.slot;
+    expect(moveObject(s, a.id, bSlot).ok).toBe(true);
+    expect(a.slot).toBe(bSlot);
+    expect(b.slot).toBe(free);
+    a.level = 7;
+    expect(moveObject(s, a.id, STORAGE).ok).toBe(true);
+    expect(stored(s)).toEqual([a]);
+    expect(a.level).toBe(7);
+    // 倉庫から占有スロットへ → 相手が倉庫へ
+    expect(moveObject(s, a.id, b.slot).ok).toBe(true);
+    expect(b.slot).toBe(STORAGE);
+    expect(new Set(placed(s).map((o) => o.slot)).size).toBe(placed(s).length);
+  });
+
+  it("盤面の外には置けない", () => {
+    const s = newRun(20);
+    expect(moveObject(s, s.objects[0].id, 99).ok).toBe(false);
+  });
+
+  it("倉庫のオブジェクトは当たり判定に入らない", () => {
+    const g = quiet();
+    g.newGame("mike");
+    const o = g.run.objects[0];
+    moveObject(g.run, o.id, STORAGE);
+    g.syncColliders();
+    expect(g.world.colliders.some((c) => c.objId === o.id)).toBe(false);
+  });
+});
+
+describe("CR-003 レベル（REQ-010）", () => {
+  it("ラッキー7 の確率は 100% を超えない", () => {
+    expect(luckyChance(1)).toBeCloseTo(0.1);
+    expect(luckyChance(30)).toBeLessThan(1);
+    expect(luckyChance(30)).toBeGreaterThan(0.95);
+  });
+});
+
+describe("CR-004 施設（REQ-011）", () => {
+  it("建設と強化にお金がかかり、最大 Lv5", () => {
+    const s = newRun(20);
+    s.money = 1e6;
+    for (let i = 0; i < 5; i++) expect(buyFacility(s, "lift").ok).toBe(true);
+    expect(s.facilities.lift).toBe(5);
+    expect(buyFacility(s, "lift").ok).toBe(false);
+    s.money = 0;
+    expect(buyFacility(s, "fan")).toEqual({ ok: false, reason: "お金が足りない" });
+    expect(facilityCost("fan", 1)).toBeGreaterThan(facilityCost("fan", 0));
+  });
+
+  it("ボールリフト: しばらくオブジェクトに当たっていないボールが下の方にいたら打ち上げる", () => {
+    const w = new World();
+    w.facilities.lift = 5;
+    // 左インレーンガイドの上に置く（長くオブジェクトに当たっていない扱い）
+    const b = w.spawnAt(60, 630, 0, 0);
+    b.liftTime = 10;
+    const events = [];
+    let minY = 1e9;
+    for (let i = 0; i < 360; i++) {
+      events.push(...w.step(1 / 120));
+      if (w.balls[0]) minY = Math.min(minY, w.balls[0].y);
+    }
+    expect(events.some((e) => e.type === "lift")).toBe(true);
+    expect(minY).toBeLessThan(LIFT_ZONE.y0 - 100);
+  });
+
+  it("上昇気流ファン: 壁際を落ちるボールを内側・上へ吹き返す", () => {
+    const w = new World();
+    w.facilities.fan = 1;
+    const b = w.spawnAt(30, 400, 0, 300);
+    const events = w.step(1 / 120);
+    expect(events.some((e) => e.type === "fan")).toBe(true);
+    expect(b.vy).toBeLessThan(0);
+    expect(b.vx).toBeGreaterThan(0);
+    // 直後は再発動しない（浮いたまま止まるのを防ぐ）
+    b.vy = 300;
+    expect(w.step(1 / 120).some((e) => e.type === "fan")).toBe(false);
+    // ファンなしなら何も起きない
+    const w0 = new World();
+    const b0 = w0.spawnAt(30, 400, 0, 300);
+    w0.step(1 / 120);
+    expect(b0.vy).toBeGreaterThan(0);
+  });
+
+  it("センターキッカー: フリッパー間に落ちるボールを跳ね上げ、クールダウン中は素通り", () => {
+    const w = new World();
+    w.facilities.kicker = 1;
+    w.spawnAt(KICKER_POS.x, 690, 0, 0);
+    const events = [];
+    for (let i = 0; i < 60; i++) events.push(...w.step(1 / 120));
+    expect(events.some((e) => e.type === "kicker")).toBe(true);
+    expect(w.kickerReady()).toBe(false);
+  });
+});
+
+describe("CR-005 オートフリッパー（REQ-012）", () => {
+  it("$20 で一度だけ解放できる", () => {
+    const s = newRun(20);
+    s.money = 30;
+    expect(buyAutoFlipper(s).ok).toBe(true);
+    expect(s.money).toBe(10);
+    expect(buyAutoFlipper(s).ok).toBe(false);
+  });
+
+  it("ON ならボールが近づいたとき自動でフリッパーが上がる／未解放では上がらない", () => {
+    const g = quiet();
+    g.newGame("mike");
+    expect(g.toggleAuto()).toBe(false);
+    const f = g.world.flippers[0];
+    const drop = () => {
+      g.world.balls = [];
+      g.world.spawnAt(f.px + 30, f.py - 60, 0, 100);
+      let up = false;
+      for (let i = 0; i < 60; i++) {
+        g.update(1 / 120);
+        if (f.pressed) up = true;
+      }
+      return up;
+    };
+    expect(drop()).toBe(false);
+    g.run.autoFlipperOwned = true;
+    expect(g.toggleAuto()).toBe(true);
+    expect(drop()).toBe(true);
+  });
+});
+
+describe("CR-006 キャラクターとスキル（REQ-013）", () => {
+  it("ゲージが満タンになるまで発動できない", () => {
+    const g = quiet();
+    g.newGame("kuro");
+    expect(g.useSkill()).toBe(false);
+    g.skillCharge = 1;
+    const before = g.world.balls.length;
+    expect(g.useSkill()).toBe(true);
+    expect(g.world.balls.length).toBe(before + 8);
+    expect(g.skillCharge).toBe(0);
+  });
+
+  it("ミケ: フィーバー中は得点 ×3、コインのお金 +1", () => {
+    const g = quiet();
+    g.newGame("mike");
+    g.rng = makeRng(1);
+    const coin = g.run.objects.find((o) => o.kind === "coin");
+    if (!coin) throw new Error("coin がない");
+    g.activate(coin.id, null, 1);
+    expect(g.run.money).toBe(2);
+    const bumper = g.run.objects.find((o) => o.kind === "bumper");
+    if (!bumper) throw new Error("bumper がない");
+    const s0 = g.run.score;
+    g.activate(bumper.id, null, 1);
+    const normal = g.run.score - s0;
+    g.skillCharge = 1;
+    g.useSkill();
+    g.time += 1;
+    const s1 = g.run.score;
+    g.activate(bumper.id, null, 1);
+    expect(g.run.score - s1).toBe(normal * 3);
+  });
+
+  it("シロ: ショップ 20% 引き・利子上限 10", () => {
+    const s = newRun(20, "shiro");
+    openShop(s, makeRng(2));
+    const it0 = s.shop.items[0];
+    const normal = newRun(20, "mike");
+    expect(itemPrice(s, it0)).toBeLessThanOrEqual(itemPrice(normal, it0));
+    expect(facilityPrice(s, "kicker")).toBe(Math.ceil(facilityPrice(normal, "kicker") * 0.8));
+    expect(interest(1000, 10)).toBe(10);
+  });
+
+  it("トラ: メテオで盤上のオブジェクトが全部発動する", () => {
+    const g = quiet();
+    g.newGame("tora");
+    g.skillCharge = 1;
+    g.useSkill();
+    expect(g.pulse.size).toBe(placed(g.run).length);
+    expect(g.run.score).toBeGreaterThan(0);
+  });
+});
+
+describe("CR-007 制限時間（REQ-014）", () => {
+  it("ラウンド 10 から 60 秒", () => {
+    expect(timeLimit(9)).toBeNull();
+    expect(timeLimit(10)).toBe(TIME_LIMIT_SEC);
+    expect(timeLimit(25)).toBe(60);
+  });
+
+  it("時間切れで目標未達ならゲームオーバー（TIME UP）", () => {
+    let result: { timeUp: boolean; cleared: boolean } | null = null;
+    const g = new Game({
+      hud() {},
+      mascot() {},
+      roundEnd: (r) => {
+        result = r;
+      },
+    });
+    g.newGame("mike");
+    g.debugJumpRound(10);
+    expect(g.timeLeft).toBe(60);
+    for (let i = 0; i < 61 * 120 && g.phase === "play"; i++) {
+      g.world.balls = g.world.balls.filter((b) => b.onPlunger); // 得点させない
+      g.update(1 / 120);
+    }
+    expect(g.phase).toBe("gameover");
+    expect(result).toMatchObject({ timeUp: true, cleared: false });
+  });
+
+  it("ラウンド 9 までは時間で終わらない", () => {
+    const g = quiet();
+    g.newGame("mike");
+    g.debugJumpRound(9);
+    expect(g.timeLeft).toBeNull();
+    for (let i = 0; i < 70 * 120; i++) g.update(1 / 120);
+    expect(g.phase).toBe("play");
+  });
+});
+
+describe("CR-001 ボール上限の撤廃（REQ-008）", () => {
+  it("6 個を超えて分裂し、安全弁（300 個）で止まる", () => {
+    const g = quiet();
+    g.newGame("kuro");
+    const split = g.run.objects[0];
+    split.kind = "split";
+    split.level = 30;
+    g.syncColliders();
+    for (let i = 0; i < 400; i++) {
+      g.time += 1;
+      g.activate(split.id, null, 0);
+    }
+    expect(g.world.balls.length).toBe(SAFETY_MAX_BALLS);
+  });
+
+  it("300 個でも 1 フレームの物理計算が軽い（目安 < 16ms）", () => {
+    const w = new World();
+    for (let i = 0; i < 300; i++) w.spawnAt(30 + (i % 20) * 19, 120 + Math.floor(i / 20) * 22, 0, 0);
+    for (let i = 0; i < 10; i++) w.step(1 / 120);
+    const t0 = performance.now();
+    for (let i = 0; i < 20; i++) w.step(1 / 120);
+    const perStep = (performance.now() - t0) / 20;
+    // 60fps のフレームでは 2 ステップ回すので、その 2 倍が 16ms を下回ること
+    expect(perStep * 2).toBeLessThan(16);
+  });
+});

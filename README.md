@@ -5,7 +5,7 @@
 
 ## ステータス
 
-MVP（🟦 暫定合意）— 試遊レビュー待ち（[RRQ-001](docs/reviews/RRQ-001.md)）
+追加機能 7 件（ボール上限撤廃・配置 D&D・Lv30・施設・オートフリッパー・キャラ＆スキル・制限時間）を実装済み — 試遊レビュー待ち（[RRQ-003](docs/reviews/RRQ-003.md)）
 
 ## クイックスタート
 
@@ -21,8 +21,10 @@ wsl bash -lc 'source ~/.nvm/nvm.sh && cd /mnt/c/code/20261001_pinball_game && co
 | 発射 | Space 長押し → 離す | ボール待機中に長押し → 離す |
 | 左フリッパー | ← / Z / A | 盤面の左半分 |
 | 右フリッパー | → / M / D | 盤面の右半分 |
+| スキル | S | スキルボタン |
+| オートフリッパー ON/OFF（解放後） | F | AUTO ボタン |
 
-女の子画像は `public/assets/heroine.png` に置くと左パネルに表示される。
+女の子画像は `public/assets/heroine-<mike|kuro|shiro|tora>.png`（なければ `heroine.png`）に置くと左パネルに表示される。
 
 ## スクリプト
 
@@ -32,7 +34,7 @@ wsl bash -lc 'source ~/.nvm/nvm.sh && cd /mnt/c/code/20261001_pinball_game && co
 | `pnpm build` | 型検査＋本番ビルド（`dist/`） |
 | `pnpm lint` / `pnpm typecheck` / `pnpm test` | Biome / tsc / Vitest（コミット前に全部通す） |
 | `pnpm e2e` | Playwright。証跡は `IT/evidence/<TS>/` |
-| `pnpm sim` | バランス調整用の自動プレイシミュレーション |
+| `pnpm sim` | バランス調整用の自動プレイシミュレーション（通しプレイの到達ラウンド／施設ごとの効果） |
 
 ## ドキュメント
 

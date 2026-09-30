@@ -13,7 +13,12 @@ export interface ObjectDef {
   describe: (level: number) => string;
 }
 
-export const MAX_LEVEL = 5;
+export const MAX_LEVEL = 30;
+
+/** ラッキー7 の当たり確率（Lv が上がっても 100% に届かない） */
+export function luckyChance(level: number): number {
+  return 1 - 0.9 ** level;
+}
 
 export const CATALOG: Record<ObjectKind, ObjectDef> = {
   peg: {
@@ -59,7 +64,7 @@ export const CATALOG: Record<ObjectKind, ObjectDef> = {
     radius: 16,
     weight: 6,
     color: "#34d399",
-    describe: (l) => `${10 * l}% で JACKPOT（+${100 * l} 点・+3 お金）`,
+    describe: (l) => `${Math.round(luckyChance(l) * 100)}% で JACKPOT（+${100 * l} 点・+3 お金）`,
   },
   bomb: {
     kind: "bomb",

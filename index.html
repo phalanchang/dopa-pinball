@@ -15,10 +15,12 @@
           <div id="bubble" class="bubble"></div>
         </div>
         <div id="heroine-frame" class="heroine"><img id="heroine" alt="" /></div>
+        <div id="char-card" class="char-card"></div>
         <div class="help">
           <div><kbd>Space</kbd> 長押し→離す：発射</div>
           <div><kbd>←</kbd>/<kbd>Z</kbd> 左フリッパー</div>
           <div><kbd>→</kbd>/<kbd>M</kbd> 右フリッパー</div>
+          <div><kbd>S</kbd> スキル ／ <kbd>F</kbd> オートフリッパー</div>
           <div class="touch-only">タッチ：画面の左右半分でフリッパー／待機中は長押しで発射</div>
         </div>
       </aside>
@@ -35,6 +37,16 @@
           <div class="stat"><span class="label">COMBO</span><span id="hud-combo" class="val combo">-</span></div>
           <button id="mute" class="icon-btn" type="button" aria-label="ミュート切替">🔊</button>
         </header>
+        <div id="actions">
+          <button id="btn-skill" class="act-btn skill" type="button" aria-label="スキル発動">
+            <span class="fill" id="skill-fill"></span>
+            <span class="txt"><b id="skill-name">スキル</b> <small>S</small></span>
+          </button>
+          <button id="btn-auto" class="act-btn auto locked" type="button" aria-label="オートフリッパー切替">
+            <span class="txt">AUTO <small id="auto-state">🔒</small></span>
+          </button>
+          <div id="timer" class="timer hidden"><span class="label">TIME</span><span id="timer-val">60</span></div>
+        </div>
         <div id="board">
           <canvas id="game" aria-label="ピンボール盤面"></canvas>
           <div id="overlay" class="overlay"></div>

@@ -1,11 +1,21 @@
-// DAT-002 ラン状態と FNC-004 ショップ操作
+// DAT-002 ラン状態と FNC-004 ショップ操作 / FNC-008 配置 / FNC-009 施設 / FNC-010 オートフリッパー
 import { CATALOG, KINDS, MAX_LEVEL, type ObjectInstance, type ObjectKind } from "./catalog";
+import type { CharacterId } from "./characters";
+import {
+  FACILITY_MAX_LEVEL,
+  type FacilityKind,
+  type FacilityLevels,
+  facilityCost,
+  noFacilities,
+} from "./facilities";
 import type { Rng } from "./rng";
-import { BASE_BALLS, extraBallCost, rerollCost, targetScore, upgradeCost } from "./rules";
+import { AUTO_FLIPPER_PRICE, BASE_BALLS, extraBallCost, rerollCost, targetScore, upgradeCost } from "./rules";
+
+/** 倉庫（盤面から外した状態）のスロット値 */
+export const STORAGE = -1;
 
 export interface ShopItem {
   kind: ObjectKind;
-  price: number;
   sold: boolean;
 }
 
@@ -16,13 +26,17 @@ export interface ShopState {
 }
 
 export interface RunState {
+  character: CharacterId;
   round: number;
   score: number;
   totalScore: number;
   money: number;
   ballsPerRound: number;
   ballsLeft: number;
+  /** slot = STORAGE なら倉庫 */
   objects: ObjectInstance[];
+  facilities: FacilityLevels;
+  autoFlipperOwned: boolean;
   shop: ShopState;
   nextId: number;
   slotCount: number;
@@ -30,8 +44,9 @@ export interface RunState {
 
 const START_LAYOUT: ObjectKind[] = ["bumper", "bumper", "bumper", "coin", "peg", "peg", "peg"];
 
-export function newRun(slotCount: number): RunState {
+export function newRun(slotCount: number, character: CharacterId = "mike"): RunState {
   const s: RunState = {
+    character,
     round: 1,
     score: 0,
     totalScore: 0,
@@ -39,6 +54,8 @@ export function newRun(slotCount: number): RunState {
     ballsPerRound: BASE_BALLS,
     ballsLeft: BASE_BALLS,
     objects: [],
+    facilities: noFacilities(),
+    autoFlipperOwned: false,
     shop: { items: [], rerolls: 0, extraBallsBought: 0 },
     nextId: 1,
     slotCount,
@@ -47,22 +64,61 @@ export function newRun(slotCount: number): RunState {
   return s;
 }
 
+/** シロのパッシブ: ショップ価格 20% 引き */
+export function price(s: RunState, base: number): number {
+  return s.character === "shiro" ? Math.max(1, Math.ceil(base * 0.8)) : base;
+}
+
+export function interestCap(s: RunState): number {
+  return s.character === "shiro" ? 10 : 5;
+}
+
+export function placed(s: RunState): ObjectInstance[] {
+  return s.objects.filter((o) => o.slot !== STORAGE);
+}
+
+export function stored(s: RunState): ObjectInstance[] {
+  return s.objects.filter((o) => o.slot === STORAGE);
+}
+
 export function freeSlot(s: RunState): number {
-  const used = new Set(s.objects.map((o) => o.slot));
+  const used = new Set(placed(s).map((o) => o.slot));
   for (let i = 0; i < s.slotCount; i++) if (!used.has(i)) return i;
   return -1;
 }
 
-export function place(s: RunState, kind: ObjectKind): ObjectInstance | null {
+/** 空きスロットに置く。満杯なら倉庫へ */
+export function place(s: RunState, kind: ObjectKind): ObjectInstance {
   const slot = freeSlot(s);
-  if (slot < 0) return null;
-  const o: ObjectInstance = { id: s.nextId++, kind, level: 1, slot };
+  const o: ObjectInstance = { id: s.nextId++, kind, level: 1, slot: slot < 0 ? STORAGE : slot };
   s.objects.push(o);
   return o;
 }
 
+/**
+ * CR-002: オブジェクトを別スロット（または倉庫）へ動かす。
+ * 占有スロットへ動かしたら入れ替え（相手は元の場所へ。元が倉庫なら相手が倉庫へ）
+ */
+export function moveObject(s: RunState, id: number, toSlot: number): ActionResult {
+  const o = s.objects.find((x) => x.id === id);
+  if (!o) return { ok: false, reason: "対象なし" };
+  if (toSlot !== STORAGE && (toSlot < 0 || toSlot >= s.slotCount))
+    return { ok: false, reason: "置けない場所" };
+  if (toSlot === o.slot) return { ok: true };
+  if (toSlot !== STORAGE) {
+    const other = s.objects.find((x) => x.slot === toSlot);
+    if (other) other.slot = o.slot;
+  }
+  o.slot = toSlot;
+  return { ok: true };
+}
+
 export function target(s: RunState): number {
   return targetScore(s.round);
+}
+
+export function itemPrice(s: RunState, item: ShopItem): number {
+  return price(s, CATALOG[item.kind].price);
 }
 
 export function rollShop(s: RunState, rng: Rng): void {
@@ -77,7 +133,7 @@ export function rollShop(s: RunState, rng: Rng): void {
         break;
       }
     }
-    return { kind, price: CATALOG[kind].price, sold: false };
+    return { kind, sold: false };
   });
 }
 
@@ -91,23 +147,23 @@ export type ActionResult = { ok: true } | { ok: false; reason: string };
 export function buyItem(s: RunState, index: number): ActionResult {
   const item = s.shop.items[index];
   if (!item || item.sold) return { ok: false, reason: "売り切れ" };
-  if (s.money < item.price) return { ok: false, reason: "お金が足りない" };
-  if (freeSlot(s) < 0) return { ok: false, reason: "盤面がいっぱい" };
-  s.money -= item.price;
+  const cost = itemPrice(s, item);
+  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  s.money -= cost;
   place(s, item.kind);
   item.sold = true;
   return { ok: true };
 }
 
-export function canUpgrade(s: RunState, o: ObjectInstance): boolean {
-  return o.level < MAX_LEVEL && s.money >= upgradeCost(o.kind, o.level);
+export function objectUpgradeCost(s: RunState, o: ObjectInstance): number {
+  return price(s, upgradeCost(o.kind, o.level));
 }
 
 export function upgradeObject(s: RunState, id: number): ActionResult {
   const o = s.objects.find((x) => x.id === id);
   if (!o) return { ok: false, reason: "対象なし" };
   if (o.level >= MAX_LEVEL) return { ok: false, reason: "最大レベル" };
-  const cost = upgradeCost(o.kind, o.level);
+  const cost = objectUpgradeCost(s, o);
   if (s.money < cost) return { ok: false, reason: "お金が足りない" };
   s.money -= cost;
   o.level++;
@@ -123,12 +179,43 @@ export function reroll(s: RunState, rng: Rng): ActionResult {
   return { ok: true };
 }
 
+export function extraBallPrice(s: RunState): number {
+  return price(s, extraBallCost(s.shop.extraBallsBought));
+}
+
 export function buyExtraBall(s: RunState): ActionResult {
-  const cost = extraBallCost(s.shop.extraBallsBought);
+  const cost = extraBallPrice(s);
   if (s.money < cost) return { ok: false, reason: "お金が足りない" };
   s.money -= cost;
   s.shop.extraBallsBought++;
   s.ballsPerRound++;
+  return { ok: true };
+}
+
+export function facilityPrice(s: RunState, kind: FacilityKind): number {
+  return price(s, facilityCost(kind, s.facilities[kind]));
+}
+
+/** 施設の購入（Lv0→1）と強化 */
+export function buyFacility(s: RunState, kind: FacilityKind): ActionResult {
+  if (s.facilities[kind] >= FACILITY_MAX_LEVEL) return { ok: false, reason: "最大レベル" };
+  const cost = facilityPrice(s, kind);
+  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  s.money -= cost;
+  s.facilities[kind]++;
+  return { ok: true };
+}
+
+export function autoFlipperPrice(s: RunState): number {
+  return price(s, AUTO_FLIPPER_PRICE);
+}
+
+export function buyAutoFlipper(s: RunState): ActionResult {
+  if (s.autoFlipperOwned) return { ok: false, reason: "購入済み" };
+  const cost = autoFlipperPrice(s);
+  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  s.money -= cost;
+  s.autoFlipperOwned = true;
   return { ok: true };
 }
 

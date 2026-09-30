@@ -1,6 +1,8 @@
 // SCR-001 盤面の描画（Canvas2D）
 import { CATALOG, type ObjectKind } from "../game/catalog";
+import { FACILITIES, FAN_ZONES, KICKER_POS, LIFT_ZONE } from "../game/facilities";
 import type { Game } from "../game/game";
+import { STORAGE } from "../game/state";
 import { ARC, H, LANE_X, PLUNGER_POS, SLOTS, W } from "../game/table";
 
 const TAU = Math.PI * 2;
@@ -45,6 +47,7 @@ export class Renderer {
       ctx.translate((Math.random() - 0.5) * g.fx.shake, (Math.random() - 0.5) * g.fx.shake);
     }
     this.table(g, heat);
+    this.facilities(g);
     this.slots(g);
     this.objects(g);
     this.flippers(g);
@@ -52,11 +55,86 @@ export class Renderer {
     this.balls(g);
     g.fx.draw(ctx);
     ctx.restore();
+    this.overlays(g);
     if (g.fx.flash > 0) {
       ctx.save();
       ctx.globalAlpha = g.fx.flash * 0.6;
       ctx.fillStyle = g.fx.flashColor;
       ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+  }
+
+  /** スキル発動中の縁取り・制限時間の警告 */
+  private overlays(g: Game): void {
+    const ctx = this.ctx;
+    const edge = (color: string, alpha: number, width: number) => {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 30;
+      ctx.strokeRect(width / 2, width / 2, W - width, H - width);
+      ctx.restore();
+    };
+    if (g.phase === "play" && g.skillTime > 0) edge(g.character.color, 0.5 + 0.3 * Math.sin(g.time * 12), 10);
+    if (g.phase === "play" && g.timeLeft !== null && g.timeLeft <= 10 && !g.targetReached) {
+      edge("#ef4444", 0.35 + 0.35 * Math.sin(g.time * 10), 14);
+    }
+  }
+
+  private facilities(g: Game): void {
+    const ctx = this.ctx;
+    const f = g.world.facilities;
+    const t = g.time;
+    if (f.fan > 0) {
+      ctx.save();
+      for (const z of FAN_ZONES) {
+        const grad = ctx.createLinearGradient(0, z.y1, 0, z.y0);
+        grad.addColorStop(0, "rgba(147,197,253,0.18)");
+        grad.addColorStop(1, "rgba(147,197,253,0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0);
+        ctx.strokeStyle = FACILITIES.fan.color;
+        ctx.globalAlpha = 0.5;
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 4 + f.fan; i++) {
+          const x = z.x0 + ((i * 13) % (z.x1 - z.x0));
+          const y = z.y1 - ((t * (180 + 40 * f.fan) + i * 57) % (z.y1 - z.y0) || 0);
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x, y - 14);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+    }
+    if (f.lift > 0) {
+      ctx.save();
+      const z = LIFT_ZONE;
+      ctx.globalAlpha = 0.25 + 0.1 * Math.sin(t * 4);
+      ctx.fillStyle = FACILITIES.lift.color;
+      ctx.font = "900 14px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      for (const x of [40, 400]) {
+        for (let k = 0; k < 3; k++) {
+          const y = z.y0 + 20 - ((t * 40 + k * 18) % 54);
+          ctx.fillText("▲", x, y + 40);
+        }
+      }
+      ctx.restore();
+    }
+    if (f.kicker > 0) {
+      const ready = g.world.kickerReady();
+      ctx.save();
+      ctx.shadowColor = FACILITIES.kicker.color;
+      ctx.shadowBlur = ready ? 20 : 0;
+      ctx.fillStyle = ready ? FACILITIES.kicker.color : "rgba(251,191,36,0.2)";
+      ctx.beginPath();
+      ctx.arc(KICKER_POS.x, KICKER_POS.y, KICKER_POS.r * (ready ? 1 + 0.1 * Math.sin(t * 8) : 0.7), 0, TAU);
+      ctx.fill();
       ctx.restore();
     }
   }
@@ -148,7 +226,7 @@ export class Renderer {
 
   private slots(g: Game): void {
     const ctx = this.ctx;
-    const used = new Set(g.run.objects.map((o) => o.slot));
+    const used = new Set(g.run.objects.filter((o) => o.slot !== STORAGE).map((o) => o.slot));
     ctx.save();
     ctx.strokeStyle = "rgba(148, 163, 184, 0.18)";
     ctx.setLineDash([3, 4]);
@@ -163,6 +241,7 @@ export class Renderer {
 
   private objects(g: Game): void {
     for (const o of g.run.objects) {
+      if (o.slot === STORAGE) continue;
       const s = SLOTS[o.slot];
       const p = g.pulse.get(o.id) ?? 0;
       drawObject(this.ctx, o.kind, o.level, s.x, s.y, p, g.time);
@@ -244,6 +323,7 @@ export class Renderer {
 
   private balls(g: Game): void {
     const ctx = this.ctx;
+    const many = g.world.balls.length > 40;
     for (const b of g.world.balls) {
       const hot = b.mult > 1;
       const col = hot ? `hsl(${280 - Math.min(9, b.mult - 1) * 25}, 95%, 65%)` : "#e0f2fe";
@@ -260,7 +340,7 @@ export class Renderer {
       ctx.restore();
       ctx.save();
       ctx.shadowColor = col;
-      ctx.shadowBlur = hot ? 22 : 12;
+      ctx.shadowBlur = many ? 0 : hot ? 22 : 12;
       const grad = ctx.createRadialGradient(b.x - 3, b.y - 3, 1, b.x, b.y, b.r);
       grad.addColorStop(0, "#ffffff");
       grad.addColorStop(0.5, "#cbd5e1");
@@ -269,7 +349,7 @@ export class Renderer {
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.r, 0, TAU);
       ctx.fill();
-      if (hot) {
+      if (hot && !many) {
         ctx.strokeStyle = col;
         ctx.lineWidth = 2;
         ctx.stroke();
@@ -388,7 +468,21 @@ export function drawObject(
       break;
   }
   // レベル表示（ドット）
-  if (level > 1) {
+  if (level > 5) {
+    ctx.shadowBlur = 0;
+    ctx.font = "900 11px system-ui, sans-serif";
+    const label = `${level}`;
+    const w = ctx.measureText(label).width + 8;
+    ctx.fillStyle = "rgba(15,23,42,0.9)";
+    ctx.strokeStyle = level >= 20 ? "#fde047" : "#fff";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -r - 16, w, 14, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = level >= 20 ? "#fde047" : "#fff";
+    ctx.fillText(label, 0, -r - 8.5);
+  } else if (level > 1) {
     ctx.fillStyle = "#fff";
     for (let i = 0; i < level; i++) {
       const a = -Math.PI / 2 + (i - (level - 1) / 2) * 0.5;

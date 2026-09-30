@@ -15,7 +15,12 @@ export type Sfx =
   | "sling"
   | "mult"
   | "deny"
-  | "gameover";
+  | "gameover"
+  | "skill"
+  | "tick"
+  | "lift"
+  | "kicker"
+  | "timeup";
 
 export class Sound {
   private ctx: AudioContext | null = null;
@@ -183,6 +188,27 @@ export class Sound {
         break;
       case "drain":
         this.tone(440, 0.6, "sawtooth", 0.15, 0, 80);
+        break;
+      case "skill":
+        [392, 523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) =>
+          this.tone(f, 0.3, "sawtooth", 0.1, i * 0.035),
+        );
+        this.noise(0.9, 0.35, 8000, 0, "highpass", 2000);
+        this.tone(80, 0.6, "sine", 0.6, 0, 40);
+        break;
+      case "tick":
+        this.tone(1760, 0.05, "square", 0.12);
+        break;
+      case "lift":
+        this.tone(220, 0.3, "triangle", 0.2, 0, 1400);
+        break;
+      case "kicker":
+        this.tone(180, 0.2, "square", 0.2, 0, 900);
+        this.noise(0.12, 0.4, 1500, 0, "bandpass");
+        break;
+      case "timeup":
+        [880, 660, 440, 220].forEach((f, i) => this.tone(f, 0.3, "square", 0.18, i * 0.18));
+        this.noise(0.6, 0.3, 800, 0.6, "lowpass");
         break;
       case "gameover":
         [392, 330, 262, 196].forEach((f, i) => this.tone(f, 0.35, "triangle", 0.25, i * 0.25));

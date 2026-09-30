@@ -1,5 +1,5 @@
 // FNC-002 オブジェクト効果の計算（純関数。演出と適用は game.ts）
-import type { ObjectKind } from "./catalog";
+import { type ObjectKind, luckyChance } from "./catalog";
 import type { Rng } from "./rng";
 
 export interface HitOutcome {
@@ -48,7 +48,7 @@ export function computeHit(kind: ObjectKind, level: number, rng: Rng): HitOutcom
       break;
     case "lucky":
       o.base = 7;
-      if (rng() < 0.1 * level) {
+      if (rng() < luckyChance(level)) {
         o.jackpot = true;
         o.base += 100 * level;
         o.money = 3;
