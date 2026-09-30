@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>テンプレート: review-sheet</title>
+<script>/* テーマを描画前適用（チラつき防止 / FNC-001）*/(function(){try{var t=localStorage.getItem("docTheme");if(t&&t!=="default"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}})();</script><link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav class="sidebar">
+  <div class="brand">📚 開発ドキュメント</div>
+  
+  <details class="nav-group" style="--gc:#0969da"><summary><span class="dot"></span><span class="gt">フロー＆規約</span><span class="gcount">5</span><span class="chev">▸</span></summary><ul><li><a href="../index.html">概要・開発フロー</a></li><li><a href="../playbook.html">開発フロー (F0–F8)</a></li><li><a href="../design-method.html">設計の作り方</a></li><li><a href="../conventions.html">ID・規約</a></li><li><a href="../todo-guide.html">ToDo/WBS の使い方</a></li></ul></details><details class="nav-group" style="--gc:#6e7781" open><summary><span class="dot"></span><span class="gt">テンプレート集</span><span class="gcount">21</span><span class="chev">▸</span></summary><ul><li><a href="../templates/adr.html">adr</a></li><li><a href="../templates/change-request.html">change-request</a></li><li><a href="../templates/data.html">data</a></li><li><a href="../templates/design-review-checklist.html">design-review-checklist</a></li><li><a href="../templates/flow.html">flow</a></li><li><a href="../templates/function.html">function</a></li><li><a href="../templates/plan.html">plan</a></li><li><a href="../templates/requirement-review-checklist.html">requirement-review-checklist</a></li><li><a href="../templates/requirement.html">requirement</a></li><li><a href="../templates/requirements-index.html">requirements-index</a></li><li><a href="../templates/resume.html">resume</a></li><li><a href="../templates/review-record.html">review-record</a></li><li><a href="../templates/review-request.html">review-request</a></li><li class="active"><a href="../templates/review-sheet.html">review-sheet</a></li><li><a href="../templates/screen.html">screen</a></li><li><a href="../templates/task.html">task</a></li><li><a href="../templates/test.html">test</a></li><li><a href="../templates/tip.html">tip</a></li><li><a href="../templates/traceability.html">traceability</a></li><li><a href="../templates/vision.html">vision</a></li><li><a href="../templates/worklog.html">worklog</a></li></ul></details>
+  <div class="theme-switch"><button class="theme-btn" id="theme-btn" type="button" aria-haspopup="true" aria-expanded="false" title="デザインテーマを切替"><span class="ts-label">テーマ：</span><span class="ts-ico">🎨</span><span class="ts-cur" id="theme-cur">現行（ライト）</span><span class="ts-chev">▾</span></button><div class="theme-menu" id="theme-menu" hidden><button class="theme-opt" data-theme="default">現行（ライト）</button><button class="theme-opt" data-theme="dark">ダーク</button><button class="theme-opt" data-theme="washi">和モダン</button><button class="theme-opt" data-theme="blueprint">ブループリント</button></div></div>
+  <div class="foot">Markdown から自動生成 / 再生成: <code>python docs/build-html.py</code></div>
+</nav>
+<main class="content">
+<article>
+<h1 id="_1">設計レビューシート（人間レビュー用）</h1>
+<p><strong>版: 0.1</strong>　|　対象フェーズ: 設計　|　レビュアー: <ACT-### / 氏名></p>
+<blockquote>
+<p>人間が画面イメージと動作を目視で確認するためのシート（Must 要件は人間レビュー必須）。<br />
+機械確認済みのこと（トレース・内部整合）は対象外。見た目の細部も後調整。<br />
+インタラクティブ版（HTML）を別途用意してもよい。結果は RVW 記録に残す。</p>
+</blockquote>
+<h2 id="_2">このフェーズで確認すること / しないこと</h2>
+<ul>
+<li>✅ 確認: 画面がイメージに合うか / 操作→想定動作が意図どおりか / 抜けがないか / スコープ判断 / 大きな決定の妥当性</li>
+<li>🚫 不要: コードの正しさ（未実装）/ 細かい色・余白 / トレース・内部整合（機械確認済み）</li>
+</ul>
+<hr />
+<h2 id="scr-001-req-">SCR-001 &lt;画面名&gt; （REQ-###）</h2>
+<!-- 画面キャプチャを埋め込む -->
+
+<div class="tblwrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>操作/要素</th>
+<th>想定動作</th>
+<th>イメージに合う?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>&lt;操作&gt;</td>
+<td>&lt;想定&gt;</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>2</td>
+<td>&lt;空/読込/失敗 などの状態&gt;</td>
+<td>&lt;想定&gt;</td>
+<td>☐</td>
+</tr>
+</tbody>
+</table></div>
+<p>コメント:</p>
+<!-- 画面ごとに上記ブロックを繰り返す -->
+
+<hr />
+<h2 id="_3">画面を持たない裏方（概念だけ確認）</h2>
+<div class="tblwrap"><table>
+<thead>
+<tr>
+<th>要件</th>
+<th>想定</th>
+<th>OK?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>REQ-###</td>
+<td>&lt;裏で動く処理の想定&gt;</td>
+<td>☐</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="_4">スコープ・大きな判断の確認</h2>
+<div class="tblwrap"><table>
+<thead>
+<tr>
+<th>論点</th>
+<th>今の決定</th>
+<th>OK?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>&lt;やらないと決めたこと&gt;</td>
+<td>&lt;理由&gt;</td>
+<td>☐</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="_5">全体の抜け漏れ</h2>
+<ul>
+<li>自分の「願い」に照らして、この設計に足りない機能・画面はないか?:</li>
+</ul>
+</article>
+</main>
+<script>/* テーマ切替 UI（記憶=localStorage docTheme / 未知値は既定へ）*/
+(function(){
+  var btn=document.getElementById('theme-btn'),
+      menu=document.getElementById('theme-menu'),
+      cur=document.getElementById('theme-cur');
+  if(!btn||!menu||!cur)return;
+  var opts=Array.prototype.slice.call(menu.querySelectorAll('.theme-opt'));
+  var labels={};
+  opts.forEach(function(o){labels[o.getAttribute('data-theme')]=o.textContent;});
+  function norm(t){return (t&&labels.hasOwnProperty(t))?t:'default';}
+  function apply(t){
+    t=norm(t);
+    if(t==='default'){document.documentElement.removeAttribute('data-theme');}
+    else{document.documentElement.setAttribute('data-theme',t);}
+    try{localStorage.setItem('docTheme',t);}catch(e){}
+    cur.textContent=labels[t];
+    opts.forEach(function(o){o.classList.toggle('on',o.getAttribute('data-theme')===t);});
+  }
+  opts.forEach(function(o){o.addEventListener('click',function(){
+    apply(o.getAttribute('data-theme'));menu.hidden=true;
+    btn.setAttribute('aria-expanded','false');});});
+  btn.addEventListener('click',function(e){e.stopPropagation();
+    var willOpen=menu.hidden;menu.hidden=!willOpen;
+    btn.setAttribute('aria-expanded',String(willOpen));});
+  document.addEventListener('click',function(){
+    menu.hidden=true;btn.setAttribute('aria-expanded','false');});
+  menu.addEventListener('click',function(e){e.stopPropagation();});
+  apply(document.documentElement.getAttribute('data-theme')||'default');
+})();
+</script></body>
+</html>

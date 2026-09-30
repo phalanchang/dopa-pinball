@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ドキュメント規約（ID 体系とトレーサビリティ）</title>
+<script>/* テーマを描画前適用（チラつき防止 / FNC-001）*/(function(){try{var t=localStorage.getItem("docTheme");if(t&&t!=="default"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}})();</script><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="sidebar">
+  <div class="brand">📚 開発ドキュメント</div>
+  
+  <details class="nav-group" style="--gc:#0969da" open><summary><span class="dot"></span><span class="gt">フロー＆規約</span><span class="gcount">5</span><span class="chev">▸</span></summary><ul><li><a href="index.html">概要・開発フロー</a></li><li><a href="playbook.html">開発フロー (F0–F8)</a></li><li><a href="design-method.html">設計の作り方</a></li><li class="active"><a href="conventions.html">ID・規約</a></li><li><a href="todo-guide.html">ToDo/WBS の使い方</a></li></ul></details><details class="nav-group" style="--gc:#6e7781"><summary><span class="dot"></span><span class="gt">テンプレート集</span><span class="gcount">21</span><span class="chev">▸</span></summary><ul><li><a href="templates/adr.html">adr</a></li><li><a href="templates/change-request.html">change-request</a></li><li><a href="templates/data.html">data</a></li><li><a href="templates/design-review-checklist.html">design-review-checklist</a></li><li><a href="templates/flow.html">flow</a></li><li><a href="templates/function.html">function</a></li><li><a href="templates/plan.html">plan</a></li><li><a href="templates/requirement-review-checklist.html">requirement-review-checklist</a></li><li><a href="templates/requirement.html">requirement</a></li><li><a href="templates/requirements-index.html">requirements-index</a></li><li><a href="templates/resume.html">resume</a></li><li><a href="templates/review-record.html">review-record</a></li><li><a href="templates/review-request.html">review-request</a></li><li><a href="templates/review-sheet.html">review-sheet</a></li><li><a href="templates/screen.html">screen</a></li><li><a href="templates/task.html">task</a></li><li><a href="templates/test.html">test</a></li><li><a href="templates/tip.html">tip</a></li><li><a href="templates/traceability.html">traceability</a></li><li><a href="templates/vision.html">vision</a></li><li><a href="templates/worklog.html">worklog</a></li></ul></details>
+  <div class="theme-switch"><button class="theme-btn" id="theme-btn" type="button" aria-haspopup="true" aria-expanded="false" title="デザインテーマを切替"><span class="ts-label">テーマ：</span><span class="ts-ico">🎨</span><span class="ts-cur" id="theme-cur">現行（ライト）</span><span class="ts-chev">▾</span></button><div class="theme-menu" id="theme-menu" hidden><button class="theme-opt" data-theme="default">現行（ライト）</button><button class="theme-opt" data-theme="dark">ダーク</button><button class="theme-opt" data-theme="washi">和モダン</button><button class="theme-opt" data-theme="blueprint">ブループリント</button></div></div>
+  <div class="foot">Markdown から自動生成 / 再生成: <code>python docs/build-html.py</code></div>
+</nav>
+<main class="content">
+<article>
+<h1 id="id">ドキュメント規約（ID 体系とトレーサビリティ）</h1>
+<details class="meta-card"><summary><span class="meta-more">詳細 2項目 ▾</span></summary><dl class="meta-grid"><div class="meta-row"><dt>lab_path</dt><dd>c:/code/20260614_phalanchang_project_leading</dd></div><div class="meta-row"><dt>version</dt><dd>0.7</dd></div></dl></details>
+<p><strong>規約バージョン: 0.7</strong>　|　最終更新: 2026-07-08</p>
+<blockquote>
+<p>先頭の frontmatter（lab_path / version）は pull・版差通知のための機械可読ヘッダ（FNC-003）。<br />
+配布時に自動設定される。version は下の版数表記と常に一致させる。</p>
+<p>フロー全体は <a href="./playbook.html">playbook.md</a>、要件→設計の導出は <a href="./design-method.html">design-method.md</a> を参照。</p>
+</blockquote>
+<p>このプロジェクト群で共通に使う、ドキュメントの ID とリンクの規約。<br />
+再現性（中断→再開 / 別プロジェクトへの横展開）の背骨はこの ID 連鎖にある。</p>
+<blockquote>
+<p>各プロジェクトは、この規約のどのバージョンで構築したかを記録すること<br />
+（例: プロジェクトの <code>docs/conventions.md</code> 冒頭の版数）。後で差分を取り、改善を持ち帰る基準になる。</p>
+</blockquote>
+<h2 id="id_1">ID 体系</h2>
+<p>プレフィックスは <strong>3文字に統一</strong>、番号は <strong>3桁ゼロ埋め</strong>（<code>PREFIX-###</code>）。各シリーズの一覧ファイルは <code>-000</code> を予約する。</p>
+<div class="tblwrap"><table>
+<thead>
+<tr>
+<th>プレフィックス</th>
+<th>対象</th>
+<th>例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>WSH-</code></td>
+<td>願い (Wish)</td>
+<td><code>WSH-001</code></td>
+</tr>
+<tr>
+<td><code>ACT-</code></td>
+<td>登場人物 (Actor)</td>
+<td><code>ACT-001</code></td>
+</tr>
+<tr>
+<td><code>REQ-</code></td>
+<td>要件 (Requirement)</td>
+<td><code>REQ-001</code>（一覧 <code>REQ-000</code>）</td>
+</tr>
+<tr>
+<td><code>SCR-</code></td>
+<td>画面 (Screen)</td>
+<td><code>SCR-003</code></td>
+</tr>
+<tr>
+<td><code>FNC-</code></td>
+<td>機能 (Function)</td>
+<td><code>FNC-007</code></td>
+</tr>
+<tr>
+<td><code>DAT-</code></td>
+<td>データ (Data)</td>
+<td><code>DAT-002</code></td>
+</tr>
+<tr>
+<td><code>FLW-</code></td>
+<td>フロー (Flow)</td>
+<td><code>FLW-001</code></td>
+</tr>
+<tr>
+<td><code>TSK-</code></td>
+<td>タスク (Task)</td>
+<td><code>TSK-001</code>（一覧 <code>TSK-000</code>）</td>
+</tr>
+<tr>
+<td><code>TST-</code></td>
+<td>試験 (Test Case)</td>
+<td><code>TST-001</code></td>
+</tr>
+<tr>
+<td><code>RVW-</code></td>
+<td>レビュー記録 (Review)</td>
+<td><code>RVW-001</code>（一覧 <code>RVW-000</code>）</td>
+</tr>
+<tr>
+<td><code>RRQ-</code></td>
+<td>レビュー依頼書 (Review Request)</td>
+<td><code>RRQ-001</code>（事前ゲート。RVW は事後記録）</td>
+</tr>
+<tr>
+<td><code>CR-</code></td>
+<td>改修案件 (Change Request)</td>
+<td><code>CR-001</code>（<code>docs/changes/</code>。一覧はビルドで自動）</td>
+</tr>
+<tr>
+<td><code>TIP-</code></td>
+<td>技術メモ (Knowledge)</td>
+<td><code>TIP-001</code>（<code>docs/knowledge/</code>）</td>
+</tr>
+<tr>
+<td><code>ADR-</code></td>
+<td>決定の記録</td>
+<td><code>ADR-001</code></td>
+</tr>
+<tr>
+<td><code>QST-</code></td>
+<td>未決事項 (Question)</td>
+<td><code>QST-001</code></td>
+</tr>
+<tr>
+<td><code>ISS-</code></td>
+<td>課題 (Issue)</td>
+<td><code>ISS-001</code></td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>例外的な採番: 日次ノート（<code>docs/notes/</code>）は連番でなく <strong><code>NOTE-YYYY-MM-DD</code></strong>（日付キー）。</p>
+</blockquote>
+<h2 id="2">2つの鉄則</h2>
+<ol>
+<li><strong>一度振った ID は意味を変えない。</strong> 不要になっても欠番のまま残し、再利用しない。<br />
+   過去の自分との対話（なぜこうしたか）を成立させるため。</li>
+<li><strong>リンクは上流・下流を両方持つ。</strong> 各成果物は「何を満たすか（上流）」と<br />
+   「何で実現されるか（下流）」を記す。これがそのままトレーサビリティ・マトリクスになる。</li>
+</ol>
+<p>連鎖の背骨：　<code>WSH → REQ → (ACT) → SCR / FNC / DAT / FLW → TSK → ログ / TST</code></p>
+<h2 id="frontmatter">リンクの持ち方（frontmatter ＋ 本文）</h2>
+<p>機械可読なリンクは YAML frontmatter に持たせる。後で「トレース表」「未実装要件一覧」<br />
+「進捗」を自動生成できる（手で表を保守しない）。本文中では <code>REQ-005</code> のように ID を直書きで参照する。</p>
+<pre><code class="language-yaml">---
+id: REQ-005
+satisfies: [WSH-002]                      # 上流: どの願いを満たすか
+actors:   [ACT-001]
+priority:  Must                          # MoSCoW: Must / Should / Could / Won't
+status:    draft                         # ステータス（下記）
+realized_by: [SCR-003, FNC-007, DAT-002] # 下流: 設計フェーズで追記
+---
+</code></pre>
+<h3 id="_1">リンク用語（成果物タイプ別）</h3>
+<p>上流・下流リンクの <strong>frontmatter フィールド名を成果物タイプごとに統一</strong>する（手書きの揺れ・片方向リンク切れを防ぐ）。</p>
+<div class="tblwrap"><table>
+<thead>
+<tr>
+<th>成果物</th>
+<th>上流（何を満たすか）</th>
+<th>下流 / 依存</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>REQ</td>
+<td><code>satisfies: [WSH-###]</code></td>
+<td><code>realized_by: [SCR/FNC/DAT/FLW-###]</code></td>
+</tr>
+<tr>
+<td>SCR / FNC / DAT / FLW</td>
+<td><code>realizes: [REQ-###]</code></td>
+<td>（REQ の <code>realized_by</code> と相互一致させる）</td>
+</tr>
+<tr>
+<td>TSK</td>
+<td><code>satisfies: [REQ-###]</code></td>
+<td><code>implements: [設計-###]</code> / <code>depends_on: [TSK-###]</code></td>
+</tr>
+<tr>
+<td>TST</td>
+<td><code>verifies: [REQ-### / 設計-###]</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>ADR</td>
+<td><code>relates_to: [REQ/設計-###]</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>RVW</td>
+<td><code>target: [対象-###]</code></td>
+<td><code>checklist: &lt;name&gt;@&lt;版&gt;</code></td>
+</tr>
+<tr>
+<td>RRQ</td>
+<td><code>target: [対象-###]</code></td>
+<td><code>related_task: [TSK-###]</code>（レビュー作業タスク）</td>
+</tr>
+<tr>
+<td>CR</td>
+<td>本文の成果物リンク欄で REQ/RRQ/RVW/TSK を列挙</td>
+<td><code>size: S/M/L</code> が工程を決める</td>
+</tr>
+<tr>
+<td>TIP</td>
+<td><code>origin: &lt;projects.tsv の key&gt;</code></td>
+<td><code>applies_to: [key, …]</code>（適用先が3つで昇格候補）</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><code>realizes</code> ↔ <code>realized_by</code> は<strong>双方向で一致</strong>させる。手書き運用では片方向の付け忘れが入りやすいので、<br />
+設計レビュー（design-review）の A-2 で必ず突き合わせ、いずれ frontmatter からの自動生成に移すのが望ましい。</p>
+</blockquote>
+<h2 id="_2">ステータスのライフサイクル</h2>
+<p>状態を持つ成果物の <code>status</code>:</p>
+<ul>
+<li><strong>要件 / 設計（REQ・SCR・FNC・DAT・FLW）</strong>: <code>draft</code>（起草） → <code>reviewed</code>（レビュー済） → <code>agreed</code>（合意） → <code>built</code>（製造済） → <code>verified</code>（試験合格）</li>
+<li><strong>タスク（TSK）</strong>: <code>todo</code> → <code>doing</code> → <code>done</code>（対応する TST 合格で要件が <code>verified</code>）。やらないと決めたタスクは <code>dropped</code>（Won't 扱い・0pt・完了率に計上しない）</li>
+<li><strong>決定（ADR）</strong>: <code>proposed</code> → <code>accepted</code> / <code>rejected</code> / <code>superseded</code>(by ADR-###)</li>
+<li><strong>試験（TST）</strong>: <code>pass</code> / <code>fail</code> / <code>manual</code></li>
+<li><strong>改修案件（CR）</strong>: <code>wish</code> → <code>req</code> → <code>design</code> → <code>build</code> → <code>verify</code> → <code>done</code>（size=S は要件→製造→検証、M は＋設計、L は＋願い）。<br />
+  途中で「やらない」と確定した案件は <code>dropped</code>（取り下げ。理由と判断の経緯を本文と RVW に残す。削除はしない）</li>
+<li><strong>レビュー依頼（RRQ）</strong>: <code>open</code> → <code>done</code></li>
+<li><strong>技術メモ（TIP）</strong>: <code>captured</code>（記録） → <code>promoted</code>（昇格。<strong>3の法則</strong>: 3プロジェクトで使ったら共通資産化を検討）</li>
+</ul>
+<h3 id="_3">暫定合意 🟦（非同期協働）</h3>
+<p>夜間などユーザー不在時に AI が自走する場合、本来 <code>agreed</code> に人間合意が要る成果物を<br />
+<strong>暫定合意 🟦（provisional）</strong> として先へ進めてよい。ただし:<br />
+- 手戻りは許容コストと割り切る（巻き戻し可能な粒度で進める）<br />
+- 起床後レビュー（朝レビュー）で人間が確定 or 差し戻す。<strong>🟦 のまま <code>verified</code> にはできない</strong><br />
+- どこまで自走したかを RESUME.md と RRQ（レビュー依頼）に必ず残す</p>
+<h3 id="draft-reviewed-agreed">レビュー関門（draft → reviewed → agreed）</h3>
+<p>起草した本人（特に AI）がそのまま合意に進むと、視点が偏って穴が残る。そこで<br />
+<strong>「起草」と「レビュー」を状態で分離する</strong>。</p>
+<ul>
+<li><code>draft</code> → <code>reviewed</code>: 起草物を<strong>チェックリストに照らして</strong>レビューし、指摘を反映した状態。</li>
+<li>レビュー観点はチェックリスト（<code>docs/checklists/*-review.md</code>、各項目に安定 ID を振る）を使う。</li>
+<li><strong>レビュー実施時は必ずレビュー記録（<code>RVW-###</code>）を作成する。</strong> テンプレ <code>docs/templates/review-record.md</code> に従い、<br />
+    使用したチェックリストの<strong>全項目に結果を付ける</strong>（該当なしも理由を明記）。記録は <code>docs/reviews/RVW-###.md</code><br />
+    （フロー文書・追記不変、一覧は <code>RVW-000</code>）。</li>
+<li><strong>記録なきレビューは「未実施」とみなす。</strong> 「レビューした」という主張だけでは <code>reviewed</code> に進めない。<br />
+    RVW 記録が関門通過の唯一の証跡。</li>
+<li><strong>人間レビュー時は HTML で提示する。</strong> 人間にレビューを依頼するときは、対象成果物（vision / requirements など）を<br />
+    Markdown から HTML に変換して読みやすい形で出す。<code>python docs/build-html.py</code> で <code>docs/HTML/</code> に再生成できる<br />
+    （md が唯一のソース、人が読む最新版は HTML）。生の md を貼って「確認して」で済ませない。</li>
+<li><strong>人間レビューの依頼は RRQ（レビュー依頼書）で行う。</strong> 対象一覧・確認観点・進め方を <code>docs/reviews/RRQ-###.md</code><br />
+    に1枚でまとめ、HTML パスを1つ渡すだけでレビューが始められる形にする。<strong>RRQ が <code>open</code> の間は当該フェーズを<br />
+    先へ進めない</strong>（事前ゲート）。結果は従来どおり RVW（事後記録）に残す。RRQ=依頼、RVW=証跡、の2段構え。</li>
+<li>指摘と対応は RVW 記録に残す。後回しの課題は ISS、重大な判断は ADR、曖昧な未決は QST に切り出す。</li>
+<li><code>reviewed</code> → <code>agreed</code>: 内容に合意し、設計・製造に進めてよいと確定した状態。</li>
+</ul>
+<h3 id="_4">レビューの独立性（優先度で濃淡をつける）</h3>
+<p>レビューは起草と別視点で行うのが理想。優先度（MoSCoW）に応じて最低ラインを変える。<br />
+RVW の frontmatter に <code>review_pattern: A | B | C</code> を記録して後から監査できるようにする。</p>
+<div class="tblwrap"><table>
+<thead>
+<tr>
+<th>優先度</th>
+<th>最低ライン</th>
+<th>パターン</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Must</strong></td>
+<td><strong>人間レビュー必須</strong></td>
+<td>A: 人間が起草物をレビュー（AI 起草＋人間承認でも可）</td>
+</tr>
+<tr>
+<td><strong>Should</strong></td>
+<td>独立レビュー以上</td>
+<td>B: 別セッション/別モデル/別プロンプトの AI が独立レビュー</td>
+</tr>
+<tr>
+<td><strong>Could / Won't</strong></td>
+<td>機械適用＋確認で可</td>
+<td>C: 同一 AI ＋チェックリスト機械適用＋ユーザー確認</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="_5">受入基準チェックボックスの意味</h3>
+<p>要件の受入基準（<code>- [ ] Given … When … Then …</code>）の <code>[x]</code> は、<br />
+<strong>試験フェーズで実際に確認できた（<code>verified</code>）時点で付ける</strong>。<br />
+<code>reviewed</code> 段階ではすべて <code>[ ]</code> のままが正しい（レビュー済 ≠ 試験合格）。</p>
+<h2 id="cr-change-request">改修フロー（CR = Change Request）</h2>
+<p>開発中に出た「こうしたい / 直したい / 足したい」は、いきなり実装せず <strong>1件の改修案件（<code>docs/changes/CR-###.md</code>）として起票</strong>する<br />
+（<code>change-request</code> スキルが起票〜WBS タスクツリー生成まで担う）。<br />
+- <code>size</code> で工程を出し分け: <strong>S</strong>=要件→製造→検証 / <strong>M</strong>=＋設計 / <strong>L</strong>=＋願い。<br />
+- 各フェーズは「起草 → RRQ（事前依頼）→ <strong>人間 OK まで停止</strong> → RVW（事後記録）→ 次へ」で進める。<br />
+- 単なる作業タスクの追加（設計判断を伴わない）は CR ではなく <code>task-intake</code> スキルで WBS へ直接登録する。</p>
+<h2 id="docshuman-ai">docs/human/ — 人間の一次ソース層（AI 不可侵）</h2>
+<p>ユーザーの生プロンプト・手書きメモ・素材は <code>docs/human/</code> に<strong>原文のまま</strong>保存する。<br />
+- <strong>AI はこの配下を作成・編集・要約上書きしない</strong>（読み取りのみ）。人間の意図の原典であり、WSH / REQ / ISS のトレース根になる。<br />
+- AI が要約・構造化したものは通常の成果物（vision / requirements 等）側に書き、human/ の原文へリンクする。</p>
+<h2 id="docsnotes">docs/notes/ — 日次ジャーナル層</h2>
+<p>学習・運用の生ノートは <code>docs/notes/NOTE-YYYY-MM-DD.md</code> に追記蓄積する（索引はビルドで自動生成）。<br />
+- <strong>notes = 日々の生メモ（フロー）</strong>、<strong>knowledge/TIP = 昇格済みの再利用ノウハウ（ストック）</strong> と棲み分ける。<br />
+- ノートから繰り返し使う知見が出たら TIP に切り出す。</p>
+<h2 id="_6">プロファイル（軽量 / フル）</h2>
+<p>プロジェクトの規模・期間に応じて規約の展開量を選ぶ。<strong>テンプレ全展開＝規約運用ではない</strong>（未使用テンプレは死荷重になる）。</p>
+<div class="tblwrap"><table>
+<thead>
+<tr>
+<th>プロファイル</th>
+<th>想定</th>
+<th>docs 構成</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>フル（既定）</strong></td>
+<td>すべての新規 PJ（2026-07-16 ユーザー確定: 全案件フル版）</td>
+<td>本規約の標準構成（requirements/ design/ changes/ … 全ディレクトリ）</td>
+</tr>
+<tr>
+<td><strong>軽量</strong></td>
+<td>ユーザーが明示的に求めた場合のみ</td>
+<td><code>REQUIREMENTS.md</code> / <code>WBS.md</code> / <code>WORKLOG.md</code> 等の<strong>単一ファイル集約</strong>。conventions.md と RESUME.md だけは置く</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>start-project</code> は<strong>既定でフルを展開</strong>（プロファイルの質問はしない。軽量は明示要望時のみ）。</li>
+<li>軽量で始めた PJ が育ったら分割してフルへ移行できる（MindOps で実証済みの移行パス）。</li>
+</ul>
+<h2 id="_7">ストック / フローの区別</h2>
+<ul>
+<li><strong>ストック</strong>（上書き・現在の正）: 願い / 要件 / 設計 / plan / task 仕様 / tasklist / <code>logs/RESUME.md</code> / 技術メモ（TIP）<br />
+  履歴は git が持つ。手でスナップショットを作らない。</li>
+<li><strong>フロー</strong>（追記・不変）: ADR / 作業ログ（<code>logs/YYYY-MM-DD.md</code>） / 日次ノート（notes/） / レビュー記録（RVW）・依頼（RRQ） / 未決事項（QST） / 課題（ISS） / チェックリスト<br />
+  書き換えず追記する（チェックリストは育てる前提で、更新時に版・日付を添える）。</li>
+<li><strong>一次ソース</strong>（AI 不可侵）: <code>docs/human/</code>。原文のまま保存し、AI は読み取りのみ。</li>
+</ul>
+<h2 id="pj">ファイルの所有権（ラボ所有 / PJ 所有）— 還流・配信の契約</h2>
+<p>配信（push/pull）が現場の資産を壊さず、現場の工夫が正本を汚さないための区分（CR-001 / REQ-002）。</p>
+<div class="tblwrap"><table>
+<thead>
+<tr>
+<th>区分</th>
+<th>対象</th>
+<th>扱い</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ラボ所有</strong></td>
+<td><code>conventions.md</code> / <code>playbook.md</code> / <code>design-method.md</code> / <code>todo-guide.md</code> / <code>build-html.py</code> / <code>templates/**</code> / <code>vendor/**</code> / <code>tools/**</code> / <code>assets/README.md</code></td>
+<td>正本はラボ。<strong>各 PJ が pull で更新する（ラボから push はしない）</strong>。PJ で直接書き換えない</td>
+</tr>
+<tr>
+<td><strong>PJ 所有</strong></td>
+<td><code>conventions-local.md</code> / <code>checklists/**</code>（配布後）/ 成果物実体（requirements・design・changes・tasks・tests・reviews 等）/ <code>human/</code> / <code>notes/</code> / <code>assets/</code>（README 以外）/ <code>logs/</code> / <strong>PJ ルートの <code>README.md</code>・<code>CLAUDE.md</code>・<code>.claude/**</code> ほかルート直下すべて</strong>（セットアップはテンプレ配置のみ・以後の内容は PJ が書く）</td>
+<td>PJ の資産。<strong>pull・セットアップとも中身に触れない</strong></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>逸脱の置き場</strong>: プロジェクト固有のルール・思いつきの運用変更は <code>conventions-local.md</code> に書く。<br />
+  そこに書くだけで巡回が還流候補として拾う（追加の報告作業なし）。</li>
+<li><strong>現場改造は歓迎</strong>: 方針が固まる前の実験としてラボ所有ファイルを直接改造することも起こり得る。<br />
+  これは咎める対象ではなく<strong>還流候補そのもの</strong>として巡回が「現場からの提案」と扱う。<br />
+  ただし pull で上書きすると改造が消えるため、<strong>還流判断が済むまでその PJ の pull は見合わせる</strong>（データ保護）。</li>
+</ul>
+<h3 id="resume">中断耐性（RESUME ＋ 日次ログ）</h3>
+<p>中断→再開のコストを下げるため、ログを2層に分ける。</p>
+<ul>
+<li><strong><code>docs/logs/RESUME.md</code>（ストック・常時上書き）</strong>: 現在地・直近コミット・次の一手・利用中の規約版を<strong>常に最新化</strong>。<br />
+  PC が落ちても、ここを読めば続きから再開できる。</li>
+<li><strong><code>docs/logs/YYYY-MM-DD.md</code>（フロー・追記）</strong>: セッションごとの目的・決定・成果・次にやることを追記。<br />
+  「いつ何をなぜやったか」の経緯はここに残る（数値計測は dev-metrics＋git log に任せる）。</li>
+</ul>
+</article>
+</main>
+<script>/* テーマ切替 UI（記憶=localStorage docTheme / 未知値は既定へ）*/
+(function(){
+  var btn=document.getElementById('theme-btn'),
+      menu=document.getElementById('theme-menu'),
+      cur=document.getElementById('theme-cur');
+  if(!btn||!menu||!cur)return;
+  var opts=Array.prototype.slice.call(menu.querySelectorAll('.theme-opt'));
+  var labels={};
+  opts.forEach(function(o){labels[o.getAttribute('data-theme')]=o.textContent;});
+  function norm(t){return (t&&labels.hasOwnProperty(t))?t:'default';}
+  function apply(t){
+    t=norm(t);
+    if(t==='default'){document.documentElement.removeAttribute('data-theme');}
+    else{document.documentElement.setAttribute('data-theme',t);}
+    try{localStorage.setItem('docTheme',t);}catch(e){}
+    cur.textContent=labels[t];
+    opts.forEach(function(o){o.classList.toggle('on',o.getAttribute('data-theme')===t);});
+  }
+  opts.forEach(function(o){o.addEventListener('click',function(){
+    apply(o.getAttribute('data-theme'));menu.hidden=true;
+    btn.setAttribute('aria-expanded','false');});});
+  btn.addEventListener('click',function(e){e.stopPropagation();
+    var willOpen=menu.hidden;menu.hidden=!willOpen;
+    btn.setAttribute('aria-expanded',String(willOpen));});
+  document.addEventListener('click',function(){
+    menu.hidden=true;btn.setAttribute('aria-expanded','false');});
+  menu.addEventListener('click',function(e){e.stopPropagation();});
+  apply(document.documentElement.getAttribute('data-theme')||'default');
+})();
+</script></body>
+</html>

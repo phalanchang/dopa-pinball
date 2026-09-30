@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>再現可能な開発フロー（プレイブック）</title>
+<script>/* テーマを描画前適用（チラつき防止 / FNC-001）*/(function(){try{var t=localStorage.getItem("docTheme");if(t&&t!=="default"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}})();</script><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="sidebar">
+  <div class="brand">📚 開発ドキュメント</div>
+  
+  <details class="nav-group" style="--gc:#0969da" open><summary><span class="dot"></span><span class="gt">フロー＆規約</span><span class="gcount">5</span><span class="chev">▸</span></summary><ul><li><a href="index.html">概要・開発フロー</a></li><li class="active"><a href="playbook.html">開発フロー (F0–F8)</a></li><li><a href="design-method.html">設計の作り方</a></li><li><a href="conventions.html">ID・規約</a></li><li><a href="todo-guide.html">ToDo/WBS の使い方</a></li></ul></details><details class="nav-group" style="--gc:#6e7781"><summary><span class="dot"></span><span class="gt">テンプレート集</span><span class="gcount">21</span><span class="chev">▸</span></summary><ul><li><a href="templates/adr.html">adr</a></li><li><a href="templates/change-request.html">change-request</a></li><li><a href="templates/data.html">data</a></li><li><a href="templates/design-review-checklist.html">design-review-checklist</a></li><li><a href="templates/flow.html">flow</a></li><li><a href="templates/function.html">function</a></li><li><a href="templates/plan.html">plan</a></li><li><a href="templates/requirement-review-checklist.html">requirement-review-checklist</a></li><li><a href="templates/requirement.html">requirement</a></li><li><a href="templates/requirements-index.html">requirements-index</a></li><li><a href="templates/resume.html">resume</a></li><li><a href="templates/review-record.html">review-record</a></li><li><a href="templates/review-request.html">review-request</a></li><li><a href="templates/review-sheet.html">review-sheet</a></li><li><a href="templates/screen.html">screen</a></li><li><a href="templates/task.html">task</a></li><li><a href="templates/test.html">test</a></li><li><a href="templates/tip.html">tip</a></li><li><a href="templates/traceability.html">traceability</a></li><li><a href="templates/vision.html">vision</a></li><li><a href="templates/worklog.html">worklog</a></li></ul></details>
+  <div class="theme-switch"><button class="theme-btn" id="theme-btn" type="button" aria-haspopup="true" aria-expanded="false" title="デザインテーマを切替"><span class="ts-label">テーマ：</span><span class="ts-ico">🎨</span><span class="ts-cur" id="theme-cur">現行（ライト）</span><span class="ts-chev">▾</span></button><div class="theme-menu" id="theme-menu" hidden><button class="theme-opt" data-theme="default">現行（ライト）</button><button class="theme-opt" data-theme="dark">ダーク</button><button class="theme-opt" data-theme="washi">和モダン</button><button class="theme-opt" data-theme="blueprint">ブループリント</button></div></div>
+  <div class="foot">Markdown から自動生成 / 再生成: <code>python docs/build-html.py</code></div>
+</nav>
+<main class="content">
+<article>
+<h1 id="_1">再現可能な開発フロー（プレイブック）</h1>
+<p><strong>版: 0.1</strong>　|　最終更新: 2026-01-01</p>
+<blockquote>
+<p>目的: プロジェクトが変わっても同じ手順・同じ関門で進められるよう、フロー全体を一般化して固定する。<br />
+<strong>中身（願い・要件・設計の具体）はプロジェクト固有。手順・ゲート・成果物の“型”は再現可能。</strong> その境界を明示する。<br />
+関連: <a href="./conventions.html">conventions.md</a>（ID/ステータス規約）/ <a href="./design-method.html">design-method.md</a>（設計の導出ロジック）。<br />
+これがこのラボの「フローの正」。固まったら <code>start-project</code> スキルへ取り込む。</p>
+</blockquote>
+<h2 id="_2">全体像（フェーズとゲート）</h2>
+<pre><code>F0 基盤     F1 願い    F2 要件           F3 アーキ決定   F4 設計                F5 計画   F6 タスク  F7 製造  F8 検証
+conventions WSH       REQ(+レビュー関門) ADR / QST       DAT/FNC/FLW/SCR        plan.md   TSK       実装     TST
+templates   vision    draft→reviewed→    accepted/       名詞→DAT,動詞→FNC,     歩く骨格           歩く骨格 受入基準
+git init              agreed             resolved        受入基準→制約,動線→SCR  DoD       depends   先行     →TST＋目視
+</code></pre>
+<p>各フェーズ末で <strong>コミット</strong>し、<strong>RESUME.md を最新化</strong>する（中断耐性）。状態を持つ成果物は <code>draft → reviewed → agreed → built → verified</code>。</p>
+<h2 id="_3">横断ルール（全フェーズで常時適用）</h2>
+<ol>
+<li><strong>トレーサビリティ</strong>: すべての成果物は上流（何を満たすか）と下流（何で実現するか）を持つ。要件に紐づかない設計は作らない。</li>
+<li><strong>レビュー関門 ＋ RVW 記録</strong>: <code>draft→reviewed</code> はチェックリスト全項目に照らし、RVW 記録（証跡）を必ず残す。記録なきレビューは「未実施」。優先度で独立性に濃淡（Must=人間 / Should=別AI / Could=同一AI）。<strong>人間にレビューを依頼するときは、対象成果物を Markdown から HTML に変換して提示する</strong>（<code>python docs/build-html.py</code> で再生成。md が唯一のソース、人が読む版は HTML）。生の md を貼るだけで「レビューしてください」としない。</li>
+<li><strong>決定は ADR、未決は QST</strong>: 技術選定や方針は ADR（理由付き）。決めきれない論点は QST に切り出し、決着を追記。</li>
+<li><strong>ログ運用（中断耐性）</strong>: <code>logs/RESUME.md</code>（現在地）を常に上書き最新化。経緯は日付ログ <code>YYYY-MM-DD.md</code> に追記。</li>
+<li><strong>コミット粒度</strong>: フェーズ/関門ごとにコミット。何をどの状態へ進めたかをメッセージに書く。</li>
+<li><strong>改修は CR で起票</strong>: 開発中の「こうしたい/直したい」は <code>change-request</code> スキルで <code>docs/changes/CR-###.md</code> に起票してから進める（size S/M/L で工程出し分け、フェーズごとに RRQ→人間OK→RVW）。単純なタスク追加は <code>task-intake</code> スキルで WBS へ。</li>
+<li><strong>human/ は一次ソース（AI 不可侵）</strong>: 人間の生プロンプト・メモは <code>docs/human/</code> に原文保存。AI は読み取りのみで、WSH/REQ のトレース根にする。</li>
+<li><strong>夜間自走は暫定合意 🟦</strong>: ユーザー不在時は provisional で先行してよいが、朝レビューで確定するまで verified にしない。自走範囲を RESUME と RRQ に残す。</li>
+<li><strong>会話で詰めた内容は docs に反映してから進む</strong>: チャットで固めた手順・比較・決定はそのまま実行せず、対応する成果物（REQ/ADR/TSK 等）に書いてビルドしてから先へ進める（文脈喪失の防止）。</li>
+</ol>
+<h2 id="_4">フェーズ別の手順</h2>
+<h3 id="f0">F0. 基盤セットアップ</h3>
+<ul>
+<li><code>conventions.md</code> とテンプレ群を用意。<code>git init -b main</code>。最小 <code>.gitignore</code>。規約バージョンを記録。</li>
+</ul>
+<h3 id="f1-wsh">F1. 願い (WSH)</h3>
+<ul>
+<li>困りごと(As-Is)→ありたい姿(To-Be)で言語化。願いは少数で安定。各願いに <code>WSH-###</code>。成果物: <code>vision.md</code>。</li>
+<li>ゲート: 願いの個数・対象アクター・スコープ(やる/やらない)を合意。</li>
+</ul>
+<h3 id="f2-req">F2. 要件 (REQ)</h3>
+<ul>
+<li>WSH を要件に分解。1要件1ファイル、<code>satisfies</code> で上流リンク、受入基準は Given/When/Then、MoSCoW で優先度。</li>
+<li><strong>レビュー関門</strong>: requirement-review チェックリスト全項目で各 REQ をレビュー → <code>RVW-###</code> 作成 → 指摘反映 → <code>draft→reviewed</code>。NFR の抜けは新規 REQ として切り出す。</li>
+<li>合意: ユーザー確認で <code>reviewed→agreed</code>。成果物: <code>requirements/REQ-###.md</code>、<code>reviews/RVW-###.md</code>。</li>
+</ul>
+<h3 id="f3-adr-qst">F3. アーキ決定 (ADR / QST)</h3>
+<ul>
+<li>設計の根になる選択を ADR 化。<strong>定番の問い</strong>: 技術スタック / データ保存先 / 外部サービス・AI の手段 / 秘匿情報の管理。</li>
+<li>決めきれない論点は <code>QST-###</code> に切り出し、決着を追記して <code>resolved</code>、対応 ADR を <code>accepted</code>。</li>
+</ul>
+<h3 id="f4-dat-fnc-flw-scr">F4. 設計 (DAT / FNC / FLW / SCR)</h3>
+<p>詳細は <a href="./design-method.html">design-method.md</a>。要点:<br />
+- <strong>データ(DAT)</strong> ← 名詞、受入基準を制約に翻訳。 <strong>機能(FNC)/フロー(FLW)</strong> ← 動詞。<br />
+- <strong>画面(SCR)</strong> ← 品詞分解では出ない。アクターの動線＋CRUD定番形＋パイプライン段階から切り出し、<strong>FNC↔SCR / REQ↔SCR のカバレッジ表で検算</strong>。<br />
+- 各 REQ の <code>realized_by</code> に DAT/FNC/SCR/FLW を記入し<strong>双方向トレース完成</strong>（traceability.md）。<br />
+- <strong>設計レビュー</strong>: design-review チェックリストで RVW を残し <code>draft→reviewed→agreed</code>。<br />
+- 画面イメージは「デザインブリーフ」を作って外部ツール（Claude Design 等）に依頼してもよい。順序の鉄則: <strong>設計を確定 → アプリ土台を作る → 実装へハンドオフ</strong>。</p>
+<h3 id="f5-planmd">F5. 実装計画 (plan.md) ← タスクの前に必ず</h3>
+<p>設計(agreed)の後、TSK の前に薄い plan.md を作る。中身は既存への索引で済ませ、<strong>マイルストン(DoD) / 歩く骨格 / 環境前提 / リスク</strong>だけを足す。</p>
+<h3 id="f6-tsk">F6. タスク分解 (TSK)</h3>
+<p>plan を踏まえ、設計を実装単位に分解。各 TSK に <code>implements</code>(設計)・<code>satisfies</code>(REQ)・<code>depends_on</code>・<code>priority</code>・<code>status</code>。MVP=Must 優先。フェーズ＋依存で順序化。</p>
+<h3 id="f7">F7. 製造（実装）</h3>
+<p>TSK を依存順に実装。<strong>まず歩く骨格(M1)を通す</strong>→各機能を肉付け。タスク単位でブランチ→コミット。</p>
+<h3 id="f8-tst">F8. 検証 (TST)</h3>
+<p>受入基準(Given/When/Then) を TST に落とし、自動テスト＋<strong>目視確認</strong>で合格を確認 → REQ/TSK を verified。</p>
+<h2 id="_5">このフローで「変わる所 / 変わらない所」</h2>
+<div class="tblwrap"><table>
+<thead>
+<tr>
+<th>区分</th>
+<th>変わる（プロジェクト固有）</th>
+<th>変わらない（再現可能）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1 願い</td>
+<td>願いの内容</td>
+<td>言語化の型（As-Is/To-Be、WSH付与）</td>
+</tr>
+<tr>
+<td>F2 要件</td>
+<td>要件の内容</td>
+<td>分解・受入基準形式・<strong>レビュー関門+RVW</strong></td>
+</tr>
+<tr>
+<td>F3 決定</td>
+<td>採用技術</td>
+<td><strong>問いの型</strong>（スタック/保存先/AI/秘匿）と ADR/QST の記録</td>
+</tr>
+<tr>
+<td>F4 設計</td>
+<td>データ/画面の中身</td>
+<td><strong>導出ロジック</strong>（名詞→データ等）と<strong>カバレッジ検算</strong></td>
+</tr>
+<tr>
+<td>F5 計画</td>
+<td>技術詳細</td>
+<td>plan の薄い型（DoD/歩く骨格/環境前提）</td>
+</tr>
+<tr>
+<td>横断</td>
+<td>—</td>
+<td>トレーサビリティ / ログ運用 / コミット規律</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>要件の中身以外はほぼ再現可能。</strong> この表が「人が変えるべき所」を最小化する。</p>
+</blockquote>
+<h2 id="_6">着手チェックリスト（各ゲート）</h2>
+<ul>
+<li class="task"><span class="ac-check" aria-hidden="true"></span><span class="task-text">F0: conventions＋templates＋git、規約バージョン記録</span></li>
+<li class="task"><span class="ac-check" aria-hidden="true"></span><span class="task-text">F1: WSH 確定（個数/アクター/スコープ合意）→ commit＋RESUME</span></li>
+<li class="task"><span class="ac-check" aria-hidden="true"></span><span class="task-text">F2: REQ 起草 → RVW 全項目レビュー → 反映 → reviewed → agreed → commit＋RESUME</span></li>
+<li class="task"><span class="ac-check" aria-hidden="true"></span><span class="task-text">F3: ADR（スタック/保存先/AI/秘匿）accepted、未決は QST → commit＋RESUME</span></li>
+<li class="task"><span class="ac-check" aria-hidden="true"></span><span class="task-text">F4: DAT/FNC/FLW/SCR 起草、realized_by 記入、カバレッジ検算、設計 RVW → commit＋RESUME</span></li>
+<li class="task"><span class="ac-check" aria-hidden="true"></span><span class="task-text">F5: plan.md（マイルストンDoD・歩く骨格・環境前提）← TSK の前に必ず → commit＋RESUME</span></li>
+<li class="task"><span class="ac-check" aria-hidden="true"></span><span class="task-text">F6: TSK 分解（implements/satisfies/depends_on/priority、MVP優先）→ commit＋RESUME</span></li>
+<li class="task"><span class="ac-check" aria-hidden="true"></span><span class="task-text">F7: 製造（歩く骨格M1を最初に通す → 肉付け、タスク単位でコミット）</span></li>
+<li class="task"><span class="ac-check" aria-hidden="true"></span><span class="task-text">F8: 検証（受入基準→TST、自動テスト＋目視確認 → verified）</span></li>
+</ul>
+<h2 id="_7">改訂履歴</h2>
+<ul>
+<li>0.1 (2026-01-01): 初版。quiz_citizon の F0〜F8 を一般化。</li>
+</ul>
+</article>
+</main>
+<script>/* テーマ切替 UI（記憶=localStorage docTheme / 未知値は既定へ）*/
+(function(){
+  var btn=document.getElementById('theme-btn'),
+      menu=document.getElementById('theme-menu'),
+      cur=document.getElementById('theme-cur');
+  if(!btn||!menu||!cur)return;
+  var opts=Array.prototype.slice.call(menu.querySelectorAll('.theme-opt'));
+  var labels={};
+  opts.forEach(function(o){labels[o.getAttribute('data-theme')]=o.textContent;});
+  function norm(t){return (t&&labels.hasOwnProperty(t))?t:'default';}
+  function apply(t){
+    t=norm(t);
+    if(t==='default'){document.documentElement.removeAttribute('data-theme');}
+    else{document.documentElement.setAttribute('data-theme',t);}
+    try{localStorage.setItem('docTheme',t);}catch(e){}
+    cur.textContent=labels[t];
+    opts.forEach(function(o){o.classList.toggle('on',o.getAttribute('data-theme')===t);});
+  }
+  opts.forEach(function(o){o.addEventListener('click',function(){
+    apply(o.getAttribute('data-theme'));menu.hidden=true;
+    btn.setAttribute('aria-expanded','false');});});
+  btn.addEventListener('click',function(e){e.stopPropagation();
+    var willOpen=menu.hidden;menu.hidden=!willOpen;
+    btn.setAttribute('aria-expanded',String(willOpen));});
+  document.addEventListener('click',function(){
+    menu.hidden=true;btn.setAttribute('aria-expanded','false');});
+  menu.addEventListener('click',function(e){e.stopPropagation();});
+  apply(document.documentElement.getAttribute('data-theme')||'default');
+})();
+</script></body>
+</html>

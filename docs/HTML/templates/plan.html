@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>テンプレート: plan</title>
+<script>/* テーマを描画前適用（チラつき防止 / FNC-001）*/(function(){try{var t=localStorage.getItem("docTheme");if(t&&t!=="default"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}})();</script><link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav class="sidebar">
+  <div class="brand">📚 開発ドキュメント</div>
+  
+  <details class="nav-group" style="--gc:#0969da"><summary><span class="dot"></span><span class="gt">フロー＆規約</span><span class="gcount">5</span><span class="chev">▸</span></summary><ul><li><a href="../index.html">概要・開発フロー</a></li><li><a href="../playbook.html">開発フロー (F0–F8)</a></li><li><a href="../design-method.html">設計の作り方</a></li><li><a href="../conventions.html">ID・規約</a></li><li><a href="../todo-guide.html">ToDo/WBS の使い方</a></li></ul></details><details class="nav-group" style="--gc:#6e7781" open><summary><span class="dot"></span><span class="gt">テンプレート集</span><span class="gcount">21</span><span class="chev">▸</span></summary><ul><li><a href="../templates/adr.html">adr</a></li><li><a href="../templates/change-request.html">change-request</a></li><li><a href="../templates/data.html">data</a></li><li><a href="../templates/design-review-checklist.html">design-review-checklist</a></li><li><a href="../templates/flow.html">flow</a></li><li><a href="../templates/function.html">function</a></li><li class="active"><a href="../templates/plan.html">plan</a></li><li><a href="../templates/requirement-review-checklist.html">requirement-review-checklist</a></li><li><a href="../templates/requirement.html">requirement</a></li><li><a href="../templates/requirements-index.html">requirements-index</a></li><li><a href="../templates/resume.html">resume</a></li><li><a href="../templates/review-record.html">review-record</a></li><li><a href="../templates/review-request.html">review-request</a></li><li><a href="../templates/review-sheet.html">review-sheet</a></li><li><a href="../templates/screen.html">screen</a></li><li><a href="../templates/task.html">task</a></li><li><a href="../templates/test.html">test</a></li><li><a href="../templates/tip.html">tip</a></li><li><a href="../templates/traceability.html">traceability</a></li><li><a href="../templates/vision.html">vision</a></li><li><a href="../templates/worklog.html">worklog</a></li></ul></details>
+  <div class="theme-switch"><button class="theme-btn" id="theme-btn" type="button" aria-haspopup="true" aria-expanded="false" title="デザインテーマを切替"><span class="ts-label">テーマ：</span><span class="ts-ico">🎨</span><span class="ts-cur" id="theme-cur">現行（ライト）</span><span class="ts-chev">▾</span></button><div class="theme-menu" id="theme-menu" hidden><button class="theme-opt" data-theme="default">現行（ライト）</button><button class="theme-opt" data-theme="dark">ダーク</button><button class="theme-opt" data-theme="washi">和モダン</button><button class="theme-opt" data-theme="blueprint">ブループリント</button></div></div>
+  <div class="foot">Markdown から自動生成 / 再生成: <code>python docs/build-html.py</code></div>
+</nav>
+<main class="content">
+<article>
+<h1 id="planmd">実装計画 (plan.md) — 薄い実行戦略</h1>
+<p><strong>版: 0.1</strong>　|　最終更新: 2026-01-01</p>
+<blockquote>
+<p>「どう作り進めるか」を1ページに束ねる薄い計画。詳細は既存成果物への索引で済ませ、<br />
+ここには <strong>マイルストン(DoD) / 歩く骨格 / 環境前提 / リスク</strong> だけを足す。<br />
+位置づけ: 設計(agreed) → <strong>plan(本書)</strong> → タスク(TSK) → 製造 → 検証。フローは <a href="../playbook.html">playbook.md</a>。</p>
+</blockquote>
+<h2 id="_1">既存への索引（計画の中身はここに分散済み）</h2>
+<div class="tblwrap"><table>
+<thead>
+<tr>
+<th>計画の観点</th>
+<th>参照</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>技術アプローチ</td>
+<td>ADR（スタック / 保存先 / 外部サービス / 秘匿）</td>
+</tr>
+<tr>
+<td>作業分解・順序・依存</td>
+<td>TSK-000（フェーズ・depends_on・priority）</td>
+</tr>
+<tr>
+<td>対応関係（要件↔設計）</td>
+<td>traceability.md</td>
+</tr>
+<tr>
+<td>リスク・未決</td>
+<td>QST、関連 ADR</td>
+</tr>
+<tr>
+<td>検証方針</td>
+<td>TSK（試験）＋ requirement-review / design-review ＋目視確認</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="dod">マイルストン（完了定義 DoD）</h2>
+<div class="tblwrap"><table>
+<thead>
+<tr>
+<th>M</th>
+<th>内容</th>
+<th>対象TSK</th>
+<th>DoD（これで「できた」）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>M0</strong></td>
+<td>土台</td>
+<td></td>
+<td>アプリ起動 / 保存先接続 / 外部依存の疎通 / 秘匿は安全な場所のみ</td>
+</tr>
+<tr>
+<td><strong>M1</strong></td>
+<td>歩く骨格</td>
+<td></td>
+<td>下記「歩く骨格」が端から端まで1本通る（最小UIで可）</td>
+</tr>
+<tr>
+<td><strong>M2</strong></td>
+<td>コアMVP</td>
+<td></td>
+<td>Must の主要機能が通常運用で動く</td>
+</tr>
+<tr>
+<td><strong>M3</strong></td>
+<td>拡張</td>
+<td></td>
+<td>Should / Could を追加</td>
+</tr>
+<tr>
+<td><strong>M4</strong></td>
+<td>デザイン反映</td>
+<td></td>
+<td>本デザインに差し替え</td>
+</tr>
+<tr>
+<td><strong>M5</strong></td>
+<td>検証</td>
+<td></td>
+<td>受入基準→TST、自動テスト＋目視確認で Must を verified</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="walking-skeleton1">歩く骨格（walking skeleton＝最初に通す1本の縦スライス）</h2>
+<p>アーキテクチャが端から端まで繋がることを、最小実装で先に証明する。各層を最小実装で1本だけ通し、技術リスク（最も不確実な箇所）を最初に潰す。</p>
+<ol>
+<li>&lt;入力/起点を最小1件&gt;</li>
+<li>&lt;各層を1本だけ通す …&gt;</li>
+<li>&lt;最終的な出力/反映が出ればよい&gt;</li>
+</ol>
+<p>→ これが通れば主要な技術リスクが先に潰れる。以降は各機能を肉付け（M2）。</p>
+<h2 id="m0">環境前提（M0 着手前に握る）</h2>
+<ul>
+<li>&lt;ランタイム / 保存先 / 外部依存のセットアップ前提&gt;</li>
+<li>&lt;秘匿情報の置き場（.env 等）と除外設定&gt;</li>
+</ul>
+<h2 id="_2">リスクと対処（薄く）</h2>
+<ul>
+<li>&lt;最大の技術リスク → 抽象化や早期検証での対処&gt;</li>
+</ul>
+<h2 id="_3">反復方針</h2>
+<ul>
+<li>タスク単位で git ブランチ→コミット。歩く骨格(M1)通過を最初の節目にする。</li>
+</ul>
+<h2 id="_4">改訂履歴</h2>
+<ul>
+<li>0.1 (2026-01-01): 初版。</li>
+</ul>
+</article>
+</main>
+<script>/* テーマ切替 UI（記憶=localStorage docTheme / 未知値は既定へ）*/
+(function(){
+  var btn=document.getElementById('theme-btn'),
+      menu=document.getElementById('theme-menu'),
+      cur=document.getElementById('theme-cur');
+  if(!btn||!menu||!cur)return;
+  var opts=Array.prototype.slice.call(menu.querySelectorAll('.theme-opt'));
+  var labels={};
+  opts.forEach(function(o){labels[o.getAttribute('data-theme')]=o.textContent;});
+  function norm(t){return (t&&labels.hasOwnProperty(t))?t:'default';}
+  function apply(t){
+    t=norm(t);
+    if(t==='default'){document.documentElement.removeAttribute('data-theme');}
+    else{document.documentElement.setAttribute('data-theme',t);}
+    try{localStorage.setItem('docTheme',t);}catch(e){}
+    cur.textContent=labels[t];
+    opts.forEach(function(o){o.classList.toggle('on',o.getAttribute('data-theme')===t);});
+  }
+  opts.forEach(function(o){o.addEventListener('click',function(){
+    apply(o.getAttribute('data-theme'));menu.hidden=true;
+    btn.setAttribute('aria-expanded','false');});});
+  btn.addEventListener('click',function(e){e.stopPropagation();
+    var willOpen=menu.hidden;menu.hidden=!willOpen;
+    btn.setAttribute('aria-expanded',String(willOpen));});
+  document.addEventListener('click',function(){
+    menu.hidden=true;btn.setAttribute('aria-expanded','false');});
+  menu.addEventListener('click',function(e){e.stopPropagation();});
+  apply(document.documentElement.getAttribute('data-theme')||'default');
+})();
+</script></body>
+</html>

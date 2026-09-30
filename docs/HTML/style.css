@@ -1,0 +1,830 @@
+/* ============================================================================
+   テーマ = CSS 変数セット（構造は全テーマ共有・色/質感のみ差し替え / FNC-001）
+   :root       = 既定（default / 現行 GitHub 風ライト）。値は改修前と同一。
+   html[data-theme="<name>"] = 変数の上書きブロック。
+   ── テーマの追加手順 ──────────────────────────────────────────────
+   (1) build-html.py の THEMES 辞書に 1 エントリ足す（label 等）。
+   (2) ここに html[data-theme="<name>"]{ … } の変数上書きブロックを 1 つ足す。
+   これだけで切替 UI・記憶・適用まで自動で通る（採用テーマ値は
+   docs/design/mockups/theme-candidates.html から忠実に移植）。
+   ============================================================================ */
+:root{
+  /* フォント（見出しフォント等をテーマで差し替え可能に）*/
+  --font-body:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN",Meiryo,"Noto Sans JP",sans-serif;
+  --font-head:var(--font-body);
+  --font-mono:"SFMono-Regular",Consolas,Menlo,monospace;
+
+  --fg:#24292f; --muted:#57606a; --bg:#ffffff; --side:#f6f8fa; --panel:#fbfcfd;
+  --border:#d0d7de; --border-soft:#e6e9ec;
+  --accent:#0969da; --accent-soft:#ddf4ff; --accent-fg:#ffffff; --accent-strong:#0a5aa6;
+  --heading:#161b22; --th-fg:#1c2128; --h3:#30363d; --link:#0969da;
+  --code:#eff1f3; --code-bg:#f6f8fa; --code-inline-bg:#eff1f3; --code-inline-fg:#b3335b; --code-border:#e6e9ec;
+  --th:#eef1f4; --row-even:#fbfcfd; --row-hover:#ddf4ff; --mark:#0a7d33;
+  --brand-bg:#ffffff; --brand-fg:#1c2430; --brand-border:#e6e9ec;
+
+  --b-type-bg:#eaeef2; --b-type-fg:#3a4149;
+  --b-status-bg:#fff8c5; --b-status-fg:#7a5d00; --b-status-bd:#eedc82;
+  --b-must-bg:#ffe0de; --b-must-fg:#b3261e; --b-must-bd:#f7b3ad;
+
+  --given-bg:#ddf0ff; --given-fg:#0a5aa6;
+  --when-bg:#fff3cd; --when-fg:#7a5d00;
+  --then-bg:#dcf6e3; --then-fg:#15723a;
+  --ac-bg:#fbfcfd; --ac-bd:#e6e9ec;
+  --normal-bd:#1f9d4d; --normal-bg:#f4fbf6; --normal-tbg:#d7f5e1; --normal-tfg:#15723a;
+  --error-bd:#e0922f; --error-bg:#fffaf1; --error-tbg:#ffe7c4; --error-tfg:#9a5b00;
+
+  --toast-bg:#f7fafe; --toast-bd:#cfe0f4; --toast-accent:#4a9eea; --toast-fg:#24292f; --toast-strong:#0a5aa6;
+
+  --step-done-bg:#dcf6e3; --step-done-fg:#15723a; --step-done-bd:#a6e3b8;
+  --step-cur-bg:#fff3cd; --step-cur-fg:#8a6d00; --step-cur-bd:#edd9a3; --step-cur-ring:#ffe8a3;
+  --step-pend-bg:#eef1f4; --step-pend-fg:#8b939d; --step-pend-bd:#e1e4e8;
+  --arw:#c0c7d0;
+
+  /* タスク一覧の行状態（build-html 固有・テーマ追従用）*/
+  --tr-parent:#d4e4fb; --tr-parent-h:#c7dbf7;
+  --tr-done:#e9ebee; --tr-done-fg:#8b939d; --tr-done-a:#717a85;
+  --tr-done-p:#dde8df; --tr-done-ph:#d2e1d4; --tr-done-pa:#3f5147;
+  /* ガント（build-html 固有・テーマ追従用）*/
+  --g-grid:#eef1f4; --g-sat:#e6f3fc; --g-sun:#fcefe2;
+  --g-sat-h:#cfe8fa; --g-sat-hf:#0a5aa6; --g-sun-h:#fbdcc4; --g-sun-hf:#b5560a;
+  --g-plan:#e9edf2; --g-plan-bd:#b3becd; --g-plan-fg:#5b6675;
+}
+
+/* --- ダーク（GitHub Dark 系 / 夜間の長時間閲覧向き）--- */
+html[data-theme="dark"]{
+  --fg:#c9d1d9; --muted:#8b949e; --bg:#0d1117; --side:#161b22; --panel:#161b22;
+  --border:#30363d; --border-soft:#21262d;
+  --accent:#58a6ff; --accent-soft:#132a45; --accent-fg:#0d1117;
+  --heading:#e6edf3; --link:#58a6ff;
+  --code-bg:#161b22; --code-inline-bg:#1f2733; --code-inline-fg:#ffa7ba; --code-border:#30363d;
+  --th:#1c2431; --th-fg:#e6edf3; --row-even:#11161d; --row-hover:#1c2a3a;
+  --brand-bg:#1c2431; --brand-fg:#e6edf3; --brand-border:#30363d;
+  --b-type-bg:#2b333c; --b-type-fg:#c9d1d9;
+  --b-status-bg:#3d3213; --b-status-fg:#e3b341; --b-status-bd:#5a4a1a;
+  --b-must-bg:#3d1d1e; --b-must-fg:#ff9492; --b-must-bd:#5a2a2b;
+  --given-bg:#132a45; --given-fg:#79c0ff;
+  --when-bg:#3d3213; --when-fg:#e3b341;
+  --then-bg:#132819; --then-fg:#56d364;
+  --ac-bg:#161b22; --ac-bd:#21262d;
+  --normal-bd:#2ea043; --normal-bg:#11201a; --normal-tbg:#16351f; --normal-tfg:#56d364;
+  --error-bd:#bb8009; --error-bg:#211a10; --error-tbg:#3d2f12; --error-tfg:#e3b341;
+  --toast-bg:#132030; --toast-bd:#233b53; --toast-accent:#388bfd; --toast-fg:#c9d1d9; --toast-strong:#79c0ff;
+  --step-done-bg:#132819; --step-done-fg:#56d364; --step-done-bd:#238636;
+  --step-cur-bg:#3d3213; --step-cur-fg:#e3b341; --step-cur-bd:#9e7b1a; --step-cur-ring:#5a4a1a;
+  --step-pend-bg:#21262d; --step-pend-fg:#8b949e; --step-pend-bd:#30363d;
+  --arw:#4d5560;
+  /* build-html 固有の補助変数 */
+  --accent-strong:#79c0ff; --h3:#adbac7; --mark:#2ea043;
+  --tr-parent:#16304e; --tr-parent-h:#1c3a5c;
+  --tr-done:#1a1f26; --tr-done-fg:#6e7681; --tr-done-a:#8b949e;
+  --tr-done-p:#17251b; --tr-done-ph:#1d3024; --tr-done-pa:#7ea88c;
+  --g-grid:#21262d; --g-sat:#111b28; --g-sun:#1f1a12;
+  --g-sat-h:#132a45; --g-sat-hf:#79c0ff; --g-sun-h:#2a2113; --g-sun-hf:#e3b341;
+  --g-plan:#2b333c; --g-plan-bd:#485058; --g-plan-fg:#adbac7;
+}
+
+/* --- 和モダン（生成り紙 × 藍 × 朱 / 見出しは明朝）--- */
+html[data-theme="washi"]{
+  --font-head:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Hiragino Mincho Pro","Noto Serif JP",serif;
+  --fg:#2b2620; --muted:#6b6152; --bg:#f7f3e9; --side:#efe9db; --panel:#fbf8f0;
+  --border:#d8cfbb; --border-soft:#e4dcc9;
+  --accent:#1f4e79; --accent-soft:#dde6f0; --accent-fg:#ffffff;
+  --heading:#21374d; --link:#1f4e79;
+  --code-bg:#f0ebde; --code-inline-bg:#ece5d4; --code-inline-fg:#b7282e; --code-border:#ddd3bf;
+  --th:#e6ddc9; --th-fg:#21374d; --row-even:#fbf8f0; --row-hover:#e8eef4;
+  --brand-bg:#fbf8f0; --brand-fg:#21374d; --brand-border:#ddd3bf;
+  --b-type-bg:#e2dac7; --b-type-fg:#5c5340;
+  --b-status-bg:#f0e4c8; --b-status-fg:#8a6a1e; --b-status-bd:#dcc998;
+  --b-must-bg:#f3dcd8; --b-must-fg:#b7282e; --b-must-bd:#e2b3ae;
+  --given-bg:#dde6f0; --given-fg:#1f4e79;
+  --when-bg:#f0e4c8; --when-fg:#8a6a1e;
+  --then-bg:#dde8dc; --then-fg:#3a6b3f;
+  --ac-bg:#fbf8f0; --ac-bd:#e4dcc9;
+  --normal-bd:#4a7c52; --normal-bg:#f0f4ec; --normal-tbg:#dbe8d8; --normal-tfg:#3a6b3f;
+  --error-bd:#b7282e; --error-bg:#fbf1ee; --error-tbg:#f3dcd8; --error-tfg:#b7282e;
+  --toast-bg:#eef2f7; --toast-bd:#c4d3e2; --toast-accent:#1f4e79; --toast-fg:#2b2620; --toast-strong:#1f4e79;
+  --step-done-bg:#dde8dc; --step-done-fg:#3a6b3f; --step-done-bd:#b7cbb3;
+  --step-cur-bg:#f0e4c8; --step-cur-fg:#8a6a1e; --step-cur-bd:#dcc998; --step-cur-ring:#e8d5a3;
+  --step-pend-bg:#e6ddc9; --step-pend-fg:#8a8069; --step-pend-bd:#d8cfbb;
+  --arw:#c0b49a;
+  /* build-html 固有の補助変数 */
+  --accent-strong:#1f4e79; --h3:#3a4a5c; --mark:#4a7c52;
+  --tr-parent:#e2ebf4; --tr-parent-h:#d5e2ef;
+  --tr-done:#ece7d9; --tr-done-fg:#8a8069; --tr-done-a:#6b6152;
+  --tr-done-p:#e0e8dc; --tr-done-ph:#d5e0d0; --tr-done-pa:#4a6b4f;
+  --g-grid:#e4dcc9; --g-sat:#e8eef4; --g-sun:#f3e9dc;
+  --g-sat-h:#dde6f0; --g-sat-hf:#1f4e79; --g-sun-h:#f0e4c8; --g-sun-hf:#8a6a1e;
+  --g-plan:#e6ddc9; --g-plan-bd:#c9bda3; --g-plan-fg:#6b6152;
+}
+
+/* --- ブループリント（設計図面 / 深い青地 × 白〜淡青の線と文字 / 方眼）--- */
+html[data-theme="blueprint"]{
+  --bp-grid:rgba(130,175,215,.16);
+  --fg:#cfe2f5; --muted:#8fb0cc; --bg:#0f2a43; --side:#0c2338; --panel:#143a5a;
+  --border:#2c5578; --border-soft:#234863;
+  --accent:#5fb0e8; --accent-soft:#123a5c; --accent-fg:#0a1f33;
+  --heading:#eaf3fb; --link:#8ccbf3;
+  --code-bg:#0b2033; --code-inline-bg:#163a58; --code-inline-fg:#9fe0c8; --code-border:#2c5578;
+  --th:#173d5c; --th-fg:#eaf3fb; --row-even:#123351; --row-hover:#1a4265;
+  --brand-bg:#123a5c; --brand-fg:#eaf3fb; --brand-border:#2c5578;
+  --b-type-bg:#1d4364; --b-type-fg:#bcd7ee;
+  --b-status-bg:#3a3a18; --b-status-fg:#e6d15c; --b-status-bd:#5c5424;
+  --b-must-bg:#4a2230; --b-must-fg:#ff9db3; --b-must-bd:#6e3547;
+  --given-bg:#123a5c; --given-fg:#8ccbf3;
+  --when-bg:#3a3a18; --when-fg:#e6d15c;
+  --then-bg:#123a2f; --then-fg:#77d9b0;
+  --ac-bg:#0f3050; --ac-bd:#234863;
+  --normal-bd:#3f9d78; --normal-bg:#0e3040; --normal-tbg:#123a2f; --normal-tfg:#77d9b0;
+  --error-bd:#d08a3a; --error-bg:#2a2415; --error-tbg:#3d3418; --error-tfg:#e6b45c;
+  --toast-bg:#123a5c; --toast-bd:#2c5578; --toast-accent:#5fb0e8; --toast-fg:#cfe2f5; --toast-strong:#9fd4f7;
+  --step-done-bg:#123a2f; --step-done-fg:#77d9b0; --step-done-bd:#2f6b52;
+  --step-cur-bg:#3a3a18; --step-cur-fg:#e6d15c; --step-cur-bd:#6b6224; --step-cur-ring:#4a4a1e;
+  --step-pend-bg:#173d5c; --step-pend-fg:#8fb0cc; --step-pend-bd:#2c5578;
+  --arw:#4d6f8f;
+  /* build-html 固有の補助変数 */
+  --accent-strong:#9fd4f7; --h3:#b8d4ea; --mark:#3f9d78;
+  --tr-parent:#143d61; --tr-parent-h:#17466f;
+  --tr-done:#0d2438; --tr-done-fg:#7d97b0; --tr-done-a:#9fb8cf;
+  --tr-done-p:#123a2f; --tr-done-ph:#164536; --tr-done-pa:#77d9b0;
+  --g-grid:#234863; --g-sat:#123351; --g-sun:#1c2a1f;
+  --g-sat-h:#123a5c; --g-sat-hf:#8ccbf3; --g-sun-h:#2a2415; --g-sun-hf:#e6d15c;
+  --g-plan:#1d4364; --g-plan-bd:#37628a; --g-plan-fg:#bcd7ee;
+}
+/* ブループリント専用：図面ラベル調の見出し・方眼グリッド（当テーマのみ）*/
+html[data-theme="blueprint"] article h1,
+html[data-theme="blueprint"] article h2{letter-spacing:.06em;text-transform:uppercase;}
+html[data-theme="blueprint"] article pre{
+  background-image:linear-gradient(var(--bp-grid) 1px,transparent 1px),linear-gradient(90deg,var(--bp-grid) 1px,transparent 1px);
+  background-size:22px 22px;background-position:-1px -1px;}
+html[data-theme="blueprint"] article .tblwrap{
+  background-image:linear-gradient(var(--bp-grid) 1px,transparent 1px),linear-gradient(90deg,var(--bp-grid) 1px,transparent 1px);
+  background-size:22px 22px;}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;}
+body{margin:0;
+  font-family:var(--font-body);
+  color:var(--fg);background:var(--bg);line-height:1.9;font-size:16px;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  font-feature-settings:"palt" 1;
+  transition:background .18s ease,color .18s ease;}
+
+/* ---- sidebar ---- */
+.sidebar{position:fixed;top:0;left:0;width:280px;height:100vh;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:20px 16px;
+  font-size:13.5px;line-height:1.6;}
+.sidebar .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:15.5px;
+  letter-spacing:.01em;margin:2px 2px 16px;padding:11px 13px;border-radius:11px;
+  background:var(--brand-bg);border:1px solid var(--brand-border);color:var(--brand-fg);}
+
+/* ---- テーマ切替（ナビ群の下・常設 / FNC-001, RVW-005 で下部へ移設）---- */
+.theme-switch{position:relative;margin:16px 2px 6px;}
+.theme-btn{display:flex;align-items:center;gap:6px;width:100%;cursor:pointer;
+  padding:8px 11px;border-radius:9px;font-size:12.5px;font-weight:700;
+  background:var(--brand-bg);color:var(--brand-fg);border:1px solid var(--border);
+  font-family:inherit;line-height:1.5;transition:border-color .12s ease;}
+.theme-btn:hover{border-color:var(--accent);}
+.theme-btn .ts-label{color:var(--muted);font-weight:600;flex:0 0 auto;}
+.theme-btn .ts-ico{font-size:14px;flex:0 0 auto;}
+.theme-btn .ts-cur{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.theme-btn .ts-chev{color:var(--muted);font-size:10px;flex:0 0 auto;}
+.theme-menu{position:absolute;left:0;right:0;bottom:calc(100% + 4px);z-index:60;
+  background:var(--brand-bg);border:1px solid var(--border);border-radius:9px;padding:5px;
+  box-shadow:0 6px 22px rgba(0,0,0,.20);display:flex;flex-direction:column;gap:2px;}
+.theme-menu[hidden]{display:none;}
+.theme-opt{text-align:left;cursor:pointer;border:0;background:transparent;color:var(--fg);
+  padding:7px 10px;border-radius:6px;font-size:12.5px;font-family:inherit;line-height:1.5;}
+.theme-opt:hover{background:var(--th);}
+.theme-opt.on{background:var(--accent);color:var(--accent-fg);font-weight:700;}
+
+/* 常設リンク（一覧 / ルーティン）— アコーディオン外で目立たせる */
+.sidebar .nav-top{display:flex;flex-direction:column;gap:6px;margin:4px 0 14px;
+  padding-bottom:14px;border-bottom:1px solid var(--border);}
+.sidebar .toplink{display:flex;align-items:center;gap:6px;padding:9px 12px;border-radius:8px;
+  font-size:13.5px;font-weight:700;color:var(--fg);text-decoration:none;
+  background:var(--brand-bg);border:1px solid var(--border);}
+.sidebar .toplink:hover{background:var(--th);border-color:var(--accent);}
+.sidebar .toplink.active{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);}
+.sidebar ul{list-style:none;margin:0;padding:0;}
+.sidebar li{margin:1px 0;}
+.sidebar a{display:block;padding:5px 10px;border-radius:6px;color:var(--fg);
+  text-decoration:none;font-size:13px;transition:background .12s ease,color .12s ease;}
+.sidebar a:hover{background:color-mix(in srgb,var(--accent) 12%,transparent);}
+.sidebar li.active a{background:var(--gc,var(--accent));color:var(--accent-fg);font-weight:700;
+  box-shadow:0 1px 2px color-mix(in srgb,var(--gc,var(--accent)) 35%,transparent);}
+.sidebar .foot{margin-top:24px;font-size:11px;color:var(--muted);line-height:1.5;}
+.sidebar .foot code{font-size:10.5px;}
+
+/* ---- accordion nav groups ---- */
+.sidebar .nav-group{margin:3px 0;border-radius:7px;}
+.sidebar .nav-group>summary{list-style:none;cursor:pointer;display:flex;align-items:center;
+  gap:8px;padding:7px 9px;border-radius:7px;font-size:12px;font-weight:700;
+  letter-spacing:.03em;color:var(--gc);user-select:none;}
+.sidebar .nav-group>summary::-webkit-details-marker{display:none;}
+.sidebar .nav-group>summary:hover{background:var(--th);}
+.sidebar .nav-group .dot{width:9px;height:9px;border-radius:3px;background:var(--gc);flex:0 0 auto;}
+.sidebar .nav-group .gt{flex:1;}
+.sidebar .nav-group .gcount{font-size:10.5px;font-weight:600;color:var(--muted);
+  background:var(--brand-bg);border:1px solid var(--border-soft);border-radius:999px;padding:0 7px;}
+.sidebar .nav-group .chev{font-size:10px;color:var(--muted);transition:transform .15s ease;}
+.sidebar .nav-group[open]>summary .chev{transform:rotate(90deg);}
+.sidebar .nav-group>ul{margin:2px 0 8px 4px;padding-left:9px;
+  border-left:2px solid color-mix(in srgb,var(--gc) 28%,transparent);}
+.sidebar .nav-group[open]>summary{background:color-mix(in srgb,var(--gc) 9%,transparent);}
+
+/* ---- 設計グループ内の入れ子サブアコーディオン ---- */
+.sidebar .nav-subgroup{margin:1px 0 1px 6px;}
+.sidebar .nav-subgroup>summary{list-style:none;cursor:pointer;display:flex;
+  align-items:center;gap:6px;padding:4px 8px;border-radius:6px;
+  font-size:11.5px;font-weight:600;color:var(--gc);}
+.sidebar .nav-subgroup>summary::-webkit-details-marker{display:none;}
+.sidebar .nav-subgroup>summary:hover{background:var(--th);}
+.sidebar .nav-subgroup .sgt{flex:1;}
+.sidebar .nav-subgroup[open]>summary .chev{transform:rotate(90deg);}
+.sidebar .nav-subgroup>ul{margin:1px 0 4px;padding-left:10px;
+  border-left:2px solid color-mix(in srgb,var(--gc) 20%,transparent);}
+
+/* ---- layout ---- */
+.content{margin-left:280px;padding:44px 60px 100px;}
+article{max-width:1100px;margin:0 auto;}
+
+/* ---- headings ---- */
+/* h1 = ページヘッダ。タイトル下にアクセントバーを敷いて「表紙」感を出す */
+article h1{font-size:32px;line-height:1.3;font-weight:800;margin:0 0 .55em;
+  padding:0 0 .5em;letter-spacing:.01em;color:var(--heading);position:relative;
+  font-family:var(--font-head);}
+article h1::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:3px;
+  border-radius:3px;background:var(--border);}
+article h1::before{content:"";position:absolute;left:0;bottom:0;width:72px;height:3px;
+  border-radius:3px;background:var(--accent);z-index:1;}
+article h2{font-size:22px;line-height:1.4;font-weight:800;margin:2.6em 0 .85em;
+  padding:.12em 0 .12em .72em;border-left:5px solid var(--accent);color:var(--th-fg);
+  scroll-margin-top:20px;font-family:var(--font-head);}
+article h3{font-size:17.5px;font-weight:700;margin:1.9em 0 .55em;color:var(--h3);
+  scroll-margin-top:20px;font-family:var(--font-head);}
+article h1+*,article h2+*,article h3+*{margin-top:0;}
+
+/* ---- text ---- */
+article p{margin:.9em 0;}
+article strong{font-weight:700;color:var(--th-fg);}
+
+/* ---- lists ---- */
+article ul,article ol{margin:.8em 0;padding-left:1.5em;}
+article li{margin:.5em 0;padding-left:.2em;}
+article li::marker{color:var(--accent);}
+article li>ul,article li>ol{margin:.45em 0 .55em;}
+article li>ul>li::marker{color:var(--muted);font-size:.85em;}
+/* "ラベル: 内容" 行を読みやすく */
+article li>strong:first-child{color:var(--th-fg);}
+
+/* ---- code ---- */
+article code{background:var(--code-inline-bg);padding:.12em .42em;border-radius:5px;
+  font-family:var(--font-mono);font-size:.86em;
+  color:var(--code-inline-fg);border:1px solid var(--code-border);}
+article pre{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;
+  padding:16px 18px;overflow-x:auto;line-height:1.6;margin:1.2em 0;color:var(--fg);}
+article pre code{background:none;padding:0;color:inherit;border:0;}
+
+/* ---- tables ---- */
+/* 幅を超える表は潰さず横スクロール（1文字ずつの縦落ちを撲滅） */
+article .tblwrap{overflow-x:auto;margin:1.5em 0;border:1px solid var(--border);
+  border-radius:10px;}
+article .tblwrap>table{margin:0;border-radius:0;box-shadow:none;}
+article table{border-collapse:collapse;margin:1.5em 0;width:100%;font-size:14.5px;
+  line-height:1.65;box-shadow:0 0 0 1px var(--border);border-radius:10px;overflow:hidden;}
+article th,article td{border:1px solid var(--border-soft);padding:10px 15px;
+  text-align:left;vertical-align:top;}
+/* ヘッダ行の存在感を強める */
+article th{background:var(--th);font-weight:800;color:var(--th-fg);white-space:nowrap;
+  border-bottom:2px solid var(--border);letter-spacing:.01em;}
+article tbody tr:nth-child(even) td{background:var(--row-even);}
+article tbody tr:hover td{background:var(--row-hover);}
+article td>strong:only-child,article td>strong:first-child{color:var(--th-fg);}
+
+/* ---- links ---- */
+article a{color:var(--accent);text-decoration:none;
+  border-bottom:1px solid transparent;}
+article a:hover{border-bottom-color:var(--accent);}
+
+/* ---- blockquote ---- */
+article blockquote{margin:1.4em 0;padding:.8em 1.2em;color:var(--muted);
+  border-left:4px solid var(--accent);background:var(--panel);border-radius:0 8px 8px 0;
+  font-size:14.5px;line-height:1.75;}
+article blockquote p{margin:.4em 0;}
+
+/* ---- 画面イメージ（ワイヤーフレーム / CR-008） ---- */
+article .wireframe{display:block;width:100%;max-width:660px;height:auto;
+  margin:1em 0 .3em;border-radius:8px;}
+article .wireframe-cap{font-size:11.5px;color:var(--muted);margin:.1em 0 1.6em;}
+/* ---- レビュー返信パネル（CR-007） ---- */
+.reply-panel{margin:2.2em 0 1em;border:1px solid var(--border-soft);border-radius:10px;
+  padding:14px 18px;background:var(--panel);}
+.reply-panel h2{margin:.1em 0 .3em;font-size:16px;border:0;padding:0;}
+.rp-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;
+  border-top:1px solid var(--border-soft);}
+.rp-q{flex:1 1 320px;font-size:13px;line-height:1.5;}
+.rp-num{color:var(--accent-strong);font-weight:700;margin-right:6px;}
+.rp-opt{font-size:12.5px;display:inline-flex;align-items:center;gap:3px;cursor:pointer;
+  color:var(--fg);}
+.rp-cm{flex:1 1 180px;min-width:120px;border:1px solid var(--border-soft);border-radius:6px;
+  padding:4px 9px;font-size:12.5px;font-family:inherit;background:var(--brand-bg);color:var(--fg);}
+.rp-actions{display:flex;align-items:center;gap:10px;margin:14px 0 8px;flex-wrap:wrap;}
+.rp-btn{border:1px solid var(--border);background:var(--brand-bg);color:var(--fg);border-radius:7px;padding:6px 15px;
+  font-size:13px;cursor:pointer;}
+.rp-btn:hover{background:var(--side);}
+.rp-btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);}
+.rp-btn.primary:hover{filter:brightness(.94);}
+.rp-copied{color:var(--normal-tfg);font-size:12px;font-weight:600;}
+.rp-out{width:100%;border:1px solid var(--border-soft);border-radius:7px;padding:8px 10px;
+  font-size:13px;font-family:inherit;background:var(--code-bg);color:var(--fg);resize:vertical;}
+/* ---- レビュー呼び出しトースト（CR-006） ---- */
+.rrq-toasts{position:fixed;top:14px;right:14px;z-index:1000;
+  display:flex;flex-direction:column;gap:8px;max-width:330px;}
+.rrq-toast{display:flex;align-items:center;gap:8px;background:var(--toast-bg);
+  border:1px solid var(--toast-bd);border-left:4px solid var(--toast-accent);border-radius:9px;
+  padding:9px 11px;box-shadow:0 2px 8px rgba(31,41,55,.10);
+  text-decoration:none;color:var(--toast-fg);font-size:12.5px;transition:transform .1s,box-shadow .1s;}
+.rrq-toast:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(31,41,55,.16);
+  border-color:var(--toast-accent);}
+.rrq-toast .rt-icon{font-size:14px;flex:0 0 auto;}
+.rrq-toast .rt-body{flex:1;line-height:1.4;}
+.rrq-toast .rt-body b{color:var(--toast-strong);}
+.rrq-toast .rt-close{border:0;background:transparent;color:var(--muted);font-size:17px;
+  cursor:pointer;line-height:1;padding:0 2px;flex:0 0 auto;}
+.rrq-toast .rt-close:hover{color:var(--fg);}
+@media(max-width:880px){.rrq-toasts{left:10px;right:10px;max-width:none;}}
+/* ---- meta card (frontmatter) ---- */
+article .meta-card{background:var(--panel);border:1px solid var(--border-soft);
+  border-radius:10px;padding:14px 18px;margin:.2em 0 2em;}
+/* 1行に凝縮＋アコーディオン（CR-005） */
+article details.meta-card{padding:9px 16px;margin:.2em 0 1.4em;}
+article details.meta-card>summary{display:flex;align-items:center;flex-wrap:wrap;gap:8px;
+  cursor:pointer;list-style:none;}
+article details.meta-card>summary::-webkit-details-marker{display:none;}
+article details.meta-card>summary::marker{content:"";}
+article details.meta-card[open]>summary{margin-bottom:12px;
+  padding-bottom:10px;border-bottom:1px solid var(--border-soft);}
+article details.meta-card>summary .meta-badges{margin:0 !important;padding:0 !important;
+  border:0 !important;}
+article .meta-more{font-size:11.5px;color:var(--muted);margin-left:auto;white-space:nowrap;}
+article details.meta-card .meta-grid{margin-top:2px;}
+article details.meta-card.task-card+.task-elapsed{margin:-1em 0 2em;}
+article .meta-badges{display:flex;flex-wrap:wrap;gap:8px;}
+article .meta-badges:not(:last-child){margin-bottom:12px;
+  padding-bottom:12px;border-bottom:1px solid var(--border-soft);}
+article .badge{display:inline-block;padding:3px 12px;border-radius:999px;
+  font-size:12.5px;font-weight:700;line-height:1.6;border:1px solid transparent;
+  letter-spacing:.02em;}
+article .badge.type{background:var(--b-type-bg);color:var(--b-type-fg);}
+article .badge.status{background:var(--b-status-bg);color:var(--b-status-fg);border-color:var(--b-status-bd);}
+article .badge.prio-must{background:var(--b-must-bg);color:var(--b-must-fg);border-color:var(--b-must-bd);}
+article .badge.prio-should{background:#ddf4ff;color:#0a5aa6;border-color:#a9d6f5;}
+article .badge.prio-could{background:#dffbe6;color:#1a7f37;border-color:#a6e3b8;}
+article .badge.prio-wont{background:#eceef0;color:#656d76;border-color:#d0d7de;}
+article .meta-grid{display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:0 28px;margin:0;}
+article .meta-row{display:flex;gap:10px;align-items:baseline;
+  font-size:13.5px;line-height:1.7;padding:4px 0;
+  border-bottom:1px dashed var(--border-soft);}
+article .meta-row dt{color:var(--muted);min-width:92px;font-weight:600;margin:0;
+  flex:0 0 auto;}
+article .meta-row dd{margin:0;color:var(--fg);word-break:break-word;
+  font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:12.5px;}
+
+/* ---- checkbox (task list) ---- */
+article .ac-check{flex:0 0 auto;width:17px;height:17px;border:2px solid #aeb6bf;
+  border-radius:5px;position:relative;margin-top:3px;background:var(--brand-bg);}
+article .ac-check.checked{background:var(--mark);border-color:var(--mark);}
+article .ac-check.checked::after{content:"✓";position:absolute;left:1px;top:-3px;
+  color:#fff;font-size:13px;font-weight:800;line-height:1;}
+
+/* 普通のチェックリスト項目（GWT でない） */
+article li.task{list-style:none;display:flex;gap:9px;align-items:flex-start;
+  margin:.35em 0 .35em -1.3em;padding:0;}
+article li.task .task-text{line-height:1.7;}
+
+/* 受入基準（Given/When/Then） */
+article li.ac{list-style:none;display:flex;gap:11px;align-items:flex-start;
+  margin:.55em 0 .55em -1.3em;padding:11px 15px;
+  background:var(--ac-bg);border:1px solid var(--ac-bd);
+  border-left:3px solid var(--accent);border-radius:8px;}
+article li.ac .ac-body{display:flex;flex-direction:column;gap:5px;flex:1;}
+article .ac-seg{line-height:1.65;}
+article .ac-key{display:inline-block;min-width:52px;margin-right:10px;
+  padding:1px 9px;border-radius:5px;font-size:11px;font-weight:800;
+  text-transform:uppercase;letter-spacing:.05em;text-align:center;
+  vertical-align:.08em;}
+article .ac-key.given{background:var(--given-bg);color:var(--given-fg);}
+article .ac-key.when{background:var(--when-bg);color:var(--when-fg);}
+article .ac-key.then{background:var(--then-bg);color:var(--then-fg);}
+
+/* 正常系 / 異常系 の区別 */
+article li.ac.normal{border-left-color:var(--normal-bd);background:var(--normal-bg);}
+article li.ac.error{border-left-color:var(--error-bd);background:var(--error-bg);}
+article .ac-type{align-self:flex-start;display:inline-block;margin-bottom:3px;
+  padding:1px 11px;border-radius:999px;font-size:11px;font-weight:800;
+  letter-spacing:.06em;}
+article li.ac.normal .ac-type{background:var(--normal-tbg);color:var(--normal-tfg);}
+article li.ac.error .ac-type{background:var(--error-tbg);color:var(--error-tfg);}
+
+/* ---- divider ---- */
+article hr{border:0;border-top:1px solid var(--border-soft);margin:2.6em 0;}
+
+/* ---- 超ワイドでも中央寄せ・間延び防止（本文は最大幅で頭打ち）---- */
+@media(min-width:1600px){.content{padding:52px 72px 110px;}}
+
+@media(max-width:880px){
+  .sidebar{position:static;width:auto;height:auto;border-right:none;
+    border-bottom:1px solid var(--border)}
+  .content{margin-left:0;padding:24px 18px 60px}
+  article{max-width:100%}
+  article h1{font-size:26px}article h2{font-size:20px}
+}
+
+/* ========================================================================
+   ToDo: タスク一覧（WBS / ガント / フィルタ / ポイント台帳）
+   一覧ページは横幅を広く使う
+   ======================================================================== */
+body:has(.tl-board) article{max-width:min(1560px,100%);}
+.muted{color:var(--muted);}
+article .badge.size{background:#eef2f7;color:#3a4756;border-color:#d7dee7;}
+article .badge.st-todo{background:#eef1f4;color:#57606a;border-color:#d7dee7;}
+article .badge.st-doing{background:#fff3cd;color:#8a6d00;border-color:#edd9a3;}
+article .badge.st-done{background:#dcf6e3;color:#15723a;border-color:#a6e3b8;}
+
+/* ---- サマリーカード ---- */
+.tl-summary{display:flex;flex-wrap:wrap;gap:14px;margin:1.4em 0 1.8em;}
+.tl-summary .card{flex:1 1 130px;background:var(--panel);
+  border:1px solid var(--border-soft);border-radius:12px;padding:16px 18px;text-align:center;}
+.tl-summary .num{font-size:30px;font-weight:800;color:var(--accent);line-height:1.1;}
+.tl-summary .lbl{font-size:12.5px;color:var(--muted);margin-top:6px;}
+
+/* ---- フィルタ ---- */
+.tl-filters{margin:1em 0 1.4em;display:flex;flex-direction:column;gap:8px;}
+.tl-filters .frow{display:flex;flex-wrap:wrap;align-items:center;gap:7px;}
+.tl-filters .flabel{font-size:12px;font-weight:700;color:var(--muted);
+  min-width:36px;}
+.chip{cursor:pointer;border:1px solid var(--border);background:var(--brand-bg);color:var(--fg);
+  border-radius:999px;padding:4px 13px;font-size:12.5px;font-weight:600;
+  font-family:inherit;line-height:1.6;transition:all .12s ease;}
+.chip:hover{background:var(--th);}
+.chip.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);}
+.chip.tagchip.on{background:#0f766e;border-color:#0f766e;}
+.chip#compact-toggle.on{background:#5b3fa6;border-color:#5b3fa6;}
+.tl-filters .fsep{width:1px;align-self:stretch;background:var(--border);margin:0 4px;}
+
+/* ---- 一覧テーブル ---- */
+.tl-board{overflow-x:auto;margin:1em 0 2em;}
+.tl-table{border-collapse:collapse;width:100%;font-size:13.5px;line-height:1.5;
+  box-shadow:0 0 0 1px var(--border);border-radius:8px;overflow:hidden;}
+.tl-table th,.tl-table td{border:1px solid var(--border-soft);padding:7px 10px;
+  text-align:left;vertical-align:middle;white-space:nowrap;}
+.tl-table th{background:var(--th);font-weight:700;font-size:12.5px;}
+.tl-table tbody tr:hover td{background:#f3f7fb;}
+.tl-table .c-id a{font-family:"SFMono-Regular",Consolas,Menlo,monospace;
+  font-size:12px;font-weight:700;}
+.tl-table .c-title{white-space:normal;min-width:220px;}
+.tl-table .c-title a{color:var(--fg);font-weight:600;}
+.tl-table .c-title a:hover{color:var(--accent);}
+.tl-table .tw{color:var(--muted);}
+.tl-table .c-size,.tl-table .c-pt,.tl-table .c-prio{text-align:center;}
+/* 優先度バッジ（一覧）= 小さめ・落ち着いた色みに */
+.tl-table .c-prio .badge{padding:1px 8px;font-size:10.5px;font-weight:600;
+  border-radius:5px;letter-spacing:0;line-height:1.7;border:1px solid transparent;}
+.tl-table .c-prio .prio-must{background:#fbeceb;color:#b3463e;border-color:#f0d9d6;}
+.tl-table .c-prio .prio-should{background:#edf3fa;color:#3a6ea0;border-color:#dbe7f3;}
+.tl-table .c-prio .prio-could{background:#eef5ef;color:#3a7d46;border-color:#dceadd;}
+.tl-table .c-prio .prio-wont{background:#eef0f2;color:#6b7280;border-color:#e0e3e7;}
+.tl-table .pt{display:inline-block;min-width:26px;padding:1px 8px;border-radius:999px;
+  background:var(--accent-soft);color:var(--accent-strong);font-weight:800;text-align:center;}
+.pt.roll{background:#ece6fb;color:#5b3fa6;}
+.tl-table .c-tags{white-space:normal;max-width:170px;}
+.tl-table .tag{display:inline-block;margin:1px 3px 1px 0;padding:1px 8px;
+  border-radius:5px;background:#eef2f7;color:#445;font-size:11px;border:1px solid #e0e6ee;}
+.tl-table .c-sched{font-size:11.5px;color:var(--muted);
+  font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+
+/* ---- 親 / 子タスクの視認性 ---- */
+/* 親タスク = はっきり区別（濃いめの青背景＋左アクセント＋太字） */
+.tl-table tr.is-parent>td{background:var(--tr-parent);}
+.tl-table tr.is-parent:hover>td{background:var(--tr-parent-h);}
+.tl-table tr.is-parent .c-title a{font-weight:800;}
+.tl-table tr.is-parent>td:first-child{border-left:4px solid var(--accent);}
+/* 子タスク */
+.tl-table tr.is-child .c-title{border-left:3px solid #cdd9e8;}
+.tl-table tr.is-child .c-title a{font-weight:500;}
+.tl-table .tw{color:#9aa9bd;}
+
+/* WBS 折りたたみキャレット（親タスクの ▾） */
+.tl-table .wbs-caret{display:inline-block;width:15px;margin-right:3px;text-align:center;
+  color:var(--muted);font-size:11px;line-height:1;cursor:pointer;user-select:none;
+  transition:transform .12s ease;}
+.tl-table .wbs-caret:hover{color:var(--accent);}
+.tl-table .wbs-caret.collapsed{transform:rotate(-90deg);}
+.tl-table .wbs-caret.nochild{cursor:default;visibility:hidden;}
+
+/* 完了タスク = グレー背景・文字控えめ（親の青より後に置いて上書き） */
+.tl-table tr.task-row[data-status="done"]>td{background:var(--tr-done);color:var(--tr-done-fg);}
+.tl-table tr.task-row[data-status="done"]:hover>td{background:var(--tr-done-ph);}
+.tl-table tr.task-row[data-status="done"] .c-title a{color:var(--tr-done-a);}
+
+/* 完了した親タスク = グレー基調＋緑の左アクセントで「親かつ完了」を明示 */
+.tl-table tr.is-parent[data-status="done"]>td{background:var(--tr-done-p);}
+.tl-table tr.is-parent[data-status="done"]:hover>td{background:var(--tr-done-ph);}
+.tl-table tr.is-parent[data-status="done"]>td:first-child{border-left:4px solid var(--normal-bd);}
+.tl-table tr.is-parent[data-status="done"] .c-title a{color:var(--tr-done-pa);font-weight:800;}
+
+/* ガント凡例 */
+.gantt-legend{font-size:12px;color:var(--muted);margin:.2em 0 1em;display:flex;
+  flex-wrap:wrap;align-items:center;gap:6px 4px;}
+.gantt-legend .lg{display:inline-block;width:22px;height:8px;border-radius:4px;
+  margin-right:4px;vertical-align:middle;}
+.gantt-legend .lg-plan{background:var(--g-plan);border:1px solid var(--g-plan-bd);}
+.gantt-legend .lg-actual{background:linear-gradient(90deg,#1f9d4d,#37c46a);}
+.gantt-legend .lg-today{width:3px;height:14px;background:#e5484d;border-radius:0;}
+
+/* ---- ガント（1日 = 1マス）---- */
+.th-gantt{position:relative;vertical-align:top;padding:6px 0 0 !important;}
+.th-gantt .ghead{display:block;padding:0 0 4px 10px;font-size:12px;}
+.axis{display:flex;height:18px;font-weight:600;border-bottom:1px solid var(--border-soft);}
+.axis .acell{flex:0 0 auto;font-size:9.5px;color:var(--muted);text-align:center;
+  line-height:18px;border-left:1px solid var(--border-soft);overflow:hidden;}
+.axis .acell b{color:var(--fg);font-size:9.5px;}
+.axis .acell.sat{background:var(--g-sat-h);color:var(--g-sat-hf);}
+.axis .acell.sun{background:var(--g-sun-h);color:var(--g-sun-hf);}
+.c-gantt{padding:4px 0 !important;vertical-align:middle;}
+.track{position:relative;height:28px;}
+.dgrid{position:absolute;inset:0;display:flex;}
+.dgrid .dcell{flex:0 0 auto;border-left:1px solid var(--g-grid);height:100%;}
+.dgrid .dcell.sat{background:var(--g-sat);}
+.dgrid .dcell.sun{background:var(--g-sun);}
+/* 予定バー（上段・枠線）／実績バー（下段・状態色） */
+.track .gbar{position:absolute;height:8px;border-radius:5px;z-index:2;
+  display:flex;align-items:center;justify-content:flex-end;padding:0 5px;
+  min-width:5px;overflow:hidden;white-space:nowrap;}
+.track .gbar.plan{top:4px;background:var(--g-plan);border:1px solid var(--g-plan-bd);}
+.track .gbar.plan .glabel{font-size:9px;color:var(--g-plan-fg);font-weight:700;}
+.track .gbar.actual{top:16px;box-shadow:0 1px 1px rgba(0,0,0,.12);}
+.track .gbar.actual.st-todo{background:#9aa4b1;}
+.track .gbar.actual.st-doing{background:linear-gradient(90deg,#f0a000,#ffba1a);}
+.track .gbar.actual.st-done{background:linear-gradient(90deg,#1f9d4d,#37c46a);}
+.track .gbar.actual .glabel{font-size:9px;color:#fff;font-weight:800;}
+.track .today-line{position:absolute;top:-2px;height:32px;width:2px;
+  background:#e5484d;z-index:4;}
+
+/* ---- コンパクト表示 ---- */
+.tl-board.compact .tl-table th,
+.tl-board.compact .tl-table td{padding:2px 8px;font-size:12px;}
+.tl-board.compact .track{height:20px;}
+.tl-board.compact .dgrid{height:20px;}
+.tl-board.compact .track .gbar{height:6px;padding:0 4px;}
+.tl-board.compact .track .gbar.plan{top:2px;}
+.tl-board.compact .track .gbar.actual{top:11px;}
+.tl-board.compact .track .today-line{top:-1px;height:24px;}
+.tl-board.compact .rowprog{display:none;}
+.tl-board.compact .glabel{font-size:8px;}
+/* コンパクト時は全行を1行の高さに固定（溢れはクリップ）*/
+.tl-board.compact .tl-table tbody td{white-space:nowrap;overflow:hidden;
+  height:30px;vertical-align:middle;}
+.tl-board.compact .c-title{min-width:160px;max-width:260px;
+  text-overflow:ellipsis;}
+.tl-board.compact .c-tags{max-width:150px;text-overflow:ellipsis;}
+.tl-board.compact .c-tags .tag{margin:0 3px 0 0;}
+.tl-board.compact .c-gantt{overflow:visible;}
+
+/* ---- ポイント台帳 ---- */
+.tl-ledger{margin-top:2.4em;}
+.ledger{border-collapse:collapse;width:100%;font-size:13.5px;
+  box-shadow:0 0 0 1px var(--border);border-radius:8px;overflow:hidden;}
+.ledger th,.ledger td{border:1px solid var(--border-soft);padding:8px 12px;text-align:left;}
+.ledger th{background:var(--th);font-weight:700;}
+.ledger .lg-date{font-family:"SFMono-Regular",Consolas,Menlo,monospace;
+  font-size:12px;color:var(--muted);white-space:nowrap;}
+.ledger .lg-pt{color:#15723a;font-weight:800;text-align:center;}
+.ledger .lg-cum{font-weight:800;text-align:center;background:var(--panel);}
+
+/* ---- 全体進捗バー ---- */
+.tl-progress{margin:0 0 1.8em;display:flex;flex-direction:column;gap:10px;}
+.pg-row{display:flex;align-items:center;gap:12px;}
+.pg-label{font-size:12.5px;font-weight:700;color:var(--muted);min-width:110px;}
+.pg-bar{flex:1;height:14px;background:var(--th);border-radius:999px;overflow:hidden;
+  border:1px solid var(--border-soft);}
+.pg-fill{height:100%;border-radius:999px;
+  background:linear-gradient(90deg,#1f9d4d,#37c46a);transition:width .4s ease;}
+.pg-fill.alt{background:linear-gradient(90deg,#0a5aa6,#3b82c4);}
+.pg-num{font-size:12px;font-weight:700;color:var(--fg);min-width:130px;text-align:right;
+  font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+
+/* ---- 行内の子進捗バー（親タスク）---- */
+.rowprog{position:relative;height:9px;margin-top:5px;background:var(--th);
+  border-radius:999px;overflow:hidden;max-width:200px;border:1px solid var(--border-soft);}
+.rowprog-fill{height:100%;background:linear-gradient(90deg,#1f9d4d,#37c46a);}
+.rowprog-num{position:absolute;top:-1px;right:6px;font-size:8.5px;font-weight:800;
+  color:#15723a;line-height:11px;}
+
+/* ---- 週次ポイントグラフ ---- */
+.tl-weekly{margin-top:2.4em;}
+.wkchart{display:flex;align-items:flex-end;gap:14px;height:180px;padding:14px 6px 0;
+  border-bottom:2px solid var(--border);overflow-x:auto;}
+.wk{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:46px;flex:0 0 auto;}
+.wk-bar-wrap{flex:1;display:flex;flex-direction:column;justify-content:flex-end;
+  align-items:center;width:100%;gap:3px;}
+.wk-val{font-size:11px;font-weight:800;color:var(--accent);}
+.wk-bar{width:30px;min-height:2px;border-radius:6px 6px 0 0;
+  background:linear-gradient(180deg,#3b82c4,#0a5aa6);}
+.wk-label{font-size:10.5px;color:var(--muted);white-space:nowrap;}
+
+/* ---- 個別タスクページの経過バー ---- */
+.task-card .te-label,.task-elapsed .te-label{font-size:12px;font-weight:700;
+  color:#8a6d00;margin:12px 0 5px;}
+.task-elapsed{margin-top:6px;}
+.te-bar{height:10px;border-radius:999px;background:var(--th);overflow:hidden;
+  border:1px solid var(--border-soft);}
+.te-fill{height:100%;background:linear-gradient(90deg,#f0a000,#ffba1a);width:0;}
+
+/* ---- タスクページ: レビュー依頼の状態バッジ ---- */
+.meta-row .rrq-st{display:inline-block;margin-left:8px;padding:0 9px;border-radius:999px;
+  font-size:10.5px;font-weight:800;vertical-align:.05em;}
+.meta-row .rrq-st.st-doing{background:#fff3cd;color:#8a6d00;}
+.meta-row .rrq-st.st-done{background:#dcf6e3;color:#15723a;}
+
+/* ---- Mermaid 図 ---- */
+article .mermaid{margin:1.6em 0;text-align:center;}
+/* ---- トレーサビリティ・グラフ（SCR-001） ---- */
+.graph-toolbar{margin:12px 0 6px;}
+.lens-toggle{display:inline-flex;border:1px solid #d0d7de;border-radius:8px;overflow:hidden;}
+.lens-toggle button{border:0;background:#fff;padding:7px 14px;font-size:13px;cursor:pointer;color:#57606a;}
+.lens-toggle button+button{border-left:1px solid #d0d7de;}
+.lens-toggle button.active{background:#0969da;color:#fff;}
+.graph-legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0 10px;font-size:12px;color:#57606a;}
+.graph-legend .lg{display:inline-flex;align-items:center;gap:4px;}
+.graph-legend .lg i{width:11px;height:11px;border-radius:50%;display:inline-block;}
+.graph-wrap{position:relative;border:1px solid #d0d7de;border-radius:10px;overflow:hidden;background:#fbfcfd;}
+#cy{width:100%;height:72vh;min-height:420px;display:block;}
+#cy-info{position:absolute;left:12px;bottom:12px;max-width:280px;background:#fff;
+  border:1px solid #d0d7de;border-radius:8px;padding:10px 12px;font-size:12px;
+  box-shadow:0 2px 10px rgba(0,0,0,.14);z-index:5;}
+#cy-info .ci-type{color:#57606a;font-size:11px;}
+#cy-info .ci-title{margin:3px 0 6px;color:#1f2328;}
+.graph-hint{position:absolute;right:10px;top:8px;font-size:11px;color:#8b949e;
+  background:rgba(255,255,255,.82);padding:2px 7px;border-radius:6px;pointer-events:none;}
+/* ---- 作業ボード（SCR-002） ---- */
+.brd-filters{display:flex;flex-direction:column;gap:6px;margin:12px 0;}
+.brd-filter{display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
+.brd-filter .flab{font-size:11px;color:#8b949e;width:34px;}
+.brd-filter button{border:1px solid #d0d7de;background:#eaf3ff;color:#0969da;
+  border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer;}
+.brd-filter button.off{background:#f6f8fa;color:#b0b6bd;text-decoration:line-through;}
+table.board{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0;}
+table.board th{text-align:left;font-size:11px;color:#8b949e;font-weight:600;
+  padding:4px 8px;border-bottom:1px solid #e1e4e8;}
+table.board td{padding:5px 8px;border-bottom:1px solid #f0f2f4;vertical-align:middle;}
+table.board .brd-head td{background:#f6f8fa;font-weight:700;color:#24292f;
+  border-top:2px solid #e1e4e8;}
+table.board .pjchip{font-size:11px;font-weight:500;color:#57606a;background:#eef1f4;
+  border-radius:6px;padding:1px 7px;margin-left:6px;}
+table.board .b-pj{color:#57606a;font-size:12px;white-space:nowrap;}
+table.board .b-pt{text-align:right;color:#57606a;}
+table.board .b-due{white-space:nowrap;color:#57606a;}
+table.board .b-due.overdue{color:#cf222e;font-weight:600;}
+table.board .b-wait{color:#9a6700;font-size:12px;}
+.brd-blocked{margin:14px 0;border:1px solid #eac54f;border-radius:8px;
+  background:#fffbe6;padding:4px 12px;}
+.brd-blocked summary{cursor:pointer;font-size:13px;color:#7d4e00;padding:6px 0;}
+.brd-blocked table.board .b-title a{color:#57606a;}
+/* 作業ボード＝プロジェクト別 WBS＋ガント（tasklist を流用） */
+body:has(.brd-pj) article{max-width:min(1600px,96vw);}
+.brd-pj{margin:6px 0 30px;}
+.brd-toolbar{display:flex;align-items:center;gap:10px;margin:8px 0 2px;}
+.brd-tiptext{font-size:12px;color:var(--muted);}
+.brd-pjhead{display:flex;align-items:center;gap:9px;font-size:16px;margin:22px 0 4px;
+  padding-bottom:5px;border-bottom:2px solid var(--pjc);color:var(--pjc);
+  cursor:pointer;list-style:none;}
+details.brd-pj>summary.brd-pjhead::-webkit-details-marker{display:none;}
+details.brd-pj>summary.brd-pjhead::marker{content:"";}
+.brd-pjdot{width:12px;height:12px;border-radius:3px;background:var(--pjc);}
+.brd-pjn{font-size:11px;font-weight:600;color:#fff;background:var(--pjc);
+  border-radius:999px;padding:1px 9px;}
+
+/* ---- ルーティン（赤バッジ＆ページ）---- */
+/* アコーディオンの件数チップ（.gcount）と同じ控えめさで、色だけ赤系に */
+.sidebar .nav-badge{display:inline-block;font-size:10.5px;font-weight:700;
+  color:#b3261e;background:#fbeceb;border:1px solid #f0d9d6;border-radius:999px;
+  padding:0 7px;margin-left:7px;vertical-align:middle;}
+.sidebar .toplink .nav-badge{margin-left:auto;}  /* 右寄せ */
+/* レビュー待ち（open RRQ）の控えめな印 */
+.sidebar .rrq-open{color:#c99a00;font-size:8px;margin-left:6px;vertical-align:1px;}
+.sidebar .gcount.open{color:#8a6d00;background:#fff3cd;border-color:#edd9a3;margin-right:4px;}
+.routine-list{display:flex;flex-direction:column;gap:9px;margin:1em 0 1.6em;max-width:540px;}
+.rt-item{display:flex;align-items:center;gap:13px;padding:13px 16px;border:1px solid var(--border-soft);
+  border-radius:11px;cursor:pointer;background:#fff;user-select:none;transition:background .12s ease;}
+.rt-item:hover{background:#f6f8fa;}
+.rt-item input{width:21px;height:21px;cursor:pointer;flex:0 0 auto;accent-color:#1f9d4d;}
+.rt-item .rt-title{flex:1;font-weight:600;font-size:15px;}
+.rt-item .rt-pt{font-size:11px;color:var(--muted);font-weight:700;}
+.rt-item.done{background:#eef1f4;color:#9aa1aa;border-color:#e1e4e8;}
+.rt-item.done .rt-title{text-decoration:line-through;}
+.rt-item.overdue{border-color:#f3b0ab;background:#fff5f4;}
+.rt-od{font-size:10.5px;font-weight:800;color:#b3261e;background:#ffe0de;
+  border:1px solid #f3b0ab;border-radius:999px;padding:1px 9px;margin-right:6px;}
+.rt-sum{font-size:18px;margin:.4em 0 1.2em;}
+.rt-sum .rt-rem{display:inline-block;margin-left:10px;padding:1px 12px;border-radius:999px;
+  background:#ffe0de;color:#b3261e;font-size:13px;font-weight:800;}
+.rt-week{display:flex;gap:12px;align-items:flex-end;margin:.6em 0;}
+.rt-day{display:flex;flex-direction:column;align-items:center;gap:5px;}
+.rt-bar{width:30px;height:72px;background:#eef1f4;border-radius:7px;display:flex;
+  align-items:flex-end;overflow:hidden;border:1px solid var(--border-soft);}
+.rt-fill{width:100%;background:linear-gradient(180deg,#37c46a,#1f9d4d);transition:height .3s ease;}
+.rt-d{font-size:10px;color:var(--muted);font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+.rt-dc{font-size:10.5px;font-weight:700;}
+
+/* ---- ポートフォリオ（WBS＋ガントライク表）---- */
+.pf-table .pf-c-name{white-space:normal;min-width:240px;font-weight:700;}
+.pf-table .pf-c-name a{color:var(--fg);}
+.pf-table .pf-c-name a:hover{color:var(--accent);}
+.pf-table .pf-c-prog,.pf-table .pf-c-pt,.pf-table .pf-c-doing,
+.pf-table .pf-c-recent{text-align:center;white-space:nowrap;}
+.pf-table .pf-c-hot{white-space:nowrap;font-weight:800;}
+.pf-table .pf-c-bar{min-width:220px;}
+/* 行の左に温度の色帯 */
+.pf-table tr.pf-tr td:first-child{border-left:5px solid var(--border);}
+.pf-table tr.hot-hot td:first-child{border-left-color:#e5484d;}
+.pf-table tr.hot-warm td:first-child{border-left-color:#f0a000;}
+.pf-table tr.hot-cool td:first-child{border-left-color:#9aa4b1;}
+.pf-table tr.hot-cold td:first-child{border-left-color:#7c93b8;}
+.pf-table tr.hot-unknown td:first-child{border-left-color:#d0d7de;}
+.pf-table td.pf-c-hot.hot-hot{color:#b3261e;}
+.pf-table td.pf-c-hot.hot-warm{color:#8a6d00;}
+.pf-table td.pf-c-hot.hot-cool,.pf-table td.pf-c-hot.hot-cold{color:#57606a;}
+/* 進捗バー（ガントライク） */
+.pf-track{position:relative;height:18px;border-radius:6px;background:#eef1f4;
+  border:1px solid var(--border-soft);overflow:hidden;}
+.pf-fill{position:absolute;left:0;top:0;bottom:0;
+  background:linear-gradient(90deg,#1f9d4d,#37c46a);border-radius:6px 0 0 6px;}
+.pf-pct{position:absolute;right:7px;top:0;line-height:18px;font-size:10.5px;
+  font-weight:800;color:#3a4149;}
+/* 放置アラート */
+.pf-alert{margin:1.4em 0;padding:14px 18px;border:1px solid #cdd9e8;border-radius:12px;
+  background:#f3f7fb;}
+.pf-alert h2{margin:.2em 0 .3em;border:0;padding:0;font-size:16px;}
+.pf-alert ul{margin:.4em 0 0;}
+
+/* ---- 技術ナレッジ（TIP × プロジェクト マトリクス）---- */
+.km-table .km-name{white-space:normal;min-width:280px;font-weight:600;}
+.km-table .km-name a{font-family:"SFMono-Regular",Consolas,Menlo,monospace;
+  font-size:12px;font-weight:700;}
+.km-table .km-tags{white-space:normal;max-width:170px;}
+.km-table .km-uses{text-align:center;font-weight:800;}
+.km-table .km-ph{text-align:center;font-size:10.5px;color:#3a4756;
+  writing-mode:horizontal-tb;white-space:nowrap;}
+.km-table .km-cell{text-align:center;font-size:15px;font-weight:800;}
+.km-table .km-origin{color:#b3261e;background:#fbeceb;}
+.km-table .km-use{color:#1f9d4d;background:#eef7f0;}
+.km-table .km-none{color:#cfd6de;}
+.km-st{display:inline-block;padding:1px 9px;border-radius:999px;font-size:10.5px;font-weight:800;}
+.km-st.captured{background:#eef1f4;color:#57606a;}
+.km-st.promoted{background:#dcf6e3;color:#15723a;}
+.km-r3{display:inline-block;margin-left:8px;padding:0 8px;border-radius:999px;
+  font-size:10px;font-weight:800;background:#fff3cd;color:#8a6d00;border:1px solid #edd9a3;}
+
+/* ---- 改修案件（CR）ボード＆工程ステッパー ---- */
+.cr-table .cr-c-id a{font-family:"SFMono-Regular",Consolas,Menlo,monospace;
+  font-size:12px;font-weight:700;}
+.cr-table .cr-c-title{white-space:normal;min-width:220px;}
+.cr-table .cr-c-title a{color:var(--fg);font-weight:600;}
+.cr-table .cr-c-size{text-align:center;}
+.cr-table .cr-c-cur{white-space:nowrap;font-weight:700;color:var(--accent-strong);}
+.cr-table .cr-c-pipe{min-width:360px;}
+.cr-pipe{display:flex;flex-wrap:wrap;align-items:center;gap:2px 3px;}
+.cr-step{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;
+  font-weight:700;white-space:nowrap;border:1px solid transparent;}
+.cr-step.done{background:var(--step-done-bg);color:var(--step-done-fg);border-color:var(--step-done-bd);}
+.cr-step.cur{background:var(--step-cur-bg);color:var(--step-cur-fg);border-color:var(--step-cur-bd);
+  box-shadow:0 0 0 2px var(--step-cur-ring);}
+.cr-step.pend{background:var(--step-pend-bg);color:var(--step-pend-fg);border-color:var(--step-pend-bd);}
+.cr-arw{color:var(--arw);font-size:11px;margin:0 1px;}
+.cr-detail{background:var(--panel);border:1px solid var(--border-soft);border-radius:10px;
+  padding:14px 18px;margin:.2em 0 1.6em;}
+.cr-detail-lbl{font-size:12px;font-weight:800;color:var(--muted);margin-bottom:9px;}
+
+/* ---- 学習トラッカー ---- */
+.goal-banner{margin:1em 0 1.6em;padding:14px 18px;border-radius:12px;
+  background:linear-gradient(90deg,#fff3cd,#ffe8b3);border:1px solid #edd9a3;
+  font-size:15px;color:#7a5d00;}
+.goal-banner .goal-sub{display:block;font-size:12.5px;color:#9a7b1a;margin-top:3px;font-weight:600;}
+.tl-table.study .a-chk{text-align:center;width:46px;}
+.tl-table.study .a-chk input{width:17px;height:17px;cursor:pointer;}
+.tl-table.study .a-date{font-size:11.5px;color:var(--muted);white-space:nowrap;
+  font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+.tl-table.study .a-pt{text-align:center;}
+.tl-table.study .a-title{white-space:normal;min-width:320px;}
+.tl-table.study .a-title a{color:var(--fg);font-weight:600;}
+.tl-table.study .a-title a:hover{color:var(--accent);}
+.tl-table.study .a-tags{white-space:normal;max-width:220px;}
+.tl-table.study .fee{display:inline-block;padding:1px 8px;border-radius:999px;
+  font-size:10.5px;font-weight:800;}
+.tl-table.study .fee.free{background:#dcf6e3;color:#15723a;}
+.tl-table.study .fee.paid{background:#ffe7c4;color:#9a5b00;}
+.tl-table.study tr.read>td{background:#eef1f4;color:#9aa1aa;}
+.tl-table.study tr.read .a-title a{color:#8b939d;}

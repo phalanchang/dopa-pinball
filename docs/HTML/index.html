@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>開発ドキュメント — 概要</title>
+<script>/* テーマを描画前適用（チラつき防止 / FNC-001）*/(function(){try{var t=localStorage.getItem("docTheme");if(t&&t!=="default"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}})();</script><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="sidebar">
+  <div class="brand">📚 開発ドキュメント</div>
+  
+  <details class="nav-group" style="--gc:#0969da" open><summary><span class="dot"></span><span class="gt">フロー＆規約</span><span class="gcount">5</span><span class="chev">▸</span></summary><ul><li class="active"><a href="index.html">概要・開発フロー</a></li><li><a href="playbook.html">開発フロー (F0–F8)</a></li><li><a href="design-method.html">設計の作り方</a></li><li><a href="conventions.html">ID・規約</a></li><li><a href="todo-guide.html">ToDo/WBS の使い方</a></li></ul></details><details class="nav-group" style="--gc:#6e7781"><summary><span class="dot"></span><span class="gt">テンプレート集</span><span class="gcount">21</span><span class="chev">▸</span></summary><ul><li><a href="templates/adr.html">adr</a></li><li><a href="templates/change-request.html">change-request</a></li><li><a href="templates/data.html">data</a></li><li><a href="templates/design-review-checklist.html">design-review-checklist</a></li><li><a href="templates/flow.html">flow</a></li><li><a href="templates/function.html">function</a></li><li><a href="templates/plan.html">plan</a></li><li><a href="templates/requirement-review-checklist.html">requirement-review-checklist</a></li><li><a href="templates/requirement.html">requirement</a></li><li><a href="templates/requirements-index.html">requirements-index</a></li><li><a href="templates/resume.html">resume</a></li><li><a href="templates/review-record.html">review-record</a></li><li><a href="templates/review-request.html">review-request</a></li><li><a href="templates/review-sheet.html">review-sheet</a></li><li><a href="templates/screen.html">screen</a></li><li><a href="templates/task.html">task</a></li><li><a href="templates/test.html">test</a></li><li><a href="templates/tip.html">tip</a></li><li><a href="templates/traceability.html">traceability</a></li><li><a href="templates/vision.html">vision</a></li><li><a href="templates/worklog.html">worklog</a></li></ul></details>
+  <div class="theme-switch"><button class="theme-btn" id="theme-btn" type="button" aria-haspopup="true" aria-expanded="false" title="デザインテーマを切替"><span class="ts-label">テーマ：</span><span class="ts-ico">🎨</span><span class="ts-cur" id="theme-cur">現行（ライト）</span><span class="ts-chev">▾</span></button><div class="theme-menu" id="theme-menu" hidden><button class="theme-opt" data-theme="default">現行（ライト）</button><button class="theme-opt" data-theme="dark">ダーク</button><button class="theme-opt" data-theme="washi">和モダン</button><button class="theme-opt" data-theme="blueprint">ブループリント</button></div></div>
+  <div class="foot">Markdown から自動生成 / 再生成: <code>python docs/build-html.py</code></div>
+</nav>
+<main class="content">
+<article>
+<h1 id="_1">開発ドキュメント — 概要と開発フロー</h1>
+<p>このサイトは <code>docs/*.md</code>（唯一のソース）から自動生成された読み物版です。<br />
+<strong>再現性のある開発フロー</strong>を標準化するための規約・手順・テンプレートをまとめています。</p>
+<h2 id="id">このプロジェクト群の背骨：ID 連鎖（トレーサビリティ）</h2>
+<p>すべての成果物に ID を振り、上流・下流を相互リンクする。これにより<br />
+「中断→再開」「別プロジェクトへの横展開」が、結論だけでなく<strong>文脈ごと</strong>たどれる。</p>
+<pre><code>WSH（願い） → REQ（要件） → 設計（SCR / FNC / DAT / FLW） → TSK（タスク） → ログ / TST（試験）
+   なぜ作る       何を作る              どう作る                      作る            動くか確認
+</code></pre>
+<ul>
+<li>詳しい ID 体系・リンク規約 → <a href="conventions.html">ID・規約</a></li>
+<li>要件からどう設計を導くか → <a href="design-method.html">設計の作り方</a></li>
+</ul>
+<h2 id="f0-f8">開発フロー（F0 〜 F8）</h2>
+<p>各フェーズの末尾でコミットし、<code>logs/RESUME.md</code>（現在地）を最新化する（中断耐性）。<br />
+状態を持つ成果物は <code>draft → reviewed → agreed → built → verified</code>。</p>
+<div class="tblwrap"><table>
+<thead>
+<tr>
+<th>フェーズ</th>
+<th>やること</th>
+<th>主な成果物</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>F0 基盤</strong></td>
+<td>規約とテンプレ・git を用意</td>
+<td>conventions / templates</td>
+</tr>
+<tr>
+<td><strong>F1 願い</strong></td>
+<td>なぜ作るか（As-Is→To-Be）</td>
+<td>vision.md（WSH）</td>
+</tr>
+<tr>
+<td><strong>F2 要件</strong></td>
+<td>何を作るか＋レビュー関門</td>
+<td>REQ＋RVW</td>
+</tr>
+<tr>
+<td><strong>F3 決定</strong></td>
+<td>スタック/保存先/AI/秘匿を決める</td>
+<td>ADR / QST</td>
+</tr>
+<tr>
+<td><strong>F4 設計</strong></td>
+<td>名詞→データ・動詞→機能・動線→画面</td>
+<td>DAT/FNC/SCR/FLW</td>
+</tr>
+<tr>
+<td><strong>F5 計画</strong></td>
+<td>薄い実行戦略（歩く骨格）</td>
+<td>plan.md</td>
+</tr>
+<tr>
+<td><strong>F6 タスク</strong></td>
+<td>実装単位に分解</td>
+<td>TSK</td>
+</tr>
+<tr>
+<td><strong>F7 製造</strong></td>
+<td>まず歩く骨格を通す→肉付け</td>
+<td>実装＋作業ログ</td>
+</tr>
+<tr>
+<td><strong>F8 検証</strong></td>
+<td>受入基準→試験＋目視</td>
+<td>TST</td>
+</tr>
+</tbody>
+</table></div>
+<p>→ フェーズごとの手順とゲートの詳細は <strong><a href="playbook.html">開発フロー (F0–F8)</a></strong> を参照。</p>
+<h2 id="2">品質を支える2つの仕組み</h2>
+<ul>
+<li><strong>レビュー関門</strong>: <code>draft→reviewed</code> はチェックリスト全項目に照らし、<strong>RVW 記録</strong>を必ず残す（記録なきレビューは未実施）。優先度で独立性に濃淡（Must=人間 / Should=別AI / Could=同一AI）。</li>
+<li><strong>ストック / フロー</strong>: 「現在の正」（願い・要件・設計）は上書き、「経緯」（ADR・作業ログ・RVW・QST）は追記・不変。履歴は git が持つ。</li>
+</ul>
+<h2 id="_2">テンプレート集</h2>
+<p>左のサイドバーから各テンプレートを参照できます（願い・要件・設計・計画・タスク・試験・レビュー記録・各チェックリスト など）。</p>
+</article>
+</main>
+<script>/* テーマ切替 UI（記憶=localStorage docTheme / 未知値は既定へ）*/
+(function(){
+  var btn=document.getElementById('theme-btn'),
+      menu=document.getElementById('theme-menu'),
+      cur=document.getElementById('theme-cur');
+  if(!btn||!menu||!cur)return;
+  var opts=Array.prototype.slice.call(menu.querySelectorAll('.theme-opt'));
+  var labels={};
+  opts.forEach(function(o){labels[o.getAttribute('data-theme')]=o.textContent;});
+  function norm(t){return (t&&labels.hasOwnProperty(t))?t:'default';}
+  function apply(t){
+    t=norm(t);
+    if(t==='default'){document.documentElement.removeAttribute('data-theme');}
+    else{document.documentElement.setAttribute('data-theme',t);}
+    try{localStorage.setItem('docTheme',t);}catch(e){}
+    cur.textContent=labels[t];
+    opts.forEach(function(o){o.classList.toggle('on',o.getAttribute('data-theme')===t);});
+  }
+  opts.forEach(function(o){o.addEventListener('click',function(){
+    apply(o.getAttribute('data-theme'));menu.hidden=true;
+    btn.setAttribute('aria-expanded','false');});});
+  btn.addEventListener('click',function(e){e.stopPropagation();
+    var willOpen=menu.hidden;menu.hidden=!willOpen;
+    btn.setAttribute('aria-expanded',String(willOpen));});
+  document.addEventListener('click',function(){
+    menu.hidden=true;btn.setAttribute('aria-expanded','false');});
+  menu.addEventListener('click',function(e){e.stopPropagation();});
+  apply(document.documentElement.getAttribute('data-theme')||'default');
+})();
+</script></body>
+</html>
