@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dopa Pinball公開手順</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --panel: #ffffff; --ink: #1f2328; --muted: #5f6670; --line: #e2e0d8;
+    --accent: #c2410c; --accent-soft: #fff1e8; --ok: #15803d; --ok-soft: #ecfdf3;
+    --warn: #a16207; --warn-soft: #fef9e7; --code-bg: #1e1f24; --code-ink: #e8e6e3; --you: #1d4ed8; --you-soft: #eef3ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #15161a; --panel: #1d1f24; --ink: #e8e6e3; --muted: #9aa0a8; --line: #2e3138;
+      --accent: #fb923c; --accent-soft: #2a1d14; --ok: #4ade80; --ok-soft: #13241a;
+      --warn: #facc15; --warn-soft: #29240f; --code-bg: #0f1013; --code-ink: #e8e6e3; --you: #93b4ff; --you-soft: #172036;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #15161a; --panel: #1d1f24; --ink: #e8e6e3; --muted: #9aa0a8; --line: #2e3138;
+    --accent: #fb923c; --accent-soft: #2a1d14; --ok: #4ade80; --ok-soft: #13241a;
+    --warn: #facc15; --warn-soft: #29240f; --code-bg: #0f1013; --code-ink: #e8e6e3; --you: #93b4ff; --you-soft: #172036;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.75 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 16px 80px; }
+  header h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: .02em; }
+  header p { margin: 0; color: var(--muted); }
+  .url { display: inline-block; margin-top: 12px; padding: 6px 12px; border-radius: 8px;
+    background: var(--accent-soft); color: var(--accent); font-weight: 600; text-decoration: none; word-break: break-all; }
+  nav.toc { margin: 24px 0; padding: 12px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  nav.toc a { color: var(--ink); text-decoration: none; margin-right: 14px; white-space: nowrap; font-size: 14px; }
+  nav.toc a:hover { color: var(--accent); }
+  h2 { font-size: 20px; margin: 44px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
+  h3 { font-size: 16px; margin: 0 0 6px; }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+  .flow span.box { padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 14px; }
+  .flow span.arrow { color: var(--muted); }
+  .step { display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 16px; margin: 12px 0;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .step .num { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .step.done { opacity: .6; }
+  .step label.chk { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); cursor: pointer; margin-top: 6px; }
+  .step p { margin: 4px 0; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; }
+  .tag.you { background: var(--you-soft); color: var(--you); }
+  .tag.once { background: var(--warn-soft); color: var(--warn); }
+  pre { position: relative; margin: 8px 0; padding: 12px 14px; padding-right: 64px; border-radius: 8px;
+    background: var(--code-bg); color: var(--code-ink); overflow-x: auto; font-size: 13px; line-height: 1.6; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+  p code, li code, td code { background: var(--accent-soft); color: var(--ink); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  button.copy { position: absolute; top: 8px; right: 8px; font-size: 12px; padding: 3px 8px; border-radius: 6px;
+    border: 1px solid #444; background: #2b2d33; color: #ddd; cursor: pointer; }
+  .note { padding: 10px 14px; border-radius: 8px; margin: 10px 0; font-size: 14px; }
+  .note.warn { background: var(--warn-soft); border-left: 4px solid var(--warn); }
+  .note.ok { background: var(--ok-soft); border-left: 4px solid var(--ok); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--panel); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--accent-soft); font-weight: 600; }
+  .tbl { overflow-x: auto; }
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+  details summary { cursor: pointer; font-weight: 600; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+  @media (max-width: 520px) { .step { grid-template-columns: 1fr; } header h1 { font-size: 22px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Dopa Pinball 公開手順（Cloudflare Workers）</h1>
+  <p>deploy-kit v1.1 を配置済み（2026-10-01）。この手順で <strong>WSL のターミナルから</strong>公開します。</p>
+  <a class="url" href="https://pinball-game.phalanchang.workers.dev" target="_blank" rel="noopener">https://pinball-game.phalanchang.workers.dev</a>
+</header>
+
+<nav class="toc">
+  <a href="#overview">全体の流れ</a><a href="#first">初回（6 ステップ）</a><a href="#every">毎回（2 コマンド）</a><a href="#trouble">困ったとき</a><a href="#files">置いたファイル</a>
+</nav>
+
+<h2 id="overview">全体の流れ</h2>
+<div class="flow">
+  <span class="box">コードを直す</span><span class="arrow">→</span>
+  <span class="box">commit</span><span class="arrow">→</span>
+  <span class="box"><code>pnpm run deploy</code></span><span class="arrow">→</span>
+  <span class="box">① 未コミットチェック</span><span class="arrow">→</span>
+  <span class="box">② <code>pnpm build</code>（tsc + vite → <code>dist/</code>）</span><span class="arrow">→</span>
+  <span class="box">③ <code>wrangler deploy</code></span><span class="arrow">→</span>
+  <span class="box">URL で公開</span>
+</div>
+<p>API は無く、<code>dist/</code> の静的ファイル（HTML / JS / CSS）を Cloudflare の全拠点から配るだけの構成です。設定は <code>wrangler.jsonc</code>（Worker 名 <code>pinball-game</code>、配るフォルダ <code>./dist</code>）。</p>
+<div class="note warn"><strong>pnpm の落とし穴：</strong><code>pnpm deploy</code> は pnpm の<strong>組み込みコマンド</strong>（ワークスペース用）で、このプロジェクトの公開スクリプトは動きません。必ず <code>pnpm <strong>run</strong> deploy</code> と打ってください。</div>
+
+<h2 id="first">初回（6 ステップ）</h2>
+<p>ステップは全て<strong>あなたがターミナルで打つもの</strong>です（ログインと公開は AI には実行させない運用）。済んだものはチェックを入れておけます（このブラウザにだけ保存）。</p>
+
+<div class="step" data-step="1">
+  <div class="num">1</div>
+  <div>
+    <h3>WSL を開いてプロジェクトへ移動し、依存を入れる <span class="tag you">あなた</span><span class="tag once">初回だけ</span></h3>
+    <p>package.json に <code>wrangler</code> を足したので、install で入ります（<code>pnpm-lock.yaml</code> も更新されます）。</p>
+<pre><code>wsl
+source ~/.nvm/nvm.sh
+cd /mnt/c/code/20261001_pinball_game
+corepack pnpm install</code></pre>
+    <label class="chk"><input type="checkbox"> 済んだ</label>
+  </div>
+</div>
+
+<div class="step" data-step="2">
+  <div class="num">2</div>
+  <div>
+    <h3>Cloudflare にログイン <span class="tag you">あなた</span><span class="tag once">初回だけ</span></h3>
+    <p>ブラウザが開くので <strong>Allow</strong> を押します。cf_workers_lab / cf_sample_tool で同じ WSL からログイン済みなら不要です（<code>whoami</code> でアカウント名が出れば OK）。</p>
+<pre><code>corepack pnpm exec wrangler whoami   # 確認。ログイン済みならここで終わり
+corepack pnpm exec wrangler login    # 未ログインのときだけ</code></pre>
+    <p style="font-size:13px;color:var(--muted)">ブラウザが自動で開かないときは、表示された URL を Windows 側のブラウザに貼り付けてください。</p>
+    <label class="chk"><input type="checkbox"> 済んだ</label>
+  </div>
+</div>
+
+<div class="step" data-step="3">
+  <div class="num">3</div>
+  <div>
+    <h3>ローカルで「本番と同じ配り方」を確認</h3>
+    <p>ビルドしてから <code>wrangler dev</code> で <code>dist/</code> を配ります。ブラウザで <a href="http://localhost:8787" target="_blank" rel="noopener">http://localhost:8787</a> を開き、タイトル画面が出て、ボールを発射・フリッパー操作できるか確認。止めるときは <code>Ctrl+C</code>。</p>
+<pre><code>corepack pnpm run dev:cf</code></pre>
+    <p style="font-size:13px;color:var(--muted)">普段の開発は今まで通り <code>pnpm dev</code>（Vite・5173 番）で OK です。<code>dev:cf</code> は公開前の最終確認用。</p>
+    <label class="chk"><input type="checkbox"> 済んだ</label>
+  </div>
+</div>
+
+<div class="step" data-step="4">
+  <div class="num">4</div>
+  <div>
+    <h3>配置したファイルをコミット <span class="tag once">初回だけ</span></h3>
+    <p>公開の直前に「未コミットの変更がないか」を見るガードがあるので、先にコミットします。プロジェクトの決まり通り lint / typecheck / test を通してから。</p>
+<pre><code>corepack pnpm lint && corepack pnpm typecheck && corepack pnpm test
+git add wrangler.jsonc scripts/predeploy-check.mjs package.json pnpm-lock.yaml README.md \
+        DEPLOY.html PLACED.md .dev.vars.example .gitignore
+git commit -m "chore: Cloudflare 公開セット deploy-kit v1.1 を配置"
+git status   # 何も出なければ OK</code></pre>
+    <label class="chk"><input type="checkbox"> 済んだ</label>
+  </div>
+</div>
+
+<div class="step" data-step="5">
+  <div class="num">5</div>
+  <div>
+    <h3>公開する <span class="tag you">あなた</span></h3>
+<pre><code>corepack pnpm run deploy</code></pre>
+    <p>最後に <code>https://pinball-game.phalanchang.workers.dev</code> と表示されれば成功です。初回は Worker が新しく作られます（無料プランの範囲。静的ファイルの配信だけなので Worker の実行回数も基本かかりません）。</p>
+    <label class="chk"><input type="checkbox"> 済んだ</label>
+  </div>
+</div>
+
+<div class="step" data-step="6">
+  <div class="num">6</div>
+  <div>
+    <h3>公開 URL を確認（PC とスマホ）</h3>
+    <p><a href="https://pinball-game.phalanchang.workers.dev" target="_blank" rel="noopener">https://pinball-game.phalanchang.workers.dev</a> を開いて、1 戦だけ遊んでみる。見るところ：</p>
+    <ul>
+      <li>タイトル → キャラクター選択 → ラウンド開始まで進める</li>
+      <li>発射（長押し → 離す）とフリッパーが PC キー・スマホのタッチの両方で効く</li>
+      <li>ボールが大量に出てもカクつかない（スマホでも確認）</li>
+      <li>スマホ（縦）と PC（横長レイアウト）の両方で崩れない</li>
+      <li>ベスト記録などの保存はブラウザの中なので、<code>localhost</code> で遊んだ記録とは別扱い（引き継がれないのは正常）</li>
+    </ul>
+    <label class="chk"><input type="checkbox"> 済んだ</label>
+  </div>
+</div>
+
+<h2 id="every">毎回（コードを直してから公開まで）</h2>
+<pre><code>cd /mnt/c/code/20261001_pinball_game
+corepack pnpm run dev:cf    # 任意: 本番と同じ形でローカル確認 → http://localhost:8787
+git add -A && git commit -m "..."
+corepack pnpm run deploy    # 未コミットがあれば止まる → commit してからもう一度</code></pre>
+<div class="note ok">「公開されているもの ＝ git にコミットされているもの」が常に保たれます。どの版が公開中かは <code>git log</code> で分かります。</div>
+
+<h2 id="trouble">困ったとき</h2>
+
+<details>
+  <summary>「✖ [predeploy] 未コミットの変更があります」で止まる</summary>
+  <p>表示されたファイルを commit（または <code>git stash</code>）してからもう一度。どうしても今すぐ出したいときだけ：</p>
+<pre><code>SKIP_CLEAN_CHECK=1 corepack pnpm run deploy</code></pre>
+  <p>※ この場合、公開中の中身が git に残らないので、あとで必ず commit してください。</p>
+</details>
+
+<details>
+  <summary>WSL で <code>git status</code> すると大量のファイルが「変更あり」になる</summary>
+  <p>改行コード（Windows の CRLF と WSL の LF）の差です。このプロジェクトには最初から <code>.gitattributes</code>（<code>* text=auto eol=lf</code>）があるので解消済みです。<strong>このファイルを消したり、コミットし忘れたりすると再発</strong>します。まだ出るときは <code>git add --renormalize .</code> → <code>git status</code> で確認。</p>
+</details>
+
+<details>
+  <summary><code>pnpm deploy</code> と打ったら変なエラーになった</summary>
+  <p>pnpm の組み込みコマンドが動いています。<code>pnpm <strong>run</strong> deploy</code> と打ち直してください。</p>
+</details>
+
+<details>
+  <summary>ビルド（tsc）で失敗する</summary>
+  <p><code>pnpm run deploy</code> は途中で <code>pnpm build</code>（<code>tsc --noEmit && vite build</code>）を走らせます。型エラーがあると公開は止まる（壊れたものは出ない）ので、<code>pnpm typecheck</code> で直してから再実行。</p>
+</details>
+
+<details>
+  <summary>公開したら画像が出ない・画面が真っ白</summary>
+  <p><code>dist/</code> に入っているか確認します（<code>pnpm build</code> 後に <code>ls dist/assets</code>）。女の子画像（<code>public/assets/heroine-*.png</code>）を足したときは、<strong>commit してから</strong>公開してください（ガードが止めてくれます）。真っ白なときはブラウザの開発者ツール（F12）の Console に出たエラーを見ます。Cloudflare の制限は <strong>1 ファイル 25 MiB まで・ファイル数 20,000 まで</strong>（2026-10-01 時点で <code>dist/</code> は 3 ファイル・約 80 KB なので余裕あり）。</p>
+</details>
+
+<details>
+  <summary>前の版に戻したい</summary>
+<pre><code>corepack pnpm exec wrangler deployments list   # 過去の公開一覧
+corepack pnpm exec wrangler rollback           # 1 つ前に戻す（ID 指定も可）</code></pre>
+  <p>または、戻したいコミットを <code>git revert</code> → commit → <code>pnpm run deploy</code>（git と公開が揃ったままになるのでこちらがおすすめ）。</p>
+</details>
+
+<details>
+  <summary>URL（Worker 名）を変えたい</summary>
+  <p><code>wrangler.jsonc</code> の <code>"name"</code> を変えて commit → deploy。<strong>新しい名前で別の Worker が作られ、古い URL も残ります</strong>。不要になった古い方は Cloudflare のダッシュボード（Workers &amp; Pages）から削除してください。</p>
+</details>
+
+<details>
+  <summary>公開をやめたい</summary>
+  <p>Cloudflare ダッシュボード → Workers &amp; Pages → <code>pinball-game</code> → Settings → Delete。または <code>corepack pnpm exec wrangler delete</code>。</p>
+</details>
+
+<h2 id="files">置いたファイル（deploy-kit v1.1）</h2>
+<div class="tbl">
+<table>
+  <thead><tr><th>パス</th><th>新規/追記</th><th>役割</th></tr></thead>
+  <tbody>
+    <tr><td><code>wrangler.jsonc</code></td><td>新規</td><td>Worker 名 <code>pinball-game</code>・配るフォルダ <code>./dist</code></td></tr>
+    <tr><td><code>scripts/predeploy-check.mjs</code></td><td>新規</td><td>公開前ガード（未コミットなら止める）</td></tr>
+    <tr><td><code>package.json</code></td><td>追記</td><td><code>dev:cf</code> / <code>predeploy</code> / <code>deploy</code> と <code>wrangler</code>。既存の <code>dev</code>・<code>build</code> はそのまま</td></tr>
+    <tr><td><code>README.md</code></td><td>追記</td><td>「公開」節（毎回・初回の手順）</td></tr>
+    <tr><td><code>DEPLOY.html</code></td><td>新規</td><td>この手順書</td></tr>
+    <tr><td><code>.gitattributes</code></td><td>既存（変更なし）</td><td>元から kit 以上の設定（<code>eol=lf</code>）があるのでそのまま使用</td></tr>
+    <tr><td><code>.gitignore</code></td><td>追記</td><td><code>.wrangler/</code>・<code>.dev.vars</code> を除外</td></tr>
+    <tr><td><code>.dev.vars.example</code></td><td>新規</td><td>ローカル環境変数の例（今は未使用）</td></tr>
+    <tr><td><code>PLACED.md</code></td><td>新規</td><td>配置記録（版・日付・置いたファイル・再配置履歴）</td></tr>
+  </tbody>
+</table>
+</div>
+<p style="font-size:13px;color:var(--muted)">API キーなどの秘密は使っていないので、公開に Secret の設定は不要です。</p>
+
+<footer>配置元: cf_workers_lab <code>deploy-kit/</code>（v1.1）。セットが改良されたら lab から差分が再配置され、<code>PLACED.md</code> の履歴に残ります。</footer>
+</div>
+
+<script>
+  document.querySelectorAll("pre").forEach(function (pre) {
+    var b = document.createElement("button");
+    b.className = "copy"; b.type = "button"; b.textContent = "コピー";
+    b.addEventListener("click", function () {
+      var text = pre.querySelector("code").innerText;
+      var done = function () { b.textContent = "コピー済"; setTimeout(function () { b.textContent = "コピー"; }, 1200); };
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
+    });
+    pre.appendChild(b);
+  });
+  var KEY = "pinball-game-deploy-steps";
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { saved = {}; }
+  document.querySelectorAll(".step").forEach(function (step) {
+    var id = step.getAttribute("data-step");
+    var cb = step.querySelector("input[type=checkbox]");
+    if (!cb) return;
+    cb.checked = !!saved[id];
+    step.classList.toggle("done", cb.checked);
+    cb.addEventListener("change", function () {
+      saved[id] = cb.checked;
+      step.classList.toggle("done", cb.checked);
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+    });
+  });
+</script>
+</body>
+</html>

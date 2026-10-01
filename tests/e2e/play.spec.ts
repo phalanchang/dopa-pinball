@@ -1,6 +1,6 @@
 // TST-001 プレイの一巡（タイトル → キャラ選択 → プレイ → クリア → ショップ → 次ラウンド / ゲームオーバー）
 import { expect, test } from "./evidence-fixture";
-import { pickChar, start } from "./helpers";
+import { levelOf, objectPoint, pickChar, start } from "./helpers";
 
 test("REQ-001/002/005: 発射してボールがオブジェクトに当たり得点が入る", async ({ page, evidence }) => {
   const errors: string[] = [];
@@ -60,10 +60,11 @@ test("REQ-003/004: クリア → ショップで購入・強化 → 次ラウン
   await expect(page.locator(".shop-grid .item").first()).toHaveClass(/sold/);
   expect(await page.evaluate(() => window.__pinball.run.objects.length)).toBe(before + 1);
 
-  const firstUp = page.locator("[data-up]").first();
-  const id = Number(await firstUp.getAttribute("data-up"));
-  await firstUp.click();
-  expect(await page.evaluate((i) => window.__pinball.run.objects.find((o) => o.id === i)?.level, id)).toBe(2);
+  // CR-008: 盤面のオブジェクトをタップして強化
+  const id = await page.evaluate(() => window.__pinball.run.objects[0].id);
+  const pt = await objectPoint(page, id);
+  await page.mouse.click(pt.x, pt.y);
+  expect(await levelOf(page, id)).toBe(2);
   await evidence.capture("購入・強化後");
 
   await page.click("#btn-next");

@@ -42,6 +42,29 @@ wsl bash -lc 'source ~/.nvm/nvm.sh && cd /mnt/c/code/20261001_pinball_game && co
 - [再開ポイント](docs/logs/RESUME.md)
 - HTML 版: `python docs/build-html.py` → `docs/HTML/index.html`
 
+## 公開（Cloudflare Workers・deploy-kit v1.1）
+
+公開 URL: https://pinball-game.phalanchang.workers.dev
+
+手順の詳細（画面つき）は [DEPLOY.html](DEPLOY.html)。
+
+### 毎回（コードを直してから公開まで・3 コマンド）
+```bash
+cd /mnt/c/code/20261001_pinball_game   # WSL で
+corepack pnpm run dev:cf # ローカル確認（本番と同じ配り方）: http://localhost:8787
+corepack pnpm run deploy # 公開。未コミットの変更があれば止まる（commit してから）
+```
+
+### 初回だけ
+1. `corepack pnpm install`（`wrangler` が入る）
+2. `corepack pnpm exec wrangler login`（ブラウザで Authorize。他プロジェクトで済んでいれば不要）
+3. 以上。Worker 名は `wrangler.jsonc` の `name`（変えると URL が変わる）
+
+### 仕組み（1 行）
+`pnpm run deploy` は「未コミットチェック → `pnpm build`（tsc + vite → `dist/`）→ `wrangler deploy`」の順に走り、`wrangler.jsonc` の `assets.directory`（`./dist`）のファイルを Cloudflare の全拠点に配る。
+`pnpm deploy`（run なし）は pnpm の組み込みコマンドで別物なので注意。
+設定の型は cf_workers_lab の **deploy-kit v1.1**（配置日は `PLACED.md`）。改良版が出たら lab から差分を再配置してもらう。
+
 ## ライセンス
 
 未定（個人プロジェクト）

@@ -4,6 +4,7 @@ import {
   FAN_ZONES,
   type FacilityLevels,
   KICKER_POS,
+  LIFT_EXIT,
   LIFT_ZONE,
   fanForce,
   kickerCooldown,
@@ -64,7 +65,7 @@ export type PhysEvent =
   | { type: "sling"; ballId: number; x: number; y: number }
   | { type: "flipper"; speed: number; x: number; y: number }
   | { type: "drain"; ballId: number }
-  | { type: "lift"; x: number; y: number }
+  | { type: "lift"; x: number; y: number; tx: number; ty: number }
   | { type: "kicker"; x: number; y: number }
   | { type: "fan"; x: number; y: number };
 
@@ -351,16 +352,22 @@ export class World {
         }
       });
     }
-    // CR-004 ボールリフト: しばらくオブジェクトに当たっていないボールが下の方にいたら、上へ打ち上げる
+    // CR-004 ボールリフト: しばらくオブジェクトに当たっていないボールが下の方にいたら、盤面上部へワープさせる
+    // （その場で打ち上げるとインレーンでスリングの角に当たって戻ることがあるため、障害物に左右されないワープにした）
     b.liftTime += dt;
     const lift = this.facilities.lift;
     const z = LIFT_ZONE;
     const inZone = b.x > z.x0 && b.x < z.x1 && b.y > z.y0 && b.y < z.y1;
     if (lift > 0 && !cradled && inZone && b.vy > -400 && b.liftTime >= liftWait(lift)) {
       b.liftTime = 0;
-      b.vx = (Math.random() - 0.5) * 400;
-      b.vy = -1700 - Math.random() * 300;
-      events.push({ type: "lift", x: b.x, y: b.y });
+      const fromX = b.x;
+      const fromY = b.y;
+      b.x = LIFT_EXIT.x + (Math.random() - 0.5) * 60;
+      b.y = LIFT_EXIT.y;
+      b.vx = (Math.random() - 0.5) * 500;
+      b.vy = 150;
+      b.trail.length = 0;
+      events.push({ type: "lift", x: fromX, y: fromY, tx: b.x, ty: b.y });
     }
     if (b.y >= DRAIN_Y) events.push({ type: "drain", ballId: b.id });
   }

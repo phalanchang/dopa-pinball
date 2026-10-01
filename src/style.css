@@ -166,11 +166,13 @@ kbd {
 .stat {
   display: flex;
   flex-direction: column;
+  flex: none;
   min-width: 44px;
 }
 
 .stat.grow {
   flex: 1;
+  min-width: 0;
 }
 
 .label {
@@ -201,7 +203,7 @@ kbd {
 
 @keyframes bump {
   0% {
-    transform: scale(1.35);
+    transform: scale(1.2);
   }
   100% {
     transform: scale(1);
@@ -257,7 +259,7 @@ kbd {
   position: absolute;
   inset: 0;
   display: none;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   background: rgba(8, 4, 24, 0.72);
   backdrop-filter: blur(3px);
@@ -273,6 +275,8 @@ kbd {
 .card {
   width: 100%;
   max-width: 440px;
+  /* はみ出したときも上が切れないよう、flex の center ではなく margin で中央に置く */
+  margin: auto;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -653,7 +657,7 @@ kbd {
 }
 
 #editor {
-  width: 100%;
+  max-width: 100%;
   touch-action: none;
   display: block;
 }
@@ -671,6 +675,138 @@ kbd {
   border-radius: 6px;
   padding: 0 4px;
   margin-left: 4px;
+}
+
+/* ---- ショップ（CR-008: スクロールなしで強化） ---- */
+.shop-card {
+  padding: 12px 14px;
+}
+
+.shop-card .shop-head {
+  margin-bottom: 6px;
+  gap: 8px;
+  text-align: left;
+}
+
+.shop-card .shop-head h2 {
+  font-size: 20px;
+}
+
+.shop-card .shop-head .big-num {
+  font-size: 24px;
+}
+
+.shop-sub {
+  margin: 0 !important;
+  font-size: 11px;
+  text-align: left;
+}
+
+.shop-card .tabs {
+  margin: 0;
+  flex: 1;
+  max-width: 150px;
+}
+
+.shop-card .tab {
+  padding: 5px 4px;
+}
+
+.shop-card .shop-grid {
+  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.shop-card .item {
+  flex-direction: row;
+  padding: 4px 6px;
+  gap: 4px;
+  text-align: left;
+}
+
+.shop-card .item canvas {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+
+.item-txt {
+  flex: 1;
+  min-width: 0;
+}
+
+.shop-card .item .name {
+  font-size: 12px;
+}
+
+.shop-card .item .name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shop-card .item .desc {
+  min-height: 0;
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shop-card .item .btn {
+  width: auto;
+  margin: 0;
+  padding: 5px 8px;
+  font-size: 12px;
+  flex: none;
+}
+
+.shop-tools {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.shop-tools .btn {
+  margin: 0;
+  flex: 1;
+  padding: 6px 4px;
+  font-size: 12px;
+}
+
+.shop-tools .btn.next {
+  flex: 1.2;
+  font-size: 13px;
+}
+
+.shop-tools .btn.up {
+  background: linear-gradient(135deg, #16a34a, #0d9488);
+  border: 0;
+  color: #fff;
+}
+
+#editor-box {
+  display: flex;
+  justify-content: center;
+}
+
+.obj-info {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: left;
+  height: 2.8em;
+  overflow: hidden;
+  line-height: 1.4;
+  margin-top: 4px;
+}
+
+.shop-card .shop-foot {
+  margin-top: 6px;
+}
+
+.shop-card .shop-foot .btn {
+  margin-top: 0;
+  padding: 9px 18px;
 }
 
 /* ---- スマホ：サイドパネルを上に畳む ---- */
@@ -727,5 +863,25 @@ kbd {
   #hud {
     gap: 6px;
     padding: 6px 8px;
+  }
+
+  /* ショップの商品: 幅が狭いので名前と価格を縦に積む（説明は省く） */
+  .shop-card .item {
+    flex-direction: column;
+    gap: 2px;
+    text-align: center;
+  }
+
+  .shop-card .item canvas {
+    width: 28px;
+    height: 28px;
+  }
+
+  .shop-card .item .desc {
+    display: none;
+  }
+
+  .shop-card .item-txt {
+    width: 100%;
   }
 }

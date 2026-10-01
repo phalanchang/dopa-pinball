@@ -1,7 +1,7 @@
 // TST-002 review1 以降の追加機能（CR-001〜007）
 import type { Page } from "@playwright/test";
 import { expect, test } from "./evidence-fixture";
-import { pickChar, start } from "./helpers";
+import { editorPoint, levelOf, objectPoint, pickChar, start } from "./helpers";
 
 /** ラウンドをクリア扱いにして、所持金を持たせてショップを開く */
 async function openShop(page: Page, money: number): Promise<void> {
@@ -11,14 +11,6 @@ async function openShop(page: Page, money: number): Promise<void> {
   }, money);
   await page.click("#btn-shop");
   await expect(page.locator(".tabs")).toBeVisible();
-}
-
-/** 配置エディタの論理座標 → 画面座標 */
-async function editorPoint(page: Page, x: number, y: number): Promise<{ x: number; y: number }> {
-  const box = await page.locator("#editor").boundingBox();
-  if (!box) throw new Error("editor が無い");
-  const s = box.width / 480;
-  return { x: box.x + x * s, y: box.y + y * s };
 }
 
 async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
@@ -57,7 +49,6 @@ test("REQ-009: ショップの配置タブでドラッグ＆ドロップして�
   await start(page, errors);
   await pickChar(page);
   await openShop(page, 0);
-  await page.click("[data-tab='place']");
   await expect(page.locator("#editor")).toBeVisible();
   await evidence.capture("配置エディタ");
 
@@ -85,7 +76,7 @@ test("REQ-009: ショップの配置タブでドラッグ＆ドロップして�
   expect(await page.evaluate((i) => window.__pinball.run.objects.find((o) => o.id === i)?.slot, id)).toBe(-1);
   await evidence.capture("1 個を倉庫へ外した");
   // 倉庫から元のスロットへ戻す
-  const trayItem = await editorPoint(page, 16 + 25, 476 + 30 + 25);
+  const trayItem = await editorPoint(page, 16 + 24, 476 + 26 + 24);
   await drag(page, trayItem, await editorPoint(page, from.x, from.y));
   expect(await page.evaluate((i) => window.__pinball.run.objects.find((o) => o.id === i)?.slot, id)).toBe(
     slot,
@@ -132,8 +123,21 @@ test("REQ-010: 高レベルは数字で表示され、強化費が高い", async
     objs[2].level = 30;
   });
   await openShop(page, 10);
-  await expect(page.locator(".owned-row", { hasText: "Lv30" }).locator("button")).toHaveText("MAX");
-  await evidence.capture("Lv30 は MAX・Lv29 は高額");
+  const [id12, id29, id30] = await page.evaluate(() =>
+    window.__pinball.run.objects.slice(0, 3).map((o) => o.id),
+  );
+  // Lv30 はタップしても上がらず MAX と出る
+  let pt = await objectPoint(page, id30);
+  await page.mouse.click(pt.x, pt.y);
+  expect(await levelOf(page, id30)).toBe(30);
+  await expect(page.locator("#obj-info")).toContainText("MAX");
+  // Lv29 は高額でお金が足りない
+  pt = await objectPoint(page, id29);
+  await page.mouse.click(pt.x, pt.y);
+  expect(await levelOf(page, id29)).toBe(29);
+  await expect(page.locator("#obj-info")).toContainText("強化 $");
+  expect(await levelOf(page, id12)).toBe(12);
+  await evidence.capture("Lv30 は MAX・Lv29 は高額でお金不足");
   await page.click("#btn-next");
   await page.waitForTimeout(200);
   await evidence.capture("盤面で Lv が数字表示");
@@ -194,5 +198,68 @@ test("REQ-008: ボールが大量でも遊べる（200 個）", async ({ page, e
   await evidence.capture(`200 個のボール（${Math.round(fps)} fps）`);
   test.info().annotations.push({ type: "fps", description: String(fps) });
   expect(fps).toBeGreaterThan(20);
+  expect(errors).toEqual([]);
+});
+
+test("REQ-015: ショップはスクロールなしで、タップ・長押し・おまかせで強化できる", async ({
+  page,
+  evidence,
+}) => {
+  const errors: string[] = [];
+  await start(page, errors);
+  await pickChar(page);
+  // 盤面を満杯（27 個）＋倉庫 9 個にする
+  await page.evaluate(() => {
+    const run = window.__pinball.run;
+    const used = new Set(run.objects.map((o) => o.slot));
+    for (let i = 0; i < window.__slots.length; i++) {
+      if (!used.has(i)) run.objects.push({ id: run.nextId++, kind: "peg", level: 1, slot: i });
+    }
+    for (let i = 0; i < 9; i++) run.objects.push({ id: run.nextId++, kind: "bumper", level: 3, slot: -1 });
+  });
+  for (const vp of [
+    { width: 1100, height: 900 },
+    { width: 1280, height: 720 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(vp);
+    await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+    if (await page.locator("#btn-shop").count()) await page.click("#btn-shop");
+    else if (!(await page.locator("#editor").count())) await openShop(page, 5000);
+    else {
+      await page.click("[data-tab='facility']");
+      await page.click("[data-tab='shop']");
+    }
+    const sc = await page.evaluate(() => {
+      const o = document.getElementById("overlay") as HTMLElement;
+      return { scroll: o.scrollHeight, client: o.clientHeight };
+    });
+    expect(sc.scroll, `${vp.width}x${vp.height} でスクロールが出ている`).toBeLessThanOrEqual(sc.client + 1);
+    await page.waitForTimeout(450); // カードの出現アニメーションが終わってから撮る
+    await evidence.capture(`ショップ ${vp.width}x${vp.height}（スクロールなし）`);
+  }
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.click("[data-tab='facility']");
+  await page.click("[data-tab='shop']");
+  // タップで強化
+  const id = await page.evaluate(() => window.__pinball.run.objects[0].id);
+  const lv0 = (await levelOf(page, id)) ?? 0;
+  const pt = await objectPoint(page, id);
+  await page.mouse.click(pt.x, pt.y);
+  expect(await levelOf(page, id)).toBe(lv0 + 1);
+  // 長押しで連続強化
+  await page.mouse.move(pt.x, pt.y);
+  await page.mouse.down();
+  await page.waitForTimeout(900);
+  await page.mouse.up();
+  expect(await levelOf(page, id)).toBeGreaterThan(lv0 + 3);
+  await evidence.capture("タップ・長押しで強化");
+  // おまかせ強化でお金が減り、最安の強化費より少なくなる
+  const before = await page.evaluate(() => window.__pinball.run.money);
+  await page.click("#btn-auto-up");
+  await expect(page.locator("#btn-auto-up")).toBeDisabled({ timeout: 20_000 });
+  const after = await page.evaluate(() => window.__pinball.run.money);
+  expect(after).toBeLessThan(before);
+  await evidence.capture("おまかせ強化のあと");
   expect(errors).toEqual([]);
 });

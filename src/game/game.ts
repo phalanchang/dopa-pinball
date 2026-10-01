@@ -349,7 +349,10 @@ export class Game {
         sound.play("lift");
         this.fx.burst(e.x, e.y, "#6ee7b7", 18, 260, 3, -300);
         this.fx.ring(e.x, e.y, "#6ee7b7", 40, 3);
-        this.fx.text(e.x, e.y - 20, "LIFT!", "#6ee7b7", 16);
+        this.fx.bolt(e.x, e.y, e.tx, e.ty, "#6ee7b7");
+        this.fx.ring(e.tx, e.ty, "#6ee7b7", 50, 4);
+        this.fx.burst(e.tx, e.ty, "#a7f3d0", 24, 300, 3);
+        this.fx.text(e.tx, e.ty + 30, "WARP!", "#6ee7b7", 18);
         break;
       case "fan":
         this.fx.burst(e.x, e.y, "#bfdbfe", 10, 220, 2, -400);

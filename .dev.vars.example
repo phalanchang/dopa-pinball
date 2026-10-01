@@ -1,0 +1,5 @@
+# ローカル開発用の環境変数の例（deploy-kit v1.1）
+# 使い方: このファイルを .dev.vars にコピーして実値を入れる（.dev.vars は git 管理外にすること）
+# 本番の秘密は `pnpm exec wrangler secret put NAME` で Cloudflare 側に入れる（ファイルには書かない）
+# 例:
+# AUTH_PASS=change-me

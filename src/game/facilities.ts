@@ -17,7 +17,7 @@ export const FACILITIES: Record<FacilityKind, FacilityDef> = {
     name: "ボールリフト",
     price: 12,
     color: "#34d399",
-    describe: (l) => `${liftWait(l).toFixed(1)} 秒オブジェクトに当たらず下の方にいるボールを打ち上げる`,
+    describe: (l) => `${liftWait(l).toFixed(1)} 秒オブジェクトに当たらず下の方にいるボールを上部へワープ`,
   },
   fan: {
     kind: "fan",
@@ -64,6 +64,8 @@ export function kickerCooldown(level: number): number {
 
 // 盤面上の配置（論理座標）
 export const LIFT_ZONE = { x0: 10, x1: 432, y0: 480, y1: 820 };
+/** ワープ先（アーチの下、最上段のスロットより上） */
+export const LIFT_EXIT = { x: 221, y: 80 };
 export const FAN_ZONES = [
   { x0: 8, x1: 72, y0: 360, y1: 610 },
   { x0: 370, x1: 434, y0: 360, y1: 610 },

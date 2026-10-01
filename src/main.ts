@@ -133,7 +133,10 @@ muteBtn.addEventListener("click", () => {
   muteBtn.blur();
 });
 
-window.addEventListener("resize", () => renderer.resize());
+window.addEventListener("resize", () => {
+  renderer.resize();
+  screens.onResize();
+});
 
 // ---- ループ（固定ステップ 120Hz） ----
 const STEP = 1 / 120;

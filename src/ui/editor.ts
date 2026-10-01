@@ -1,33 +1,74 @@
-// CR-002 / FNC-008 配置エディタ。盤面のスロットと倉庫の間でオブジェクトをドラッグ＆ドロップする
-import { CATALOG, type ObjectInstance } from "../game/catalog";
-import { type RunState, STORAGE, moveObject, stored } from "../game/state";
+// CR-002 / CR-008 / FNC-008 ショップの盤面エディタ。
+// タップ = 強化、長押し = 連続強化、ドラッグ = スロット・倉庫の間で付け替え
+import { CATALOG, MAX_LEVEL, type ObjectInstance } from "../game/catalog";
+import {
+  type ActionResult,
+  type RunState,
+  STORAGE,
+  moveObject,
+  objectUpgradeCost,
+  stored,
+} from "../game/state";
 import { ARC, SLOTS, W } from "../game/table";
 import { drawObject } from "../render/renderer";
 
 /** 盤面の切り出し範囲（スロットがある帯だけ） */
 const TOP = 70;
 const BOARD_H = 470;
-const TRAY_PAD = 30;
-const CELL = 50;
+const TRAY_PAD = 26;
+const CELL = 48;
 const PER_ROW = 9;
 const SNAP = 30;
+/** これ以上動いたらドラッグ扱い（論理 px） */
+const DRAG_START = 8;
+const HOLD_DELAY = 350;
+const HOLD_REPEAT = 90;
 
-interface Drag {
+interface Press {
   obj: ObjectInstance;
+  x0: number;
+  y0: number;
   x: number;
   y: number;
+  dragging: boolean;
+  repeats: number;
+}
+
+interface Pop {
+  x: number;
+  y: number;
+  text: string;
+  color: string;
+  life: number;
+  size: number;
+}
+
+export interface EditorHandlers {
+  /** 強化を試みる。結果に応じて画面側が音・所持金表示を更新する */
+  upgrade: (o: ObjectInstance) => ActionResult;
+  moved: () => void;
+  select: (o: ObjectInstance | null) => void;
 }
 
 export class PlacementEditor {
   private ctx: CanvasRenderingContext2D;
-  private drag: Drag | null = null;
+  private press: Press | null = null;
   private hoverSlot = -2;
   private height = BOARD_H;
+  private scale = 1;
+  private selected: ObjectInstance | null = null;
+  private pulse = new Map<number, number>();
+  private shake = new Map<number, number>();
+  private pops: Pop[] = [];
+  private holdTimer = 0;
+  private repeatTimer = 0;
+  private animating = false;
+  private last = 0;
 
   constructor(
     private canvas: HTMLCanvasElement,
     private run: RunState,
-    private onChange: (moved: boolean) => void,
+    private on: EditorHandlers,
   ) {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas2D not supported");
@@ -36,8 +77,9 @@ export class PlacementEditor {
     canvas.addEventListener("pointermove", (e) => this.move(e));
     canvas.addEventListener("pointerup", (e) => this.up(e));
     canvas.addEventListener("pointercancel", () => this.cancel());
-    this.layout();
-    this.draw();
+    canvas.addEventListener("pointerleave", () => {
+      if (!this.press) this.hover(null);
+    });
   }
 
   private trayRows(): number {
@@ -48,15 +90,24 @@ export class PlacementEditor {
     return BOARD_H + 6;
   }
 
-  private layout(): void {
-    this.height = BOARD_H + 6 + TRAY_PAD + this.trayRows() * CELL + 8;
+  /** 論理サイズ（倉庫の行数で高さが変わる） */
+  logicalHeight(): number {
+    return BOARD_H + 6 + TRAY_PAD + this.trayRows() * CELL + 6;
+  }
+
+  /** 指定の幅・高さに収まる最大サイズで描く（CR-008: スクロールさせない） */
+  fit(maxW: number, maxH: number): void {
+    this.height = this.logicalHeight();
+    this.scale = Math.max(0.3, Math.min(maxW / W, maxH / this.height));
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const cssW = this.canvas.clientWidth || 400;
-    const scale = cssW / W;
-    this.canvas.style.height = `${Math.round(this.height * scale)}px`;
-    this.canvas.width = Math.round(cssW * dpr);
-    this.canvas.height = Math.round(this.height * scale * dpr);
-    this.ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+    const cssW = W * this.scale;
+    const cssH = this.height * this.scale;
+    this.canvas.style.width = `${Math.floor(cssW)}px`;
+    this.canvas.style.height = `${Math.floor(cssH)}px`;
+    this.canvas.width = Math.floor(cssW * dpr);
+    this.canvas.height = Math.floor(cssH * dpr);
+    this.ctx.setTransform(this.scale * dpr, 0, 0, this.scale * dpr, 0, 0);
+    this.draw();
   }
 
   private toLogical(e: PointerEvent): { x: number; y: number } {
@@ -86,7 +137,7 @@ export class PlacementEditor {
     for (const o of this.run.objects) {
       const p = this.posOf(o);
       const d = Math.hypot(p.x - x, p.y - y);
-      if (d < Math.max(CATALOG[o.kind].radius, 14) + 8 && d < bestD) {
+      if (d < Math.max(CATALOG[o.kind].radius, 16) + 8 && d < bestD) {
         best = o;
         bestD = d;
       }
@@ -110,43 +161,146 @@ export class PlacementEditor {
     return best;
   }
 
+  // ---- 入力 ----
   private down(e: PointerEvent): void {
     const { x, y } = this.toLogical(e);
     const o = this.pick(x, y);
     if (!o) return;
-    this.drag = { obj: o, x, y };
+    this.press = { obj: o, x0: x, y0: y, x, y, dragging: false, repeats: 0 };
+    this.hover(o);
     this.canvas.setPointerCapture(e.pointerId);
     e.preventDefault();
-    this.draw();
+    // 長押しで連続強化
+    this.holdTimer = window.setTimeout(() => {
+      this.repeatTimer = window.setInterval(() => {
+        const p = this.press;
+        if (!p || p.dragging) return this.stopHold();
+        p.repeats++;
+        if (!this.tryUpgrade(p.obj)) this.stopHold();
+      }, HOLD_REPEAT);
+    }, HOLD_DELAY);
   }
 
   private move(e: PointerEvent): void {
-    if (!this.drag) return;
     const { x, y } = this.toLogical(e);
-    this.drag.x = x;
-    this.drag.y = y;
-    this.hoverSlot = this.dropTarget(x, y);
-    this.draw();
+    const p = this.press;
+    if (!p) {
+      this.hover(this.pick(x, y));
+      return;
+    }
+    p.x = x;
+    p.y = y;
+    if (!p.dragging && Math.hypot(x - p.x0, y - p.y0) > DRAG_START && p.repeats === 0) {
+      p.dragging = true;
+      this.stopHold();
+    }
+    if (p.dragging) {
+      this.hoverSlot = this.dropTarget(x, y);
+      this.kick();
+    }
   }
 
   private up(e: PointerEvent): void {
-    if (!this.drag) return;
+    const p = this.press;
+    if (!p) return;
+    this.stopHold();
+    this.press = null;
     const { x, y } = this.toLogical(e);
-    const to = this.dropTarget(x, y);
-    const obj = this.drag.obj;
-    this.drag = null;
-    this.hoverSlot = -2;
-    let moved = false;
-    if (to !== -2 && to !== obj.slot) moved = moveObject(this.run, obj.id, to).ok;
-    this.layout();
-    this.draw();
-    this.onChange(moved);
+    if (p.dragging) {
+      const to = this.dropTarget(x, y);
+      this.hoverSlot = -2;
+      if (to !== -2 && to !== p.obj.slot && moveObject(this.run, p.obj.id, to).ok) {
+        this.on.moved();
+        if (to === STORAGE || this.logicalHeight() !== this.height) this.refit();
+      }
+    } else if (p.repeats === 0) {
+      this.tryUpgrade(p.obj);
+    }
+    this.kick();
   }
 
   private cancel(): void {
-    this.drag = null;
+    this.stopHold();
+    this.press = null;
     this.hoverSlot = -2;
+    this.kick();
+  }
+
+  private stopHold(): void {
+    window.clearTimeout(this.holdTimer);
+    window.clearInterval(this.repeatTimer);
+  }
+
+  /** 倉庫の行数が変わったら同じ枠内で描き直す */
+  private refit(): void {
+    const box = this.canvas.parentElement;
+    if (!box) return;
+    this.fit(box.clientWidth, Number.parseFloat(this.canvas.dataset.maxh ?? "9999"));
+  }
+
+  private hover(o: ObjectInstance | null): void {
+    if (o === this.selected) return;
+    this.selected = o;
+    this.on.select(o);
+    this.kick();
+  }
+
+  /** 強化を試み、演出を出す。成功したら true */
+  tryUpgrade(o: ObjectInstance): boolean {
+    const cost = objectUpgradeCost(this.run, o);
+    const res = this.on.upgrade(o);
+    const p = this.posOf(o);
+    if (res.ok) {
+      this.pulse.set(o.id, 1);
+      this.pops.push({ x: p.x, y: p.y - 26, text: `Lv${o.level}`, color: "#fde047", life: 0.8, size: 22 });
+      this.pops.push({
+        x: p.x + 20,
+        y: p.y + 6,
+        text: `-$${cost.toLocaleString()}`,
+        color: "#fca5a5",
+        life: 0.8,
+        size: 13,
+      });
+    } else {
+      this.shake.set(o.id, 0.3);
+      const msg = o.level >= MAX_LEVEL ? "MAX" : "$不足";
+      this.pops.push({ x: p.x, y: p.y - 24, text: msg, color: "#fca5a5", life: 0.6, size: 16 });
+    }
+    this.on.select(o);
+    this.kick();
+    return res.ok;
+  }
+
+  // ---- 描画（演出がある間だけ回す） ----
+  private kick(): void {
+    if (this.animating) return;
+    this.animating = true;
+    this.last = performance.now();
+    requestAnimationFrame((t) => this.loop(t));
+  }
+
+  private loop(now: number): void {
+    if (!this.canvas.isConnected) {
+      this.animating = false;
+      this.stopHold();
+      return;
+    }
+    const dt = Math.min(0.05, (now - this.last) / 1000);
+    this.last = now;
+    for (const [id, v] of this.pulse)
+      v - dt * 4 <= 0 ? this.pulse.delete(id) : this.pulse.set(id, v - dt * 4);
+    for (const [id, v] of this.shake) v - dt <= 0 ? this.shake.delete(id) : this.shake.set(id, v - dt);
+    for (const p of this.pops) {
+      p.life -= dt;
+      p.y -= 50 * dt;
+    }
+    this.pops = this.pops.filter((p) => p.life > 0);
     this.draw();
+    if (this.pulse.size || this.shake.size || this.pops.length || this.press) {
+      requestAnimationFrame((t) => this.loop(t));
+    } else {
+      this.animating = false;
+    }
   }
 
   draw(): void {
@@ -166,12 +320,13 @@ export class PlacementEditor {
     c.lineTo(474, BOARD_H);
     c.stroke();
     c.restore();
+    const dragging = this.press?.dragging ? this.press : null;
     // スロット
     const used = new Set(this.run.objects.filter((o) => o.slot !== STORAGE).map((o) => o.slot));
     SLOTS.forEach((_, i) => {
       const p = this.slotPos(i);
       c.save();
-      const hover = this.drag && this.hoverSlot === i;
+      const hover = dragging && this.hoverSlot === i;
       c.strokeStyle = hover ? "#fde047" : used.has(i) ? "rgba(148,163,184,0.15)" : "rgba(148,163,184,0.5)";
       c.lineWidth = hover ? 3 : 1.5;
       c.setLineDash(hover ? [] : [3, 4]);
@@ -183,7 +338,7 @@ export class PlacementEditor {
     // 倉庫
     const tt = this.trayTop();
     c.save();
-    const trayHover = this.drag && this.hoverSlot === STORAGE;
+    const trayHover = dragging && this.hoverSlot === STORAGE;
     c.fillStyle = trayHover ? "rgba(253, 224, 71, 0.15)" : "rgba(255,255,255,0.05)";
     c.strokeStyle = trayHover ? "#fde047" : "rgba(167, 139, 250, 0.5)";
     c.lineWidth = 2;
@@ -192,21 +347,71 @@ export class PlacementEditor {
     c.fill();
     c.stroke();
     c.fillStyle = "#c4b5fd";
-    c.font = "700 15px system-ui, sans-serif";
+    c.font = "700 14px system-ui, sans-serif";
     c.textBaseline = "middle";
-    c.fillText(`倉庫（ここへドロップで外す）… ${stored(this.run).length} 個`, 16, tt + TRAY_PAD / 2 + 2);
+    c.fillText(`倉庫（ドロップで外す）… ${stored(this.run).length} 個`, 16, tt + TRAY_PAD / 2 + 1);
     c.restore();
     // オブジェクト
     for (const o of this.run.objects) {
-      if (this.drag?.obj === o) continue;
+      if (dragging?.obj === o) continue;
       const p = this.posOf(o);
-      drawObject(c, o.kind, o.level, p.x, p.y, 0, 0);
+      const sh = this.shake.get(o.id) ?? 0;
+      const x = p.x + (sh > 0 ? Math.sin(sh * 80) * 4 : 0);
+      if (o === this.selected) {
+        c.save();
+        c.strokeStyle = "#fff";
+        c.lineWidth = 2;
+        c.setLineDash([4, 3]);
+        c.beginPath();
+        c.arc(x, p.y, CATALOG[o.kind].radius + 9, 0, Math.PI * 2);
+        c.stroke();
+        c.restore();
+      }
+      drawObject(c, o.kind, o.level, x, p.y, this.pulse.get(o.id) ?? 0, 0);
+      this.badge(o, x, p.y);
     }
-    if (this.drag) {
+    if (dragging) {
       c.save();
       c.globalAlpha = 0.9;
-      drawObject(c, this.drag.obj.kind, this.drag.obj.level, this.drag.x, this.drag.y, 0.4, 0);
+      drawObject(c, dragging.obj.kind, dragging.obj.level, dragging.x, dragging.y, 0.4, 0);
       c.restore();
     }
+    // ポップ
+    c.save();
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    for (const p of this.pops) {
+      c.globalAlpha = Math.min(1, p.life / 0.3);
+      c.font = `900 ${p.size}px system-ui, sans-serif`;
+      c.lineWidth = 4;
+      c.strokeStyle = "rgba(0,0,0,0.75)";
+      c.strokeText(p.text, p.x, p.y);
+      c.fillStyle = p.color;
+      c.fillText(p.text, p.x, p.y);
+    }
+    c.restore();
+  }
+
+  /** 強化できるオブジェクトに付ける「▲」の印 */
+  private badge(o: ObjectInstance, x: number, y: number): void {
+    if (o.level >= MAX_LEVEL) return;
+    const afford = this.run.money >= objectUpgradeCost(this.run, o);
+    if (!afford) return;
+    const c = this.ctx;
+    const r = CATALOG[o.kind].radius;
+    c.save();
+    c.fillStyle = "#22c55e";
+    c.strokeStyle = "#052e16";
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.arc(x + r * 0.8, y + r * 0.8, 7, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    c.fillStyle = "#fff";
+    c.font = "900 9px system-ui, sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText("▲", x + r * 0.8, y + r * 0.8 + 0.5);
+    c.restore();
   }
 }

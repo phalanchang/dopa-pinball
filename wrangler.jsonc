@@ -1,0 +1,17 @@
+{
+  // deploy-kit v1.1 — Worker 名（＝URL の先頭）: pinball-game → https://pinball-game.phalanchang.workers.dev
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pinball-game",
+  "compatibility_date": "2026-08-30",
+
+  // ▼ A. 画面（静的ファイル）を配る。Vite のビルド結果（pnpm build → dist/）を指す。
+  "assets": {
+    "directory": "./dist"
+  }
+
+  // ▼ B. API（Hono 等）もある場合は main を有効にする。assets に無いパスだけ main に来る。
+  // ,"main": "src/index.ts"
+
+  // ▼ 環境変数（秘密でないもの）。秘密は `pnpm exec wrangler secret put NAME`
+  // ,"vars": { "APP_ENV": "production" }
+}

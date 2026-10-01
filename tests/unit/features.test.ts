@@ -1,7 +1,7 @@
 // CR-001〜007 の機能テスト
 import { describe, expect, it } from "vitest";
 import { luckyChance } from "../../src/game/catalog";
-import { KICKER_POS, LIFT_ZONE, facilityCost } from "../../src/game/facilities";
+import { KICKER_POS, LIFT_EXIT, facilityCost } from "../../src/game/facilities";
 import { Game } from "../../src/game/game";
 import { makeRng } from "../../src/game/rng";
 import { SAFETY_MAX_BALLS, TIME_LIMIT_SEC, interest, timeLimit } from "../../src/game/rules";
@@ -90,7 +90,8 @@ describe("CR-004 施設（REQ-011）", () => {
       if (w.balls[0]) minY = Math.min(minY, w.balls[0].y);
     }
     expect(events.some((e) => e.type === "lift")).toBe(true);
-    expect(minY).toBeLessThan(LIFT_ZONE.y0 - 100);
+    // 盤面上部（ワープ先）へ移る
+    expect(minY).toBeLessThan(LIFT_EXIT.y + 30);
   });
 
   it("上昇気流ファン: 壁際を落ちるボールを内側・上へ吹き返す", () => {

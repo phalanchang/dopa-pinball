@@ -43,3 +43,7 @@ test-results/
 
 # Evidence (E2E スクショ。サイズが大きいので Git に入れない)
 IT/evidence/
+
+# Cloudflare / wrangler（deploy-kit）— 生成物と秘密をコミット対象から外す
+.wrangler/
+.dev.vars

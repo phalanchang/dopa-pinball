@@ -1,6 +1,6 @@
 // SCR-001 HUD / SCR-002 ショップ / SCR-003 キャラ選択 / タイトル・結果・ゲームオーバーのオーバーレイ（DOM）
 import { sound } from "../audio/audio";
-import { CATALOG, MAX_LEVEL, type ObjectKind } from "../game/catalog";
+import { CATALOG, MAX_LEVEL, type ObjectInstance, type ObjectKind } from "../game/catalog";
 import { CHARACTERS, CHARACTER_IDS, type CharacterId } from "../game/characters";
 import { FACILITIES, FACILITY_KINDS, FACILITY_MAX_LEVEL, type FacilityKind } from "../game/facilities";
 import type { Game, RoundResult } from "../game/game";
@@ -14,6 +14,7 @@ import {
 } from "../game/rules";
 import {
   type ActionResult,
+  type RunState,
   STORAGE,
   autoFlipperPrice,
   buyAutoFlipper,
@@ -25,7 +26,6 @@ import {
   itemPrice,
   objectUpgradeCost,
   reroll,
-  stored,
   target,
   upgradeObject,
 } from "../game/state";
@@ -35,7 +35,25 @@ import { drawCat } from "./mascot";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-type ShopTab = "buy" | "place" | "facility";
+type ShopTab = "shop" | "facility";
+
+const HINT =
+  'タップ＝強化 ／ 長押し＝連続強化 ／ ドラッグ＝付け替え（倉庫へ落とすと外す）／ <b style="color:#22c55e">▲</b>＝今のお金で強化できる';
+
+/** いちばん安く強化できるオブジェクト（買えなければ null） */
+function cheapestUpgrade(run: RunState): ObjectInstance | null {
+  let best: ObjectInstance | null = null;
+  let bestCost = Number.POSITIVE_INFINITY;
+  for (const o of run.objects) {
+    if (o.level >= MAX_LEVEL) continue;
+    const c = objectUpgradeCost(run, o);
+    if (c <= run.money && c < bestCost) {
+      best = o;
+      bestCost = c;
+    }
+  }
+  return best;
+}
 
 function bestLine(): string {
   const b = loadBest();
@@ -46,7 +64,9 @@ function bestLine(): string {
 export class Screens {
   private overlay = $("overlay");
   private last = { score: -1, money: -1, combo: -1 };
-  private tab: ShopTab = "buy";
+  private tab: ShopTab = "shop";
+  /** ショップ表示中に画面サイズが変わったら盤面を合わせ直す */
+  private refit: (() => void) | null = null;
 
   constructor(private game: Game) {}
 
@@ -113,12 +133,17 @@ export class Screens {
     }
   }
 
+  onResize(): void {
+    this.refit?.();
+  }
+
   hide(): void {
     this.overlay.classList.remove("show");
     this.overlay.innerHTML = "";
   }
 
   private show(html: string): HTMLElement {
+    this.refit = null;
     this.overlay.innerHTML = `<div class="card">${html}</div>`;
     this.overlay.classList.add("show");
     return this.overlay;
@@ -196,29 +221,24 @@ export class Screens {
     const run = g.run;
     const tabs = `
       <div class="tabs">
-        <button class="tab ${this.tab === "buy" ? "on" : ""}" data-tab="buy" type="button">買い物・強化</button>
-        <button class="tab ${this.tab === "place" ? "on" : ""}" data-tab="place" type="button">配置</button>
-        <button class="tab ${this.tab === "facility" ? "on" : ""}" data-tab="facility" type="button">施設・機能</button>
+        <button class="tab ${this.tab === "shop" ? "on" : ""}" data-tab="shop" type="button">強化</button>
+        <button class="tab ${this.tab === "facility" ? "on" : ""}" data-tab="facility" type="button">施設</button>
       </div>`;
-    const body =
-      this.tab === "buy" ? this.buyTab() : this.tab === "place" ? this.placeTab() : this.facilityTab();
+    const body = this.tab === "shop" ? this.shopTab() : this.facilityTab();
     const nextLimit =
       run.round + 1 >= TIME_LIMIT_FROM_ROUND
         ? ` ／ <span class="bad">制限時間 ${TIME_LIMIT_SEC} 秒</span>`
         : "";
     const el = this.show(`
       <div class="shop-head">
-        <h2 style="margin:0">SHOP</h2>
-        <div>所持金 <span class="money-txt big-num">$${run.money.toLocaleString()}</span></div>
+        <div><h2 style="margin:0">SHOP</h2>
+        <p class="shop-sub">次: R${run.round + 1} ／ 目標 ${targetScore(run.round + 1).toLocaleString()}${nextLimit}</p></div>
+        ${tabs}
+        <span class="money-txt big-num" id="shop-money">$${run.money.toLocaleString()}</span>
       </div>
-      <p style="margin-top:0">次: ラウンド ${run.round + 1} ／ 目標 ${targetScore(run.round + 1).toLocaleString()}${nextLimit}</p>
-      ${tabs}
       ${body}
-      <div class="shop-foot">
-        <span></span>
-        <button class="btn" id="btn-next" type="button">次のラウンドへ ▶</button>
-      </div>
     `);
+    el.querySelector(".card")?.classList.add("shop-card");
     for (const t of el.querySelectorAll<HTMLButtonElement>("[data-tab]")) {
       t.addEventListener("click", () => {
         this.tab = t.dataset.tab as ShopTab;
@@ -226,7 +246,7 @@ export class Screens {
       });
     }
     el.querySelector("#btn-next")?.addEventListener("click", () => {
-      this.tab = "buy";
+      this.tab = "shop";
       onDone();
     });
     const act = (res: ActionResult, after?: () => void) => {
@@ -241,12 +261,12 @@ export class Screens {
         this.toast(res.reason);
       }
     };
-    // 買い物タブ
+    // 商品
     for (const c of el.querySelectorAll<HTMLCanvasElement>("canvas[data-kind]")) {
       const ctx = c.getContext("2d");
       if (!ctx) continue;
       ctx.scale(2, 2);
-      drawObject(ctx, c.dataset.kind as ObjectKind, 1, 28, 28, 0, 0);
+      drawObject(ctx, c.dataset.kind as ObjectKind, 1, 20, 20, 0, 0);
     }
     for (const b of el.querySelectorAll<HTMLButtonElement>("[data-buy]")) {
       b.addEventListener("click", () => {
@@ -256,9 +276,6 @@ export class Screens {
           if (kind) g.onBought(kind);
         });
       });
-    }
-    for (const b of el.querySelectorAll<HTMLButtonElement>("[data-up]")) {
-      b.addEventListener("click", () => act(upgradeObject(run, Number(b.dataset.up))));
     }
     el.querySelector("#btn-reroll")?.addEventListener("click", () => act(reroll(run, g.rng)));
     el.querySelector("#btn-ball")?.addEventListener("click", () => act(buyExtraBall(run)));
@@ -272,46 +289,121 @@ export class Screens {
         this.hud();
       }),
     );
-    // 配置タブ
+    // 盤面エディタ（CR-008: タップで強化・長押しで連続強化・ドラッグで付け替え）
     const cv = el.querySelector<HTMLCanvasElement>("#editor");
-    if (cv) {
-      new PlacementEditor(cv, run, (moved) => {
-        if (!moved) return;
-        sound.play("peg");
-        g.syncColliders();
-      });
-    }
+    const box = el.querySelector<HTMLElement>("#editor-box");
+    if (cv && box) this.mountEditor(cv, box);
   }
 
-  private buyTab(): string {
+  private mountEditor(cv: HTMLCanvasElement, box: HTMLElement): void {
+    const g = this.game;
+    const run = g.run;
+    const info = $("obj-info");
+    let streak = 0;
+    let streakAt = 0;
+    const editor = new PlacementEditor(cv, run, {
+      upgrade: (o) => {
+        const res = upgradeObject(run, o.id);
+        if (res.ok) {
+          const now = performance.now();
+          streak = now - streakAt < 1200 ? streak + 1 : 0;
+          streakAt = now;
+          sound.play("levelup", streak);
+          this.refreshShopMoney();
+        } else {
+          sound.play("deny");
+        }
+        return res;
+      },
+      moved: () => {
+        sound.play("peg");
+        g.syncColliders();
+      },
+      select: (o) => {
+        info.innerHTML = o ? this.objInfo(o) : HINT;
+      },
+    });
+    // 1 画面に収まる高さを計算して盤面を合わせる（スクロールさせない）。
+    // 1 回目で概算し、2 回目で余り・はみ出しを詰める
+    const card = box.closest<HTMLElement>(".card");
+    const avail = () => this.overlay.clientHeight - 32;
+    const fit = () => {
+      if (!cv.isConnected) return;
+      let maxH = Math.max(160, avail() - (card ? card.offsetHeight - box.offsetHeight : 0) - 2);
+      editor.fit(box.clientWidth, maxH);
+      if (card) {
+        maxH = Math.max(160, maxH + (avail() - card.offsetHeight) - 2);
+        editor.fit(box.clientWidth, maxH);
+      }
+      cv.dataset.maxh = String(maxH);
+    };
+    fit();
+    this.refit = fit;
+    // おまかせ強化: 安い順に、お金が尽きるまで演出付きで強化する
+    const auto = $("btn-auto-up") as HTMLButtonElement;
+    auto.addEventListener("click", () => {
+      auto.disabled = true;
+      const stepUp = () => {
+        if (!cv.isConnected) return;
+        const next = cheapestUpgrade(run);
+        if (!next) {
+          this.refreshShopMoney();
+          return;
+        }
+        editor.tryUpgrade(next);
+        window.setTimeout(stepUp, 70);
+      };
+      stepUp();
+    });
+    this.refreshShopMoney();
+  }
+
+  private objInfo(o: ObjectInstance): string {
+    const run = this.game.run;
+    const def = CATALOG[o.kind];
+    const where = o.slot === STORAGE ? '<span class="tag-store">倉庫</span>' : "";
+    if (o.level >= MAX_LEVEL)
+      return `<b>${def.name}</b> <span class="lv">Lv${o.level}</span>${where} ${def.describe(o.level)}（MAX）`;
+    const cost = objectUpgradeCost(run, o);
+    const cls = run.money >= cost ? "money-txt" : "bad";
+    return `<b>${def.name}</b> <span class="lv">Lv${o.level}</span>${where} ${def.describe(o.level)} → <span class="${cls}">強化 $${cost.toLocaleString()}</span>（${def.describe(o.level + 1)}）`;
+  }
+
+  /** 強化で所持金が変わったとき、ショップ全体を作り直さずに表示だけ更新する */
+  private refreshShopMoney(): void {
+    const run = this.game.run;
+    const m = document.getElementById("shop-money");
+    if (m) {
+      m.textContent = `$${run.money.toLocaleString()}`;
+      m.classList.remove("bump");
+      void m.offsetWidth;
+      m.classList.add("bump");
+    }
+    run.shop.items.forEach((it, i) => {
+      const b = this.overlay.querySelector<HTMLButtonElement>(`[data-buy='${i}']`);
+      if (b) b.disabled = it.sold || run.money < itemPrice(run, it);
+    });
+    const rr = this.overlay.querySelector<HTMLButtonElement>("#btn-reroll");
+    if (rr) rr.disabled = run.money < rerollCost(run.shop.rerolls);
+    const bb = this.overlay.querySelector<HTMLButtonElement>("#btn-ball");
+    if (bb) bb.disabled = run.money < extraBallPrice(run);
+    const au = this.overlay.querySelector<HTMLButtonElement>("#btn-auto-up");
+    if (au) au.disabled = !cheapestUpgrade(run);
+    this.hud();
+  }
+
+  private shopTab(): string {
     const run = this.game.run;
     const items = run.shop.items
       .map((it, i) => {
         const p = itemPrice(run, it);
         return `
-        <div class="item ${it.sold ? "sold" : ""}">
-          <canvas data-kind="${it.kind}" width="112" height="112"></canvas>
-          <div class="name">${CATALOG[it.kind].name}</div>
-          <div class="desc">${CATALOG[it.kind].describe(1)}</div>
+        <div class="item ${it.sold ? "sold" : ""}" title="${CATALOG[it.kind].describe(1)}">
+          <canvas data-kind="${it.kind}" width="80" height="80"></canvas>
+          <div class="item-txt"><div class="name">${CATALOG[it.kind].name}</div>
+          <div class="desc">${CATALOG[it.kind].describe(1)}</div></div>
           <button class="btn" data-buy="${i}" type="button" ${it.sold || run.money < p ? "disabled" : ""}>
             ${it.sold ? "SOLD" : `$${p}`}
-          </button>
-        </div>`;
-      })
-      .join("");
-    const owned = [...run.objects]
-      .sort((a, b) => a.kind.localeCompare(b.kind) || b.level - a.level)
-      .map((o) => {
-        const max = o.level >= MAX_LEVEL;
-        const cost = objectUpgradeCost(run, o);
-        const def = CATALOG[o.kind];
-        return `
-        <div class="owned-row">
-          <span class="dot" style="background:${def.color}"></span>
-          <span class="grow">${def.name} <span class="lv">Lv${o.level}</span>${o.slot === STORAGE ? '<span class="tag-store">倉庫</span>' : ""}
-            <small style="color:var(--muted)">${def.describe(o.level)}${max ? "" : ` → ${def.describe(o.level + 1)}`}</small></span>
-          <button class="btn sub" data-up="${o.id}" type="button" ${max || run.money < cost ? "disabled" : ""}>
-            ${max ? "MAX" : `強化 $${cost.toLocaleString()}`}
           </button>
         </div>`;
       })
@@ -320,18 +412,14 @@ export class Screens {
     const rCost = rerollCost(run.shop.rerolls);
     return `
       <div class="shop-grid">${items}</div>
-      <div class="shop-foot" style="margin-top:8px">
+      <div class="shop-tools">
         <button class="btn sub" id="btn-reroll" type="button" ${run.money < rCost ? "disabled" : ""}>リロール $${rCost}</button>
         <button class="btn sub" id="btn-ball" type="button" ${run.money < ballCost ? "disabled" : ""}>ボール+1 $${ballCost}</button>
+        <button class="btn sub up" id="btn-auto-up" type="button">おまかせ強化</button>
+        <button class="btn next" id="btn-next" type="button">次へ ▶</button>
       </div>
-      <div class="owned">${owned}</div>`;
-  }
-
-  private placeTab(): string {
-    const n = stored(this.game.run).length;
-    return `
-      <p class="hint">オブジェクトをドラッグして好きな穴へ。重ねると入れ替え、下の倉庫へ落とすと取り外し（Lv はそのまま）。${n ? `倉庫に ${n} 個あります。` : ""}</p>
-      <canvas id="editor"></canvas>`;
+      <div id="editor-box"><canvas id="editor"></canvas></div>
+      <div id="obj-info" class="obj-info">${HINT}</div>`;
   }
 
   private facilityTab(): string {
@@ -364,7 +452,8 @@ export class Screens {
         </button>
       </div>`;
     return `<p class="hint">施設は盤面の決まった場所に建ち、下の方でもたつくボールを上へ戻します。</p>
-      <div class="owned" style="max-height:none">${rows}${auto}</div>`;
+      <div class="owned" style="max-height:none">${rows}${auto}</div>
+      <div class="shop-foot"><span></span><button class="btn" id="btn-next" type="button">次のラウンドへ ▶</button></div>`;
   }
 
   private toast(msg: string): void {

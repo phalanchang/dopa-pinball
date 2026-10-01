@@ -20,7 +20,8 @@ export type Sfx =
   | "tick"
   | "lift"
   | "kicker"
-  | "timeup";
+  | "timeup"
+  | "levelup";
 
 export class Sound {
   private ctx: AudioContext | null = null;
@@ -195,6 +196,11 @@ export class Sound {
         );
         this.noise(0.9, 0.35, 8000, 0, "highpass", 2000);
         this.tone(80, 0.6, "sine", 0.6, 0, 40);
+        break;
+      case "levelup":
+        this.tone(660 * up, 0.08, "square", 0.12);
+        this.tone(990 * up, 0.12, "square", 0.12, 0.04);
+        this.tone(1320 * up, 0.14, "triangle", 0.1, 0.08);
         break;
       case "tick":
         this.tone(1760, 0.05, "square", 0.12);

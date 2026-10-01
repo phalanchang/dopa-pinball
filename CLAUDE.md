@@ -43,10 +43,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - オブジェクトは `slot` 番号で盤面に置かれ、`slot === STORAGE (-1)` は倉庫。当たり判定・連鎖は必ず `placed(run)` を使う（`run.objects` をそのまま回すと倉庫の物まで発動する）
 - 価格は `state.ts` の `price()` を通す（シロのパッシブ 20% 引きがここで効く）
 - `src/game/game.ts` の `Game` が中枢: 物理イベント → `activate()`（効果適用・ボム/稲妻の連鎖・分裂）→ `Fx` 演出・`sound` 再生・ラウンド判定。フェーズは `title | select | play | result | shop | gameover`。スキル（`useSkill`、キャラ別の分岐）・オートフリッパー（`updateAuto`。手動入力と OR）・制限時間（`updateTimer`）もここ。UI へは `GameListener`（`hud` / `roundEnd` / `mascot`）で通知するだけで DOM を触らない。`run.objects` を変えたら `syncColliders()` で物理側に反映する
-- `src/physics/world.ts` は施設の物理も持つ（`world.facilities` は `syncColliders()` で `run.facilities` からコピー）。ボールリフトは `ball.liftTime`（最後のオブジェクトヒットからの秒数）、ファンは一回ごとの吹き返し（`ball.fanCd`）。常時力をかける方式はボールが浮いたまま止まるので不可（FNC-009 の経緯）
+- `src/physics/world.ts` は施設の物理も持つ（`world.facilities` は `syncColliders()` で `run.facilities` からコピー）。ボールリフトは `ball.liftTime`（最後のオブジェクトヒットからの秒数）が閾値を超えたら上部へワープ（その場で打ち上げるとスリングの角で戻ることがある）、ファンは一回ごとの吹き返し（`ball.fanCd`）。常時力をかける方式はボールが浮いたまま止まるので不可（FNC-009 の経緯）
 - `src/render/` — `renderer.ts`（盤面描画。`drawObject` はショップのアイコンと配置エディタでも共用。ボール 40 個超で発光・残像を省く）、`fx.ts`（パーティクル・リング・浮遊テキスト・稲妻・揺れ・フラッシュ・ヒットストップ）
 - `src/audio/audio.ts` — Web Audio 合成の SFX（名前 `Sfx` 単位 → 将来 sound_studio 素材へ差し替える単位）と先読みスケジューラの BGM。`unlock()` はユーザー操作内で呼ぶ
-- `src/ui/` — `screens.ts`（HUD・操作バーとタイトル/キャラ選択/結果/ショップ（3 タブ）/ゲームオーバーの DOM オーバーレイ。`tick()` は毎フレーム呼ばれスキルゲージと残り時間を更新）、`editor.ts`（配置タブのドラッグ＆ドロップ）、`mascot.ts`（`drawCat` でキャラの毛色の猫を描く。女の子画像は `public/assets/heroine-<id>.png` → `heroine.png`）
+- `src/ui/` — `screens.ts`（HUD・操作バーとタイトル/キャラ選択/結果/ショップ（3 タブ）/ゲームオーバーの DOM オーバーレイ。`tick()` は毎フレーム呼ばれスキルゲージと残り時間を更新）、`editor.ts`（ショップ強化タブの盤面エディタ: タップ＝強化・長押し＝連続強化・ドラッグ＝付け替え。`fit()` でショップが 1 画面に収まる大きさにする＝スクロールを出さないのが要件 REQ-015）、`mascot.ts`（`drawCat` でキャラの毛色の猫を描く。女の子画像は `public/assets/heroine-<id>.png` → `heroine.png`）
 - ソースのコメントに設計 ID（FNC-/DAT-/SCR-）を書いている。挙動を変えたら対応する `docs/design/*.md` も更新する
 
 ## ドキュメント規約（ID 連鎖型）
