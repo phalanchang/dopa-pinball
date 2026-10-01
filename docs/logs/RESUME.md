@@ -25,7 +25,9 @@ wsl bash -lc 'source ~/.nvm/nvm.sh && cd /mnt/c/code/20261001_pinball_game && co
 ## 公開（Cloudflare Workers・deploy-kit v1.1、2026-10-01 配置）
 - URL: https://pinball-game.phalanchang.workers.dev（手順は `DEPLOY.html`）
 - AI 側で確認済み: キットの内容 / `pnpm run deploy` で predeploy（未コミットチェック → build）が走ること / wrangler 導入 / `dev:cf` 上で E2E 11 件 pass
-- **残り（人間）**: `wrangler whoami`（未ログインなら `wrangler login`）→ `corepack pnpm run deploy` → URL で 1 戦
+- **初回公開 済（2026-10-01、人間が実行）**: コミット 4da8b91 / Version ID `b83a4e84-aa06-4f80-b470-dcfba1c4075d`。公開 URL の index・JS・CSS が 200、JS はローカルビルドと同サイズ（AI が curl で確認）
+- 次回からの公開: WSL で `source ~/.nvm/nvm.sh` → commit → `corepack pnpm run deploy`（nvm を読み込まないと Windows 側の corepack が呼ばれて失敗する）
+- 残り（人間）: 公開 URL で PC・スマホとも 1 戦（DEPLOY.html 手順 6）
 
 ## 改修案件
 | CR | 狙い | size | 要件 | 状態 |
