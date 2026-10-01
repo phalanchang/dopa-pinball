@@ -8,7 +8,8 @@
 - review1 の要望 5 件（CR-001〜005）＋チャットでの追加 2 件（CR-006 キャラ・スキル / CR-007 制限時間）
   → ユーザーが「実装まで進めてよい」と一任（RVW-002）→ **7 件とも製造・自動試験まで済（TST-002 pass）**
 - 2026-10-01: 「強化のたびにスクロールが面倒」→ CR-008（盤面タップ強化・スクロールなしのショップ）を案 A で実装済み（TST-003 pass）
-- ★今ここ: **RRQ-003（追加機能 8 件の試遊レビュー）open — ユーザーの試遊待ち**。OK で CR-001〜008 を done に
+- 2026-10-01: review2（CR-008 前の版の感想）→ RVW-003。CR-009（大量時の倍率・スロー）/ CR-010（倍率・得点で音が派手に）を実装（TST-004 pass）
+- ★今ここ: **RRQ-003（追加機能 10 件の試遊レビュー）open — ユーザーの試遊待ち**。OK で CR-001〜010 を done に
 
 ## 遊び方
 ```bash
@@ -16,8 +17,8 @@ wsl bash -lc 'source ~/.nvm/nvm.sh && cd /mnt/c/code/20261001_pinball_game && co
 ```
 
 ## 状態
-- 要件: REQ-001〜007 built（合意済み）/ REQ-008〜015 built（F8 検証中）
-- 試験: TST-001（MVP）・TST-002（追加 7 件）・TST-003（CR-008）: 単体 38 / E2E 11 すべて pass
+- 要件: REQ-001〜007 built（合意済み）/ REQ-008〜017 built（F8 検証中）
+- 試験: TST-001（MVP）・TST-002（追加 7 件）・TST-003（CR-008）・TST-004（CR-009/010）: 単体 41 / E2E 11 すべて pass
 - sim: `pnpm sim`（通しプレイの到達ラウンド ＋ 施設ごとの下部滞在率・ヒット数）
 - 未検証（手動）: 効果音・BGM、スマホでのドラッグ操作、キャラ間のバランス、女の子画像の差し込み
 
@@ -32,6 +33,8 @@ wsl bash -lc 'source ~/.nvm/nvm.sh && cd /mnt/c/code/20261001_pinball_game && co
 | CR-006 | キャラクター 4 人＋スキル | M | REQ-013 | verify |
 | CR-007 | ラウンド 10 以降の制限時間 60 秒＋ベスト記録 | S | REQ-014 | verify |
 | CR-008 | スクロールなしで強化（盤面タップ強化） | M | REQ-015 | verify |
+| CR-009 | ボール大量時も倍率が乗る・見分けられる・スロー解消 | S | REQ-016 | verify |
+| CR-010 | 倍率・獲得ポイントで音が派手に | S | REQ-017 | verify |
 
 ## 参考（環境の既知事実のみ）
 - 前身 PJ `C:/code/20260626_pingball` は空（流用なし）
@@ -40,5 +43,5 @@ wsl bash -lc 'source ~/.nvm/nvm.sh && cd /mnt/c/code/20261001_pinball_game && co
 - 公開するなら Cloudflare Workers + deploy-kit（`pnpm build` の `dist/` をそのまま載せられる。deploy は人間が依頼）
 
 ## 次の一手
-1. RRQ-003 の回答を RVW-003 に記録 → OK なら CR-001〜008 を done、REQ-008〜015 を verified
+1. RRQ-003 の回答を RVW-003 に記録 → OK なら CR-001〜010 を done、REQ-008〜017 を verified
 2. 要望は `change-request` で新しい CR に

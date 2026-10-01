@@ -27,6 +27,15 @@ export function cooldown(kind: ObjectKind, level: number): number {
   }
 }
 
+/**
+ * CR-009: 点・倍率だけのオブジェクトは「ボール × オブジェクト」単位で再発動を制限する
+ * （オブジェクト単位だとボールが大量のとき大半の接触が捨てられる）。
+ * お金・特殊効果を持つものは経済と連鎖を守るためオブジェクト単位のまま
+ */
+export function perBallCooldown(kind: ObjectKind): boolean {
+  return kind === "peg" || kind === "bumper" || kind === "mult";
+}
+
 export const BOMB_RADIUS = 120;
 
 export function computeHit(kind: ObjectKind, level: number, rng: Rng): HitOutcome {

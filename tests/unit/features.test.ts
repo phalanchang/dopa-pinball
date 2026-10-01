@@ -270,3 +270,57 @@ describe("CR-001 ボール上限の撤廃（REQ-008）", () => {
     expect(perStep * 2).toBeLessThan(16);
   });
 });
+
+describe("CR-009 ボール大量時の倍率とスロー（REQ-016）", () => {
+  it("ボール 120 個でも、倍率ピンに触れたボールには全部倍率が付く", () => {
+    const g = quiet();
+    g.newGame("mike");
+    for (const o of g.run.objects.slice(0, 4)) o.kind = "mult";
+    g.syncColliders();
+    g.targetReached = true;
+    g.run.ballsLeft = 999;
+    g.run.autoFlipperOwned = true;
+    g.autoOn = true;
+    const touched = new Set<number>();
+    const act = g.activate.bind(g);
+    g.activate = (id, b, d) => {
+      if (d === 0 && b && g.run.objects.find((o) => o.id === id)?.kind === "mult") touched.add(b.id);
+      act(id, b, d);
+    };
+    for (let i = 0; i < 120; i++) g.world.spawnAt(40 + (i % 18) * 21, 100 + Math.floor(i / 18) * 24, 0, 0);
+    for (let t = 0; t < 5; t += 1 / 120) g.update(1 / 120);
+    const hit = g.world.balls.filter((b) => touched.has(b.id));
+    expect(hit.length).toBeGreaterThan(20);
+    expect(hit.every((b) => b.mult > 1)).toBe(true);
+  });
+
+  it("コインのお金はボールが大量でもオブジェクト単位で制限される", () => {
+    const g = quiet();
+    g.newGame("tora");
+    const coin = g.run.objects.find((o) => o.kind === "coin");
+    if (!coin) throw new Error("coin がない");
+    const balls = Array.from({ length: 50 }, (_, i) => g.world.spawnAt(10 + i, 100, 0, 0));
+    for (const b of balls) g.activate(coin.id, b, 0);
+    expect(g.run.money).toBe(1);
+  });
+
+  it("終盤（Lv25）でもヒットストップでスローになっている時間は 1 割未満", () => {
+    const g = quiet();
+    g.newGame("mike");
+    for (const o of g.run.objects) o.level = 25;
+    g.syncColliders();
+    g.targetReached = true;
+    g.run.ballsLeft = 999;
+    g.run.autoFlipperOwned = true;
+    g.autoOn = true;
+    for (let i = 0; i < 30; i++) g.world.spawnAt(40 + (i % 18) * 21, 100 + Math.floor(i / 18) * 24, 0, 0);
+    let stopped = 0;
+    let total = 0;
+    for (let t = 0; t < 10; t += 1 / 120) {
+      if (g.fx.hitStop > 0) stopped++;
+      total++;
+      g.update(1 / 120);
+    }
+    expect(stopped / total).toBeLessThan(0.1);
+  });
+});

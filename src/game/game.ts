@@ -5,7 +5,7 @@ import { type Ball, type PhysEvent, World } from "../physics/world";
 import { Fx } from "../render/fx";
 import { CATALOG, type ObjectInstance, type ObjectKind } from "./catalog";
 import { CHARACTERS, type CharacterId } from "./characters";
-import { BOMB_RADIUS, computeHit, cooldown, zapTargets } from "./effects";
+import { BOMB_RADIUS, computeHit, cooldown, perBallCooldown, zapTargets } from "./effects";
 import { submitBest } from "./records";
 import {
   COMBO_WINDOW,
@@ -85,7 +85,8 @@ export class Game {
   timeLeft: number | null = null;
   private manual = { L: false, R: false };
   private autoHold = { L: -1, R: -1 };
-  private objCd = new Map<number, number>();
+  /** 再発動クールダウン。キーは "objId" または "objId:ballId"（CR-009） */
+  private objCd = new Map<string, number>();
   private endTimer = -1;
   private lastTick = -1;
 
@@ -256,7 +257,12 @@ export class Game {
       this.combo = 0;
       this.listener.hud();
     }
-    sound.intensity = Math.min(1, this.combo / 15 + (this.skillTime > 0 ? 0.5 : 0));
+    let maxMult = 1;
+    for (const b of this.world.balls) if (b.mult > maxMult) maxMult = b.mult;
+    sound.intensity = Math.min(
+      1,
+      Math.max(this.combo / 15, (maxMult - 1) / 8) + (this.skillTime > 0 ? 0.5 : 0),
+    );
     this.updateSkill(dt);
     this.updateAuto(dt);
     if (this.updateTimer(dt)) return;
@@ -410,7 +416,7 @@ export class Game {
       this.fx.doFlash(0.5, "#a7f3d0");
       this.fx.text(221, 330, "TARGET CLEAR!", "#6ee7b7", 44);
       for (let i = 0; i < 5; i++) this.fx.burst(60 + i * 80, 300, "#6ee7b7", 30, 420);
-      this.fx.addHitStop(0.2);
+      this.fx.addHitStop(0.2, true);
       this.listener.mascot("happy", "目標達成にゃ！");
       // 目標到達で即クリア（演出の余韻を残して終了）
       this.endTimer = 1.6;
@@ -422,9 +428,10 @@ export class Game {
   activate(objId: number, ball: Ball | null, depth: number): void {
     const o = this.run.objects.find((x) => x.id === objId);
     if (!o || o.slot === STORAGE) return;
-    if ((this.objCd.get(o.id) ?? -1) > this.time) return;
+    const cdKey = ball && depth === 0 && perBallCooldown(o.kind) ? `${o.id}:${ball.id}` : `${o.id}`;
+    if ((this.objCd.get(cdKey) ?? -1) > this.time) return;
     const cdMul = o.kind === "split" && this.run.character === "kuro" ? 0.5 : 1;
-    this.objCd.set(o.id, this.time + cooldown(o.kind, o.level) * cdMul);
+    this.objCd.set(cdKey, this.time + cooldown(o.kind, o.level) * cdMul);
     const pos = SLOTS[o.slot];
     const def = CATALOG[o.kind];
     const out = computeHit(o.kind, o.level, this.rng);
@@ -435,6 +442,7 @@ export class Game {
     if (out.multAdd && ball) {
       ball.mult = Math.min(MAX_BALL_MULT, ball.mult + out.multAdd);
       this.fx.text(pos.x, pos.y + 20, `×${ball.mult.toFixed(1)}`, "#c4b5fd", 20);
+      sound.play("multup", 0, ball.mult);
     }
     // コンボはボールの直接ヒットだけで加算（連鎖では増やさない）
     const pts = this.addScore(out.base, ball, pos.x, pos.y, depth === 0 && ball !== null);
@@ -444,11 +452,15 @@ export class Game {
       this.fx.burst(pos.x, pos.y, "#facc15", 6 + Math.min(20, out.money * 3), 300, 3, 600);
       this.listener.hud();
     }
-    this.fx.burst(pos.x, pos.y, def.color, Math.min(40, 8 + pts / 8), 200 + Math.min(300, pts));
-    this.fx.ring(pos.x, pos.y, def.color, def.radius + 18 + Math.min(40, pts / 10));
-    sound.play(SFX_BY_KIND[o.kind], this.combo);
-    if (pts >= 200) {
-      this.fx.addShake(Math.min(14, pts / 60));
+    const lite = this.world.balls.length > 60;
+    this.fx.burst(pos.x, pos.y, def.color, Math.min(lite ? 10 : 40, 8 + pts / 8), 200 + Math.min(300, pts));
+    if (!lite) this.fx.ring(pos.x, pos.y, def.color, def.radius + 18 + Math.min(40, pts / 10));
+    // CR-010: ボールの倍率でヒット音が派手に、獲得ポイントの桁で段階的な音
+    sound.play(SFX_BY_KIND[o.kind], this.combo, ball?.mult ?? 1);
+    if (depth === 0) sound.score(pts);
+    const big = Math.max(200, target(this.run) / 20);
+    if (pts >= big) {
+      this.fx.addShake(Math.min(14, (pts / big) * 3));
       this.fx.addHitStop(0.04);
     }
     if (this.combo > 0 && this.combo % 10 === 0 && depth === 0) {
@@ -462,7 +474,7 @@ export class Game {
       this.fx.text(pos.x, pos.y - 50, "JACKPOT!!", "#fde047", 42);
       this.fx.doFlash(0.6, "#fde047");
       this.fx.addShake(16);
-      this.fx.addHitStop(0.12);
+      this.fx.addHitStop(0.12, true);
       for (let i = 0; i < 3; i++) this.fx.ring(pos.x, pos.y, "#fde047", 80 + i * 40, 6, 0.5 + i * 0.1);
       this.fx.burst(pos.x, pos.y, "#fde047", 80, 520, 4);
       this.listener.mascot("wow", "じゃ、じゃっくぽっとにゃーー！！");
@@ -492,7 +504,7 @@ export class Game {
     const R = this.bombRadius();
     this.fx.doFlash(0.45, "#fb923c");
     this.fx.addShake(14);
-    this.fx.addHitStop(0.07);
+    this.fx.addHitStop(0.07, true);
     this.fx.ring(p.x, p.y, "#fdba74", R, 8, 0.45);
     this.fx.ring(p.x, p.y, "#fff7ed", R * 0.6, 4, 0.3);
     this.fx.burst(p.x, p.y, "#fb923c", 60, 480, 4);

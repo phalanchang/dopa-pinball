@@ -326,7 +326,7 @@ export class Renderer {
     const many = g.world.balls.length > 40;
     for (const b of g.world.balls) {
       const hot = b.mult > 1;
-      const col = hot ? `hsl(${280 - Math.min(9, b.mult - 1) * 25}, 95%, 65%)` : "#e0f2fe";
+      const col = hot ? multColor(b.mult) : "#e0f2fe";
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       b.trail.forEach((p, i) => {
@@ -341,15 +341,20 @@ export class Renderer {
       ctx.save();
       ctx.shadowColor = col;
       ctx.shadowBlur = many ? 0 : hot ? 22 : 12;
+      // CR-009: 倍率ボールは発光に頼らず本体の色で示す（大量時は発光を省くため）
       const grad = ctx.createRadialGradient(b.x - 3, b.y - 3, 1, b.x, b.y, b.r);
       grad.addColorStop(0, "#ffffff");
-      grad.addColorStop(0.5, "#cbd5e1");
-      grad.addColorStop(1, "#475569");
+      grad.addColorStop(0.5, hot ? col : "#cbd5e1");
+      grad.addColorStop(1, hot ? multDark(b.mult) : "#475569");
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.r, 0, TAU);
       ctx.fill();
-      if (hot && !many) {
+      if (hot && many) {
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      } else if (hot) {
         ctx.strokeStyle = col;
         ctx.lineWidth = 2;
         ctx.stroke();
@@ -362,6 +367,17 @@ export class Renderer {
       ctx.restore();
     }
   }
+}
+
+/** 倍率が高いほど濃く・派手な色（×20 で頂点） */
+export function multColor(mult: number): string {
+  const t = Math.min(1, (mult - 1) / 19);
+  return `hsl(${Math.round(280 - t * 330)}, 95%, ${Math.round(65 - t * 10)}%)`;
+}
+
+function multDark(mult: number): string {
+  const t = Math.min(1, (mult - 1) / 19);
+  return `hsl(${Math.round(280 - t * 330)}, 90%, 25%)`;
 }
 
 function shade(hex: string): string {

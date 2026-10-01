@@ -21,7 +21,20 @@ export type Sfx =
   | "lift"
   | "kicker"
   | "timeup"
-  | "levelup";
+  | "levelup"
+  | "multup";
+
+/** 倍率で音を重ねる対象のヒット音と、その基音 */
+const HIT_SFX = new Set<Sfx>(["hit", "peg", "coin", "mult", "zap", "bomb", "split"]);
+const HIT_BASE: Partial<Record<Sfx, number>> = {
+  hit: 440,
+  peg: 660,
+  coin: 988,
+  mult: 523,
+  zap: 880,
+  bomb: 220,
+  split: 300,
+};
 
 export class Sound {
   private ctx: AudioContext | null = null;
@@ -33,6 +46,7 @@ export class Sound {
   private nextNoteTime = 0;
   private step = 0;
   private lastPlay = new Map<Sfx, number>();
+  private lastTier = new Map<number, number>();
   muted = false;
   intensity = 0;
 
@@ -122,8 +136,8 @@ export class Sound {
     src.stop(t + dur + 0.02);
   }
 
-  /** combo でピッチが上がる */
-  play(name: Sfx, combo = 0): void {
+  /** combo でピッチが上がる。mult（ボールの倍率）が高いほどヒット音に音が重なる（CR-010） */
+  play(name: Sfx, combo = 0, mult = 1): void {
     const ctx = this.ctx;
     if (!ctx) return;
     // 同一 SFX の鳴らし過ぎ防止（25ms）
@@ -131,6 +145,7 @@ export class Sound {
     if ((this.lastPlay.get(name) ?? 0) > now - 0.025) return;
     this.lastPlay.set(name, now);
     const up = 2 ** (Math.min(combo, 24) / 12);
+    if (mult >= 2 && HIT_SFX.has(name)) this.multLayer((HIT_BASE[name] ?? 440) * up, mult);
     switch (name) {
       case "hit":
         this.tone(440 * up, 0.12, "square", 0.18);
@@ -197,6 +212,14 @@ export class Sound {
         this.noise(0.9, 0.35, 8000, 0, "highpass", 2000);
         this.tone(80, 0.6, "sine", 0.6, 0, 40);
         break;
+      case "multup": {
+        // 倍率が高いほど高い「パワーアップ音」（×1→×20 で約 2 オクターブ上がる）
+        const f = 330 * 2 ** ((Math.log2(Math.max(1, mult)) * 1.6 * 12) / 12 / 1.2);
+        this.tone(f, 0.12, "sawtooth", 0.07, 0, f * 2);
+        this.tone(f * 1.5, 0.1, "triangle", 0.08, 0.03);
+        if (mult >= 10) this.tone(f * 2, 0.16, "square", 0.05, 0.06);
+        break;
+      }
       case "levelup":
         this.tone(660 * up, 0.08, "square", 0.12);
         this.tone(990 * up, 0.12, "square", 0.12, 0.04);
@@ -218,6 +241,52 @@ export class Sound {
         break;
       case "gameover":
         [392, 330, 262, 196].forEach((f, i) => this.tone(f, 0.35, "triangle", 0.25, i * 0.25));
+        break;
+    }
+  }
+
+  /** 倍率に応じてヒット音に倍音・和音・きらめきを重ねる（CR-010） */
+  private multLayer(base: number, mult: number): void {
+    this.tone(base * 2, 0.1, "triangle", 0.07);
+    if (mult >= 4) this.tone(base * 3, 0.12, "square", 0.045, 0.02);
+    if (mult >= 8) {
+      this.tone(base * 4, 0.16, "sawtooth", 0.035, 0.04);
+      this.noise(0.12, 0.07, 9000, 0, "highpass");
+    }
+    if (mult >= 15) [5, 6, 8].forEach((h, i) => this.tone(base * h, 0.2, "triangle", 0.03, 0.05 + i * 0.025));
+  }
+
+  /**
+   * 1 回の獲得ポイントの桁に応じて、段階的に派手な音を重ねる（CR-010）。
+   * 段階ごとに最小間隔を設け、ボール大量時にうるさくなりすぎないようにする
+   */
+  score(pts: number): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const tier = pts >= 100_000 ? 4 : pts >= 10_000 ? 3 : pts >= 1_000 ? 2 : pts >= 100 ? 1 : 0;
+    if (tier === 0) return;
+    const now = ctx.currentTime;
+    const gap = [0, 0.06, 0.09, 0.15, 0.25][tier];
+    if ((this.lastTier.get(tier) ?? 0) > now - gap) return;
+    this.lastTier.set(tier, now);
+    switch (tier) {
+      case 1: // キラーン
+        this.tone(1568, 0.08, "sine", 0.1);
+        this.tone(2093, 0.12, "sine", 0.08, 0.04);
+        break;
+      case 2: // 和音のアルペジオ＋ドスッ
+        [1047, 1319, 1568].forEach((f, i) => this.tone(f, 0.14, "square", 0.07, i * 0.03));
+        this.tone(90, 0.2, "sine", 0.5, 0, 45);
+        break;
+      case 3: // ファンファーレ＋上昇ノイズ
+        [784, 988, 1175, 1568, 1976].forEach((f, i) => this.tone(f, 0.18, "sawtooth", 0.06, i * 0.035));
+        this.noise(0.35, 0.25, 600, 0, "bandpass", 8000);
+        this.tone(70, 0.3, "sine", 0.6, 0, 35);
+        break;
+      default: // 大和音＋ブーム＋クラッシュ
+        for (const f of [523, 659, 784, 1047, 1319, 1568]) this.tone(f, 0.7, "sawtooth", 0.045);
+        this.tone(55, 0.8, "sine", 0.8, 0, 30);
+        this.noise(1.0, 0.35, 5000, 0.02, "highpass");
         break;
     }
   }
@@ -269,6 +338,10 @@ export class Sound {
     // アルペジオ（16 分）
     const semi = chords[bar][s % 4] + (s >= 8 ? 12 : 0);
     this.tone(root * 2 * 2 ** (semi / 12), 0.1, "square", 0.07 + this.intensity * 0.05, at, undefined, bus);
+    // 盛り上がってきたら（コンボ・高倍率・スキル中）1 オクターブ上のリードを重ねる
+    if (this.intensity > 0.75 && s % 2 === 0) {
+      this.tone(root * 4 * 2 ** (semi / 12), 0.08, "sawtooth", 0.035, at, undefined, bus);
+    }
   }
 }
 

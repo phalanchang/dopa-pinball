@@ -180,7 +180,10 @@ test("REQ-008: ボールが大量でも遊べる（200 個）", async ({ page, e
     // 得点で即クリアして画面が隠れないよう、目標到達済み扱いにする
     window.__pinball.targetReached = true;
     const w = window.__pinball.world;
-    for (let i = 0; i < 200; i++) w.spawnAt(40 + (i % 18) * 21, 100 + Math.floor(i / 18) * 24, 0, 0);
+    // 半分のボールに ×1.5〜×20 の倍率を付ける（CR-009: 大量でも色で見分けられること）
+    for (let i = 0; i < 200; i++) {
+      w.spawnAt(40 + (i % 18) * 21, 100 + Math.floor(i / 18) * 24, 0, 0, i % 2 ? 1 : 1.5 + ((i * 7) % 19));
+    }
   });
   const fps = await page.evaluate(
     () =>
@@ -195,7 +198,7 @@ test("REQ-008: ボールが大量でも遊べる（200 個）", async ({ page, e
         requestAnimationFrame(tick);
       }),
   );
-  await evidence.capture(`200 個のボール（${Math.round(fps)} fps）`);
+  await evidence.capture(`200 個のボール・半分が倍率つき（${Math.round(fps)} fps）`);
   test.info().annotations.push({ type: "fps", description: String(fps) });
   expect(fps).toBeGreaterThan(20);
   expect(errors).toEqual([]);

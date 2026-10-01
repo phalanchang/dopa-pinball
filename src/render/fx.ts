@@ -51,6 +51,8 @@ export class Fx {
   flash = 0;
   flashColor = "#fff";
   hitStop = 0;
+  /** 普通のヒットによるヒットストップの再発までの秒数（終盤ずっとスローになるのを防ぐ） */
+  hitStopCd = 0;
 
   burst(x: number, y: number, color: string, count: number, speed = 260, size = 3, gravity = 400): void {
     for (let i = 0; i < count; i++) {
@@ -105,7 +107,12 @@ export class Fx {
     this.flashColor = color;
   }
 
-  addHitStop(sec: number): void {
+  /** force=false（普通のヒット）は 0.6 秒に 1 回まで。ジャックポット・ボムなどは force=true */
+  addHitStop(sec: number, force = false): void {
+    if (!force) {
+      if (this.hitStopCd > 0) return;
+      this.hitStopCd = 0.6;
+    }
     this.hitStop = Math.max(this.hitStop, sec);
   }
 
@@ -131,6 +138,7 @@ export class Fx {
     this.texts = this.texts.filter((t) => t.life > 0);
     for (const b of this.bolts) b.life -= dt;
     this.bolts = this.bolts.filter((b) => b.life > 0);
+    this.hitStopCd -= dt;
     this.shake = Math.max(0, this.shake - dt * 40);
     this.flash = Math.max(0, this.flash - dt * 3);
   }
