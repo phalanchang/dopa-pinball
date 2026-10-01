@@ -1,4 +1,5 @@
 // FNC-007 猫マスコット（Canvas 描画）とセリフ吹き出し。女の子画像の差し込み口もここ
+import HEROINES from "virtual:heroines";
 import type { Palette } from "../game/characters";
 import { CHARACTERS } from "../game/characters";
 import type { Mood } from "../game/game";
@@ -201,17 +202,17 @@ export function drawCat(
 }
 
 /**
- * 女の子画像の差し込み口（別 PJ で作成）。`public/assets/heroine-<キャラID>.png` → `heroine.png` の順に探し、
- * あれば表示する
+ * 女の子画像の差し込み口（別 PJ で作成）。`public/assets/heroine-<キャラID>.png` → `heroine.png` の順に、
+ * ビルド時に存在が分かっているものだけ表示する（無い画像を読みに行って 404 を出さない）
  */
 export function loadHeroine(img: HTMLImageElement, frame: HTMLElement, id: string): void {
-  const srcs = [`./assets/heroine-${id}.png`, "./assets/heroine.png"];
-  let i = 0;
+  const file = [`heroine-${id}.png`, "heroine.png"].find((f) => HEROINES.includes(f));
+  if (!file) {
+    frame.classList.remove("has-image");
+    img.removeAttribute("src");
+    return;
+  }
   img.onload = () => frame.classList.add("has-image");
-  img.onerror = () => {
-    i++;
-    if (i < srcs.length) img.src = srcs[i];
-    else frame.classList.remove("has-image");
-  };
-  img.src = srcs[0];
+  img.onerror = () => frame.classList.remove("has-image");
+  img.src = `./assets/${file}`;
 }

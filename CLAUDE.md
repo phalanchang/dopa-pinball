@@ -25,6 +25,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `lint` / `lint:fix` | Biome（`src` `tests`）。**CRLF が混ざると format エラー** → `lint:fix` で直る |
 | `typecheck` / `test` | tsc / Vitest（`tests/unit/**` のみ） |
 | `e2e` | Playwright（webServer で Vite を port 5199 に自動起動） |
+| `dev:cf` | ビルドして `wrangler dev` で dist/ を配る（本番と同じ配り方、http://localhost:8787） |
+| `e2e:cf` | E2E を `dev:cf` 上で流す（Vite の開発サーバーは無いファイルにも 200 を返すので、404 系の問題はこちらでしか出ない） |
+| `deploy` | Cloudflare へ公開。**AI は実行しない（login も）**。必ず `pnpm run deploy`（`pnpm deploy` は別物）。`predeploy` が未コミットチェック → build を走らせる |
 | `sim` | `SIM=1 vitest run` → `tests/sim/`。`balance.test.ts` は 4 キャラの通しプレイ（到達ラウンド・下部滞在率）、`facilities.test.ts` は同じ盤面で施設ごとの効果（下部滞在率・ヒット/分）。盤面形状や施設・物理を変えたら回して比較する |
 
 - 単体テスト 1 本: `corepack pnpm exec vitest run tests/unit/physics.test.ts -t "フリッパー"`
@@ -32,6 +35,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - E2E はページを `/?debug` で開くと `window.__pinball`（`Game` インスタンス）と `window.__slots`（スロット座標）が公開される。`debugForceEnd(true|false)` でクリア／ゲームオーバー、`debugJumpRound(n)` で任意ラウンドへ。E2E の共通処理（タイトル → キャラ選択）は `tests/e2e/helpers.ts`
 - E2E 証跡は `IT/evidence/<TS>/`（`tests/e2e/evidence-fixture.ts` の `evidence.capture()`、teardown が `試験ケース一覧.md` を生成。Git 管理外）
 - Windows 側 Python でファイルを書くときは `newline="\n"` を指定（`.gitattributes` で LF 固定）
+- 公開まわり（`wrangler.jsonc` / `scripts/predeploy-check.mjs` / `DEPLOY.html` / `PLACED.md` / `.dev.vars.example`）は cf_workers_lab の deploy-kit が配置したもの。直したいときは lab 側へ依頼する（このプロジェクトから書き換えない）
+- `git add -A` の前に `git status` で、自分が作っていないファイル（人間やキットが置いたもの）が混ざっていないか見る
 
 ## アーキテクチャ
 
@@ -46,7 +51,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `src/physics/world.ts` は施設の物理も持つ（`world.facilities` は `syncColliders()` で `run.facilities` からコピー）。ボールリフトは `ball.liftTime`（最後のオブジェクトヒットからの秒数）が閾値を超えたら上部へワープ（その場で打ち上げるとスリングの角で戻ることがある）、ファンは一回ごとの吹き返し（`ball.fanCd`）。常時力をかける方式はボールが浮いたまま止まるので不可（FNC-009 の経緯）
 - `src/render/` — `renderer.ts`（盤面描画。`drawObject` はショップのアイコンと配置エディタでも共用。ボール 40 個超で発光・残像を省く）、`fx.ts`（パーティクル・リング・浮遊テキスト・稲妻・揺れ・フラッシュ・ヒットストップ）
 - `src/audio/audio.ts` — Web Audio 合成の SFX（名前 `Sfx` 単位 → 将来 sound_studio 素材へ差し替える単位）と先読みスケジューラの BGM。`unlock()` はユーザー操作内で呼ぶ
-- `src/ui/` — `screens.ts`（HUD・操作バーとタイトル/キャラ選択/結果/ショップ（3 タブ）/ゲームオーバーの DOM オーバーレイ。`tick()` は毎フレーム呼ばれスキルゲージと残り時間を更新）、`editor.ts`（ショップ強化タブの盤面エディタ: タップ＝強化・長押し＝連続強化・ドラッグ＝付け替え。`fit()` でショップが 1 画面に収まる大きさにする＝スクロールを出さないのが要件 REQ-015）、`mascot.ts`（`drawCat` でキャラの毛色の猫を描く。女の子画像は `public/assets/heroine-<id>.png` → `heroine.png`）
+- `src/ui/` — `screens.ts`（HUD・操作バーとタイトル/キャラ選択/結果/ショップ（3 タブ）/ゲームオーバーの DOM オーバーレイ。`tick()` は毎フレーム呼ばれスキルゲージと残り時間を更新）、`editor.ts`（ショップ強化タブの盤面エディタ: タップ＝強化・長押し＝連続強化・ドラッグ＝付け替え。`fit()` でショップが 1 画面に収まる大きさにする＝スクロールを出さないのが要件 REQ-015）、`mascot.ts`（`drawCat` でキャラの毛色の猫を描く。女の子画像は `public/assets/heroine-<id>.png` → `heroine.png`。有無はブラウザから確かめず、`vite.config.ts` のプラグインがビルド時に作る `virtual:heroines` の一覧で判定する＝本番で 404 を出さない）
 - ソースのコメントに設計 ID（FNC-/DAT-/SCR-）を書いている。挙動を変えたら対応する `docs/design/*.md` も更新する
 
 ## ドキュメント規約（ID 連鎖型）

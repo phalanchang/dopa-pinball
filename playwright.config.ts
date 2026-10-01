@@ -16,9 +16,11 @@ export default defineConfig({
     viewport: { width: 1100, height: 900 },
   },
   webServer: {
-    command: `pnpm exec vite --port ${PORT} --strictPort`,
+    // E2E_CF=1（`pnpm e2e:cf`）なら本番と同じ配り方（wrangler dev が dist/ を配る）で試験する
+    command: process.env.E2E_CF ? "pnpm run dev:cf" : `pnpm exec vite --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1100, height: 900 } } }],
 });

@@ -22,6 +22,11 @@ wsl bash -lc 'source ~/.nvm/nvm.sh && cd /mnt/c/code/20261001_pinball_game && co
 - sim: `pnpm sim`（通しプレイの到達ラウンド ＋ 施設ごとの下部滞在率・ヒット数）
 - 未検証（手動）: 効果音・BGM、スマホでのドラッグ操作、キャラ間のバランス、女の子画像の差し込み
 
+## 公開（Cloudflare Workers・deploy-kit v1.1、2026-10-01 配置）
+- URL: https://pinball-game.phalanchang.workers.dev（手順は `DEPLOY.html`）
+- AI 側で確認済み: キットの内容 / `pnpm run deploy` で predeploy（未コミットチェック → build）が走ること / wrangler 導入 / `dev:cf` 上で E2E 11 件 pass
+- **残り（人間）**: `wrangler whoami`（未ログインなら `wrangler login`）→ `corepack pnpm run deploy` → URL で 1 戦
+
 ## 改修案件
 | CR | 狙い | size | 要件 | 状態 |
 |---|---|---|---|---|
