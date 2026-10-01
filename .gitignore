@@ -43,6 +43,8 @@ test-results/
 
 # Evidence (E2E スクショ。サイズが大きいので Git に入れない)
 IT/evidence/
+# プロモ動画（pnpm promo の出力。大きいので Git に入れない）
+IT/promo/
 
 # Cloudflare / wrangler（deploy-kit）— 生成物と秘密をコミット対象から外す
 .wrangler/

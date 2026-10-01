@@ -39,6 +39,7 @@ const HIT_BASE: Partial<Record<Sfx, number>> = {
 export class Sound {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
+  private out!: DynamicsCompressorNode;
   private sfxBus!: GainNode;
   private bgmBus!: GainNode;
   private noiseBuf!: AudioBuffer;
@@ -65,6 +66,7 @@ export class Sound {
     this.master = ctx.createGain();
     this.master.gain.value = this.muted ? 0 : 0.8;
     const comp = ctx.createDynamicsCompressor();
+    this.out = comp;
     this.master.connect(comp).connect(ctx.destination);
     this.sfxBus = ctx.createGain();
     this.sfxBus.gain.value = 0.55;
@@ -75,6 +77,14 @@ export class Sound {
     this.noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+
+  /** 録音用（プロモ動画の収録）: スピーカーへ出ている音と同じものを MediaStream で取り出す */
+  captureStream(): MediaStream | null {
+    if (!this.ctx) return null;
+    const dest = this.ctx.createMediaStreamDestination();
+    this.out.connect(dest);
+    return dest.stream;
   }
 
   setMuted(m: boolean): void {

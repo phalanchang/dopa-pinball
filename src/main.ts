@@ -163,5 +163,5 @@ requestAnimationFrame(frame);
 
 // ---- E2E / デバッグ用フック（?debug のときだけ） ----
 if (new URLSearchParams(location.search).has("debug")) {
-  Object.assign(window, { __pinball: game, __slots: SLOTS });
+  Object.assign(window, { __pinball: game, __slots: SLOTS, __sound: sound });
 }

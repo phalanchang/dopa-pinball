@@ -28,6 +28,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `dev:cf` | ビルドして `wrangler dev` で dist/ を配る（本番と同じ配り方、http://localhost:8787） |
 | `e2e:cf` | E2E を `dev:cf` 上で流す（Vite の開発サーバーは無いファイルにも 200 を返すので、404 系の問題はこちらでしか出ない） |
 | `deploy` | Cloudflare へ公開。**AI は実行しない（login も）**。必ず `pnpm run deploy`（`pnpm deploy` は別物）。`predeploy` が未コミットチェック → build を走らせる |
+| `promo` | ツイート用プロモ動画を収録（`tests/promo/promo.spec.ts`・`playwright.promo.config.ts`）。CDP screencast で 1 コマずつ取り込み、音は `?debug` の `__sound.captureStream()` を MediaRecorder で録って ffmpeg（WSL の `/usr/bin/ffmpeg`）で MP4 化 → `IT/promo/<TS>/`（Git 管理外） |
 | `sim` | `SIM=1 vitest run` → `tests/sim/`。`balance.test.ts` は 4 キャラの通しプレイ（到達ラウンド・下部滞在率）、`facilities.test.ts` は同じ盤面で施設ごとの効果（下部滞在率・ヒット/分）。盤面形状や施設・物理を変えたら回して比較する |
 
 - 単体テスト 1 本: `corepack pnpm exec vitest run tests/unit/physics.test.ts -t "フリッパー"`
