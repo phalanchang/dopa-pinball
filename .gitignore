@@ -49,3 +49,6 @@ IT/promo/
 # Cloudflare / wrangler（deploy-kit）— 生成物と秘密をコミット対象から外す
 .wrangler/
 .dev.vars
+
+# 人間の一次ソース（メモ・レビュー）。公開リポジトリには含めず、ローカルだけに置く（2026-11-28）
+docs/human/
