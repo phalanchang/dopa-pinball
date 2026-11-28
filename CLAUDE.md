@@ -81,7 +81,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **レビュー関門**: `draft→reviewed` はチェックリスト全項目に照らし RVW 記録を残す（記録なきレビューは未実施）。Must は人間レビュー必須。**人間レビューの依頼は RRQ（依頼書）1枚＋HTML パスで行い、open の間は先へ進まない**。HTML 化は `python docs/build-html.py`
 - **改修は CR で起票**: 開発中の「こうしたい/直したい」は `change-request` スキルで `docs/changes/CR-###.md` に起票してから進める。単純なタスク追加は `task-intake` スキルで WBS へ
 - **会話で詰めた内容は docs に反映してから進む**: チャットで固めた手順・比較・決定は、対応する成果物（REQ/ADR/TSK 等）に書いてビルドしてから実行する
-- **`docs/human/` は AI 不可侵**（人間の一次ソース。読み取りのみ）
+- **`docs/human/` は AI 不可侵**（人間の一次ソース。読み取りのみ）。公開リポジトリには含めない（`.gitignore` 済み・過去の履歴からも除去済み）
 - 各フェーズ末でコミットし `docs/logs/RESUME.md` を最新化（中断耐性）。夜間自走は暫定合意 🟦 で進め、朝レビューで確定
 - 現状は `docs/logs/RESUME.md` を見る。要望は CR として起票する
 

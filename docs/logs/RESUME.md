@@ -1,6 +1,6 @@
 # 再開ポイント（現在地・常に最新）
 
-- **最終更新**: 2026-10-01
+- **最終更新**: 2026-11-28
 - **規約バージョン**: conventions v0.7（フル）
 
 ## いまどこ
@@ -25,9 +25,14 @@ wsl bash -lc 'source ~/.nvm/nvm.sh && cd /mnt/c/code/20261001_pinball_game && co
 ## 公開（Cloudflare Workers・deploy-kit v1.1、2026-10-01 配置）
 - URL: https://pinball-game.phalanchang.workers.dev（手順は `DEPLOY.html`）
 - AI 側で確認済み: キットの内容 / `pnpm run deploy` で predeploy（未コミットチェック → build）が走ること / wrangler 導入 / `dev:cf` 上で E2E 11 件 pass
-- **初回公開 済（2026-10-01、人間が実行）**: コミット 4da8b91 / Version ID `b83a4e84-aa06-4f80-b470-dcfba1c4075d`。公開 URL の index・JS・CSS が 200、JS はローカルビルドと同サイズ（AI が curl で確認）
+- **初回公開 済（2026-10-01、人間が実行）**: コミット aa2bc06（2026-11-28 の履歴作り直し前は 4da8b91）/ Version ID `b83a4e84-aa06-4f80-b470-dcfba1c4075d`。公開 URL の index・JS・CSS が 200、JS はローカルビルドと同サイズ（AI が curl で確認）
 - 次回からの公開: WSL で `source ~/.nvm/nvm.sh` → commit → `corepack pnpm run deploy`（nvm を読み込まないと Windows 側の corepack が呼ばれて失敗する）
 - 残り（人間）: 公開 URL で PC・スマホとも 1 戦（DEPLOY.html 手順 6）
+
+## GitHub（2026-11-28 公開）
+- 公開リポジトリ: https://github.com/phalanchang/dopa-pinball（MIT）
+- `docs/human/`（人間のメモ）は Git 管理外にし、過去の全コミットからも取り除いてから公開（ファイルはローカルにのみ残る）
+- 履歴の作り直しでコミット番号が全部変わった。作り直し前の履歴はローカルの `backup/before-public` ブランチに残している（**push しない**）
 
 ## 改修案件
 | CR | 狙い | size | 要件 | 状態 |
