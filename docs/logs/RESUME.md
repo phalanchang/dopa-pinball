@@ -56,6 +56,7 @@ wsl bash -lc 'source ~/.nvm/nvm.sh && cd /mnt/c/code/20261001_pinball_game && co
 | CR-015 | オブジェクトに宝石ソケット・宝石で追加効果 | M | REQ-021 | build（RRQ-008 承認済み → RVW-008。Issue #7） |
 | CR-013 | オートスキル（スキルの自動発動）をショップで買える | M | REQ-019 | verify（実装済み。試遊待ち） |
 | CR-016 | スキルスロット（固定スキル＋追加スキル枠） | M | REQ-022 | verify（RVW-009 承認・実装済み・PR #11） |
+| CR-017 | バージョン選択（クラシックを /classic/ に残し、ベスト記録を版別に） | M | REQ-023 | verify（RVW-010 承認・実装済み。本番公開はユーザー判断） |
 
 ## 参考（環境の既知事実のみ）
 - 前身 PJ `C:/code/20260626_pingball` は空（流用なし）
