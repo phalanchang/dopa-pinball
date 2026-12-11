@@ -49,6 +49,7 @@ wsl bash -lc 'source ~/.nvm/nvm.sh && cd /mnt/c/code/20261001_pinball_game && co
 | CR-009 | ボール大量時も倍率が乗る・見分けられる・スロー解消 | S | REQ-016 | verify |
 | CR-010 | 倍率・獲得ポイントで音が派手に | S | REQ-017 | verify |
 | CR-011 | 設計書を Cloudflare Pages の /docs/ で公開 | S | （運用） | verify（PR プレビュー確認待ち） |
+| CR-016 | スキルスロット（固定スキル＋追加スキル枠） | M | REQ-022 | design（RRQ-009 承認待ち・Issue #10） |
 
 ## 参考（環境の既知事実のみ）
 - 前身 PJ `C:/code/20260626_pingball` は空（流用なし）
