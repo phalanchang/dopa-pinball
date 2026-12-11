@@ -1,4 +1,4 @@
-// DAT-002 ラン状態と FNC-004 ショップ操作 / FNC-008 配置 / FNC-009 施設 / FNC-010 オートフリッパー
+// DAT-002 ラン状態と FNC-004 ショップ操作（購入・強化・売却） / FNC-008 配置 / FNC-009 施設 / FNC-010 オートフリッパー
 import { CATALOG, KINDS, MAX_LEVEL, type ObjectInstance, type ObjectKind } from "./catalog";
 import type { CharacterId } from "./characters";
 import {
@@ -13,6 +13,7 @@ import {
   AUTO_FLIPPER_PRICE,
   AUTO_SKILL_PRICE,
   BASE_BALLS,
+  SELL_RATE,
   extraBallCost,
   rerollCost,
   targetScore,
@@ -71,7 +72,8 @@ export function newRun(slotCount: number, character: CharacterId = "mike"): RunS
     nextId: 1,
     slotCount,
   };
-  for (const k of START_LAYOUT) place(s, k);
+  // CR-014: 開始時の物は定価で買った扱い（売れば定価の 7 割）
+  for (const k of START_LAYOUT) place(s, k, CATALOG[k].price);
   return s;
 }
 
@@ -99,9 +101,9 @@ export function freeSlot(s: RunState): number {
 }
 
 /** 空きスロットに置く。満杯なら倉庫へ */
-export function place(s: RunState, kind: ObjectKind): ObjectInstance {
+export function place(s: RunState, kind: ObjectKind, spent = 0): ObjectInstance {
   const slot = freeSlot(s);
-  const o: ObjectInstance = { id: s.nextId++, kind, level: 1, slot: slot < 0 ? STORAGE : slot };
+  const o: ObjectInstance = { id: s.nextId++, kind, level: 1, slot: slot < 0 ? STORAGE : slot, spent };
   s.objects.push(o);
   return o;
 }
@@ -161,7 +163,7 @@ export function buyItem(s: RunState, index: number): ActionResult {
   const cost = itemPrice(s, item);
   if (s.money < cost) return { ok: false, reason: "お金が足りない" };
   s.money -= cost;
-  place(s, item.kind);
+  place(s, item.kind, cost);
   item.sold = true;
   return { ok: true };
 }
@@ -177,7 +179,22 @@ export function upgradeObject(s: RunState, id: number): ActionResult {
   const cost = objectUpgradeCost(s, o);
   if (s.money < cost) return { ok: false, reason: "お金が足りない" };
   s.money -= cost;
+  o.spent += cost;
   o.level++;
+  return { ok: true };
+}
+
+/** CR-014: 売却額 = 払った額（購入＋強化費）× 70%、切り捨て */
+export function sellValue(o: ObjectInstance): number {
+  return Math.floor(o.spent * SELL_RATE);
+}
+
+/** CR-014: オブジェクトを手放して売却額を所持金に足す（盤上・倉庫どちらでも）。呼び出し側で syncColliders() */
+export function sellObject(s: RunState, id: number): ActionResult {
+  const i = s.objects.findIndex((x) => x.id === id);
+  if (i < 0) return { ok: false, reason: "対象なし" };
+  s.money += sellValue(s.objects[i]);
+  s.objects.splice(i, 1);
   return { ok: true };
 }
 

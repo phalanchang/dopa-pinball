@@ -1,0 +1,82 @@
+[
+ {
+  "file": "01-title.jpg",
+  "label": "タイトル",
+  "note": ""
+ },
+ {
+  "file": "02-select.jpg",
+  "label": "キャラ選択",
+  "note": ""
+ },
+ {
+  "file": "03-play-start.jpg",
+  "label": "プレイ開始（R1・発射前）",
+  "note": ""
+ },
+ {
+  "file": "04-play-skill.jpg",
+  "label": "プレイ中（スキル発動・多球）",
+  "note": "クロのスキルでボールが降っている"
+ },
+ {
+  "file": "05-result-clear.jpg",
+  "label": "ラウンドクリア",
+  "note": ""
+ },
+ {
+  "file": "06-shop-r1-poor.jpg",
+  "label": "ショップ R1・所持金 $0",
+  "note": "何も買えない・強化できない"
+ },
+ {
+  "file": "07-shop-r1-some.jpg",
+  "label": "ショップ R1・所持金 $12",
+  "note": "一部だけ買える／強化できる（▲）"
+ },
+ {
+  "file": "08-shop-mid.jpg",
+  "label": "ショップ R4・所持金 $85",
+  "note": "商品 1 つ売り切れ・オブジェクト 10 個"
+ },
+ {
+  "file": "09-shop-mid-upgraded.jpg",
+  "label": "ショップ R4・タップで強化した直後",
+  "note": "情報行に選んだオブジェクトの説明"
+ },
+ {
+  "file": "10-shop-facility-none.jpg",
+  "label": "施設タブ・未建設",
+  "note": ""
+ },
+ {
+  "file": "11-shop-late-rich.jpg",
+  "label": "ショップ R12・所持金 $48,250",
+  "note": "盤面満杯＋倉庫 4 個・高 Lv・Lv30（MAX）あり・シロ（2 割引）"
+ },
+ {
+  "file": "12-shop-late-poor.jpg",
+  "label": "ショップ R12・所持金 $3",
+  "note": "盤面満杯で何も強化できない"
+ },
+ {
+  "file": "13-shop-facility-built.jpg",
+  "label": "施設タブ・建設済み",
+  "note": "リフト Lv3・ファン MAX・キッカー Lv1・オート解放済み"
+ },
+ {
+  "file": "14-play-late.jpg",
+  "label": "プレイ R13（制限時間あり・施設あり）",
+  "note": ""
+ },
+ {
+  "file": "15-play-late-hurry.jpg",
+  "label": "プレイ R13（残り 10 秒を切った）",
+  "note": ""
+ },
+ {
+  "file": "16-gameover.jpg",
+  "label": "ゲームオーバー",
+  "note": ""
+ }
+]
