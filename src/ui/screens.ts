@@ -50,6 +50,8 @@ import {
   unsocketGem,
   upgradeObject,
 } from "../game/state";
+import { skillTipSeen } from "../game/tips";
+import { CLASSIC_PATH, VERSION, VERSION_LABEL } from "../game/version";
 import { drawGem, drawObject } from "../render/renderer";
 import { diffDescribe } from "./describe";
 import { PlacementEditor } from "./editor";
@@ -83,7 +85,7 @@ function cheapestUpgrade(run: RunState): ObjectInstance | null {
 function bestLine(): string {
   const b = loadBest();
   if (!b) return "";
-  return `<p class="best">ベスト記録: ラウンド ${b.round}（${CHARACTERS[b.character].name}・累計 ${b.totalScore.toLocaleString()}）</p>`;
+  return `<p class="best">ベスト記録（${VERSION_LABEL[VERSION]}）: ラウンド ${b.round}（${CHARACTERS[b.character].name}・累計 ${b.totalScore.toLocaleString()}）</p>`;
 }
 
 export class Screens {
@@ -134,7 +136,19 @@ export class Screens {
     const c = g.character;
     const btn = $("btn-skill");
     btn.style.setProperty("--char", c.color);
-    $("skill-name").textContent = g.skillTime > 0 ? `${c.skillName} ${g.skillTime.toFixed(1)}s` : c.skillName;
+    // CR-019 / FNC-022: タッチ端末はたまり具合と「タップ！」を文字でも出す（キーボード端末は「名前 S」）
+    let label = c.skillName;
+    if (g.skillTime > 0) label = `${c.skillName} ${g.skillTime.toFixed(1)}s`;
+    else if (g.touchUi)
+      label = g.skillReady
+        ? `⚡${c.skillName} タップ！`
+        : `⚡${c.skillName} ${Math.floor(g.skillCharge * 100)}%`;
+    $("skill-name").textContent = label;
+    const tip = $("skill-tip");
+    tip.textContent = g.touchUi
+      ? "ゲージ満タン！ここをタップでスキル発動"
+      : "ゲージ満タン！S キーかここをクリックでスキル発動";
+    tip.classList.toggle("hidden", !(g.skillReady && !skillTipSeen()));
     $("skill-fill").style.width = `${Math.round((g.skillTime > 0 ? 1 : g.skillCharge) * 100)}%`;
     btn.classList.toggle("ready", g.skillReady);
     btn.classList.toggle("active", g.skillTime > 0);
@@ -192,6 +206,8 @@ export class Screens {
       <p style="font-size:12px">ラウンド ${TIME_LIMIT_FROM_ROUND} から制限時間 ${TIME_LIMIT_SEC} 秒。どこまで進める？</p>
       ${bestLine()}
       <button class="btn" id="btn-start" type="button">START</button>
+      <p class="version-pick">いまは<b>${VERSION_LABEL[VERSION]}</b>。今までの版で遊ぶなら<br>
+        <a class="btn sub" id="btn-classic" href="${CLASSIC_PATH}">クラシック（今までの版）で遊ぶ</a></p>
     `);
     el.querySelector("#btn-start")?.addEventListener("click", onStart);
   }

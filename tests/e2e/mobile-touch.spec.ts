@@ -1,0 +1,69 @@
+// CR-019 / REQ-025: スマホ（タッチ端末）での拡大抑止とスキル操作の案内
+import { expect, test } from "./evidence-fixture";
+import { pickChar, start } from "./helpers";
+
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+test("REQ-025: タッチ端末ではページが拡大されない設定になっている", async ({ page }) => {
+  const errors: string[] = [];
+  await start(page, errors);
+  await pickChar(page, "kuro");
+  const ta = await page.evaluate(() => ({
+    skill: getComputedStyle(document.getElementById("btn-skill") as HTMLElement).touchAction,
+    hud: getComputedStyle(document.getElementById("hud") as HTMLElement).touchAction,
+    game: getComputedStyle(document.getElementById("game") as HTMLElement).touchAction,
+  }));
+  expect(ta.skill).toBe("manipulation");
+  expect(ta.hud).toBe("manipulation");
+  expect(ta.game).toBe("none");
+  // 盤面を素早く 2 回タップしても拡大されない（フリッパーは動く）
+  const box = await page.locator("#game").boundingBox();
+  if (!box) throw new Error("盤面が無い");
+  await page.evaluate(() => {
+    window.__pinball.world.balls[0].y = 300; // 発射待ちを外してフリッパー操作にする
+  });
+  await page.touchscreen.tap(box.x + 40, box.y + box.height - 60);
+  await page.touchscreen.tap(box.x + 40, box.y + box.height - 60);
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => window.visualViewport?.scale ?? 1)).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("REQ-025: スキルボタンにたまり具合とタップの案内が出て、初回は吹き出しが出る", async ({
+  page,
+  evidence,
+}) => {
+  const errors: string[] = [];
+  await start(page, errors);
+  await page.evaluate(() => localStorage.removeItem("dopa-pinball-skill-tip"));
+  await page.reload();
+  await pickChar(page, "kuro");
+  await expect(page.locator("#bubble")).toContainText("左右タップでフリッパー");
+  await expect(page.locator("#btn-skill small")).toBeHidden();
+  await page.evaluate(() => {
+    window.__pinball.skillCharge = 0.45;
+  });
+  await expect(page.locator("#skill-name")).toHaveText("⚡ねこだまし 45%");
+  await expect(page.locator("#skill-tip")).toBeHidden();
+  await page.evaluate(() => {
+    window.__pinball.skillCharge = 0.999;
+  });
+  await expect(page.locator("#skill-name")).toHaveText("⚡ねこだまし タップ！");
+  await expect(page.locator("#skill-tip")).toBeVisible();
+  await expect(page.locator("#skill-tip")).toContainText("ここをタップでスキル発動");
+  await expect(page.locator("#bubble")).toContainText("上のボタンをタップ");
+  await evidence.capture("スマホ: 初回の満タンで吹き出し");
+  await page.locator("#btn-skill").tap();
+  expect(await page.evaluate(() => window.__pinball.world.balls.length)).toBeGreaterThan(1);
+  await expect(page.locator("#skill-tip")).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem("dopa-pinball-skill-tip"))).toBe("1");
+  // 一度使えば以後は吹き出しが出ない
+  await page.reload();
+  await pickChar(page, "kuro");
+  await page.evaluate(() => {
+    window.__pinball.skillCharge = 1;
+  });
+  await expect(page.locator("#btn-skill")).toHaveClass(/ready/);
+  await expect(page.locator("#skill-tip")).toBeHidden();
+  expect(errors).toEqual([]);
+});
