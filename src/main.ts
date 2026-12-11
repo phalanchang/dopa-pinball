@@ -32,6 +32,12 @@ const game = new Game({
     ),
 });
 const screens = new Screens(game);
+// CR-019 / FNC-022: タッチ端末ならスキル案内などをタッチ向けにする（.touch-only と同じ判定）
+const touchMq = window.matchMedia("(hover: none)");
+game.touchUi = touchMq.matches;
+touchMq.addEventListener("change", (e) => {
+  game.touchUi = e.matches;
+});
 const renderer = new Renderer(canvas);
 
 /** タイトル → キャラ選択（CR-006） */
@@ -111,6 +117,21 @@ const pointerUp = (e: PointerEvent) => {
 canvas.addEventListener("pointerup", pointerUp);
 canvas.addEventListener("pointercancel", pointerUp);
 board.addEventListener("contextmenu", (e) => e.preventDefault());
+
+// ---- CR-019 / FNC-022: iOS Safari のダブルタップ拡大・ピンチ拡大を止める ----
+// キャンバス（盤面・配置エディタ）への素早い 2 連タップは拡大に使われるので touchstart を止める（入力は Pointer Events なので影響なし）。
+// ボタンの touchend は止めない（2 回目の押下が消え、ショップの連続購入・強化が効かなくなる）。ボタン側は CSS の touch-action で止める。
+document.addEventListener(
+  "touchstart",
+  (e) => {
+    if (e.target instanceof HTMLCanvasElement) e.preventDefault();
+  },
+  { passive: false },
+);
+for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
+  document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+}
+document.addEventListener("dblclick", (e) => e.preventDefault());
 
 // ---- スキル / オートフリッパーのボタン ----
 const skillBtn = document.getElementById("btn-skill") as HTMLButtonElement;
