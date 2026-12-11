@@ -23,6 +23,7 @@
 <ul>
 <li><code>classic/</code> … タグ <code>classic-v1</code> を <code>--base=/classic/</code> でビルドした静的ファイル（index.html・assets/）。手で直さない</li>
 <li>vite プラグイン <code>bundleClassic()</code>（<code>vite.config.ts</code>）: ビルドの最後に <code>classic/</code> → <code>dist/classic/</code> をコピーする。<code>publishDocs()</code> と違い <strong>Pages でも本番 Workers でも常にコピー</strong>（本番を公開したらクラシックも残るように）</li>
+<li>基準は classic-v1 ＝ コミット <strong>186a40c</strong>（main の初回公開版と同じ中身）。タグは GitHub に置けなかったので、スクリプトはタグが無ければコミット番号でビルドする（浅いクローンなら <code>git fetch --depth=50 origin main</code> してから）</li>
 <li>作り直す手順: <code>bash scripts/build-classic.sh</code>（タグ <code>classic-v1</code> を一時 worktree に取り出し、リポジトリの node_modules を借りて <code>vite build --base=/classic/</code> → 戻るリンクとタイトルを足して <code>classic/</code> を丸ごと置き換え。<code>classic/BUILT_FROM.txt</code> に元のタグとコミットを書く）</li>
 <li>クラシックの index.html にだけ、左上に小さな「← バージョン選択」リンク（<code>../</code>）を足す（QST-042。ゲームのコードは触らない）</li>
 </ul>

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# CR-017 / FNC-018: クラシック版（タグ classic-v1）を /classic/ 用に凍結ビルドし、classic/ に置き換える。
+# CR-017 / FNC-018: クラシック版（classic-v1 = コミット 186a40c）を /classic/ 用に凍結ビルドし、classic/ に置き換える。
 # 使い方: bash scripts/build-classic.sh   （リポジトリのルートで。node_modules が入っていること）
 set -euo pipefail
-TAG="${CLASSIC_TAG:-classic-v1}"
+# タグ classic-v1 がローカルにあればそれを、無ければコミット番号を使う（タグは GitHub に未登録）
+TAG="${CLASSIC_TAG:-$(git rev-parse -q --verify classic-v1^{commit} >/dev/null && echo classic-v1 || echo 186a40c)}"
 ROOT="$(git rev-parse --show-toplevel)"
 WT="$(mktemp -d)/classic-src"
 git -C "$ROOT" worktree add --detach "$WT" "$TAG"
