@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RRQ-005: ショップの見た目（CR-012）— before / after</title>
+<script>/* テーマを描画前適用（チラつき防止 / FNC-001）*/(function(){try{var t=localStorage.getItem("docTheme");if(t&&t!=="default"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}})();</script><link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav class="sidebar">
+  <div class="brand">📚 開発ドキュメント</div>
+  <div class="nav-top"><a class="toplink" href="../tasklist.html">📋 一覧 (WBS / ガント)</a><a class="toplink" href="../changes.html">🛠 改修案件</a><a class="toplink" href="../graph.html">🕸 トレース図</a></div>
+  <details class="nav-group" style="--gc:#0969da"><summary><span class="dot"></span><span class="gt">フロー＆規約</span><span class="gcount">5</span><span class="chev">▸</span></summary><ul><li><a href="../index.html">概要・開発フロー</a></li><li><a href="../playbook.html">開発フロー (F0–F8)</a></li><li><a href="../design-method.html">設計の作り方</a></li><li><a href="../conventions.html">ID・規約</a></li><li><a href="../todo-guide.html">ToDo/WBS の使い方</a></li></ul></details><details class="nav-group" style="--gc:#8250df"><summary><span class="dot"></span><span class="gt">F1 願い</span><span class="gcount">1</span><span class="chev">▸</span></summary><ul><li><a href="../vision.html">願い (vision)</a></li></ul></details><details class="nav-group" style="--gc:#1a7f37"><summary><span class="dot"></span><span class="gt">F2 要件</span><span class="gcount">21</span><span class="chev">▸</span></summary><ul><li><a href="../requirements/REQ-000.html">REQ-000</a></li><li><a href="../requirements/REQ-001.html">REQ-001</a></li><li><a href="../requirements/REQ-002.html">REQ-002</a></li><li><a href="../requirements/REQ-003.html">REQ-003</a></li><li><a href="../requirements/REQ-004.html">REQ-004</a></li><li><a href="../requirements/REQ-005.html">REQ-005</a></li><li><a href="../requirements/REQ-006.html">REQ-006</a></li><li><a href="../requirements/REQ-007.html">REQ-007</a></li><li><a href="../requirements/REQ-008.html">REQ-008</a></li><li><a href="../requirements/REQ-009.html">REQ-009</a></li><li><a href="../requirements/REQ-010.html">REQ-010</a></li><li><a href="../requirements/REQ-011.html">REQ-011</a></li><li><a href="../requirements/REQ-012.html">REQ-012</a></li><li><a href="../requirements/REQ-013.html">REQ-013</a></li><li><a href="../requirements/REQ-014.html">REQ-014</a></li><li><a href="../requirements/REQ-015.html">REQ-015</a></li><li><a href="../requirements/REQ-016.html">REQ-016</a></li><li><a href="../requirements/REQ-017.html">REQ-017</a></li><li><a href="../requirements/REQ-018.html">REQ-018</a></li><li><a href="../requirements/REQ-020.html">REQ-020</a></li><li><a href="../requirements/REQ-021.html">REQ-021</a></li></ul></details><details class="nav-group" style="--gc:#b3477e"><summary><span class="dot"></span><span class="gt">F3 決定</span><span class="gcount">1</span><span class="chev">▸</span></summary><ul><li><a href="../decisions/ADR-001.html">ADR-001</a></li></ul></details><details class="nav-group" style="--gc:#0f766e"><summary><span class="dot"></span><span class="gt">F4 設計</span><span class="gcount">20</span><span class="chev">▸</span></summary><details class="nav-subgroup"><summary><span class="sgt">データ (DAT)</span><span class="gcount">4</span><span class="chev">▸</span></summary><ul><li><a href="../design/DAT-001.html">DAT-001</a></li><li><a href="../design/DAT-002.html">DAT-002</a></li><li><a href="../design/DAT-003.html">DAT-003</a></li><li><a href="../design/DAT-004.html">DAT-004</a></li></ul></details><details class="nav-subgroup"><summary><span class="sgt">機能 (FNC)</span><span class="gcount">13</span><span class="chev">▸</span></summary><ul><li><a href="../design/FNC-001.html">FNC-001</a></li><li><a href="../design/FNC-002.html">FNC-002</a></li><li><a href="../design/FNC-003.html">FNC-003</a></li><li><a href="../design/FNC-004.html">FNC-004</a></li><li><a href="../design/FNC-005.html">FNC-005</a></li><li><a href="../design/FNC-006.html">FNC-006</a></li><li><a href="../design/FNC-007.html">FNC-007</a></li><li><a href="../design/FNC-008.html">FNC-008</a></li><li><a href="../design/FNC-009.html">FNC-009</a></li><li><a href="../design/FNC-010.html">FNC-010</a></li><li><a href="../design/FNC-011.html">FNC-011</a></li><li><a href="../design/FNC-014.html">FNC-014</a></li><li><a href="../design/FNC-015.html">FNC-015</a></li></ul></details><details class="nav-subgroup"><summary><span class="sgt">画面 (SCR)</span><span class="gcount">3</span><span class="chev">▸</span></summary><ul><li><a href="../design/SCR-001.html">SCR-001</a></li><li><a href="../design/SCR-002.html">SCR-002</a></li><li><a href="../design/SCR-003.html">SCR-003</a></li></ul></details></details><details class="nav-group" style="--gc:#bc4c00"><summary><span class="dot"></span><span class="gt">F6 タスク</span><span class="gcount">68</span><span class="chev">▸</span></summary><ul><li><a href="../tasks/TSK-001.html">TSK-001</a></li><li><a href="../tasks/TSK-002.html">TSK-002</a></li><li><a href="../tasks/TSK-003.html">TSK-003</a></li><li><a href="../tasks/TSK-004.html">TSK-004</a></li><li><a href="../tasks/TSK-005.html">TSK-005</a></li><li><a href="../tasks/TSK-006.html">TSK-006</a></li><li><a href="../tasks/TSK-007.html">TSK-007</a></li><li><a href="../tasks/TSK-008.html">TSK-008</a></li><li><a href="../tasks/TSK-009.html">TSK-009</a></li><li><a href="../tasks/TSK-010.html">TSK-010</a></li><li><a href="../tasks/TSK-011.html">TSK-011</a></li><li><a href="../tasks/TSK-012.html">TSK-012</a></li><li><a href="../tasks/TSK-013.html">TSK-013</a></li><li><a href="../tasks/TSK-014.html">TSK-014</a></li><li><a href="../tasks/TSK-015.html">TSK-015</a></li><li><a href="../tasks/TSK-016.html">TSK-016</a></li><li><a href="../tasks/TSK-017.html">TSK-017</a></li><li><a href="../tasks/TSK-018.html">TSK-018</a></li><li><a href="../tasks/TSK-019.html">TSK-019</a></li><li><a href="../tasks/TSK-020.html">TSK-020</a></li><li><a href="../tasks/TSK-021.html">TSK-021</a></li><li><a href="../tasks/TSK-022.html">TSK-022</a></li><li><a href="../tasks/TSK-023.html">TSK-023</a></li><li><a href="../tasks/TSK-024.html">TSK-024</a></li><li><a href="../tasks/TSK-025.html">TSK-025</a></li><li><a href="../tasks/TSK-026.html">TSK-026</a></li><li><a href="../tasks/TSK-027.html">TSK-027</a></li><li><a href="../tasks/TSK-028.html">TSK-028</a></li><li><a href="../tasks/TSK-029.html">TSK-029</a></li><li><a href="../tasks/TSK-030.html">TSK-030</a></li><li><a href="../tasks/TSK-031.html">TSK-031</a></li><li><a href="../tasks/TSK-032.html">TSK-032</a></li><li><a href="../tasks/TSK-033.html">TSK-033</a></li><li><a href="../tasks/TSK-034.html">TSK-034</a></li><li><a href="../tasks/TSK-035.html">TSK-035</a></li><li><a href="../tasks/TSK-036.html">TSK-036</a></li><li><a href="../tasks/TSK-037.html">TSK-037</a></li><li><a href="../tasks/TSK-038.html">TSK-038</a></li><li><a href="../tasks/TSK-039.html">TSK-039</a></li><li><a href="../tasks/TSK-040.html">TSK-040</a></li><li><a href="../tasks/TSK-041.html">TSK-041</a></li><li><a href="../tasks/TSK-042.html">TSK-042</a></li><li><a href="../tasks/TSK-043.html">TSK-043</a></li><li><a href="../tasks/TSK-044.html">TSK-044</a></li><li><a href="../tasks/TSK-045.html">TSK-045</a></li><li><a href="../tasks/TSK-046.html">TSK-046</a></li><li><a href="../tasks/TSK-047.html">TSK-047</a></li><li><a href="../tasks/TSK-048.html">TSK-048</a></li><li><a href="../tasks/TSK-049.html">TSK-049</a></li><li><a href="../tasks/TSK-050.html">TSK-050</a></li><li><a href="../tasks/TSK-051.html">TSK-051</a></li><li><a href="../tasks/TSK-052.html">TSK-052</a></li><li><a href="../tasks/TSK-053.html">TSK-053</a></li><li><a href="../tasks/TSK-054.html">TSK-054</a></li><li><a href="../tasks/TSK-055.html">TSK-055</a></li><li><a href="../tasks/TSK-056.html">TSK-056</a></li><li><a href="../tasks/TSK-057.html">TSK-057</a></li><li><a href="../tasks/TSK-058.html">TSK-058</a></li><li><a href="../tasks/TSK-059.html">TSK-059</a></li><li><a href="../tasks/TSK-064.html">TSK-064</a></li><li><a href="../tasks/TSK-065.html">TSK-065</a></li><li><a href="../tasks/TSK-066.html">TSK-066</a></li><li><a href="../tasks/TSK-067.html">TSK-067</a></li><li><a href="../tasks/TSK-070.html">TSK-070</a></li><li><a href="../tasks/TSK-071.html">TSK-071</a></li><li><a href="../tasks/TSK-072.html">TSK-072</a></li><li><a href="../tasks/TSK-073.html">TSK-073</a></li><li><a href="../tasks/TSK-074.html">TSK-074</a></li></ul></details><details class="nav-group" style="--gc:#7c3aed"><summary><span class="dot"></span><span class="gt">F8 試験</span><span class="gcount">4</span><span class="chev">▸</span></summary><ul><li><a href="../tests/TST-001.html">TST-001</a></li><li><a href="../tests/TST-002.html">TST-002</a></li><li><a href="../tests/TST-003.html">TST-003</a></li><li><a href="../tests/TST-004.html">TST-004</a></li></ul></details><details class="nav-group" style="--gc:#9a3412" open><summary><span class="dot"></span><span class="gt">レビュー依頼/記録</span><span class="gcount open" title="レビュー待ち 1 件">1</span><span class="gcount">13</span><span class="chev">▸</span></summary><details class="nav-subgroup" open><summary><span class="sgt">レビュー依頼 (RRQ)</span><span class="gcount open" title="レビュー待ち 1 件">1</span><span class="gcount">7</span><span class="chev">▸</span></summary><ul><li><a href="../reviews/RRQ-001.html">RRQ-001</a></li><li><a href="../reviews/RRQ-002.html">RRQ-002</a></li><li><a href="../reviews/RRQ-003.html">RRQ-003<span class="rrq-open" title="レビュー待ち">●</span></a></li><li><a href="../reviews/RRQ-004.html">RRQ-004</a></li><li class="active"><a href="../reviews/RRQ-005.html">RRQ-005</a></li><li><a href="../reviews/RRQ-007.html">RRQ-007</a></li><li><a href="../reviews/RRQ-008.html">RRQ-008</a></li></ul></details><details class="nav-subgroup"><summary><span class="sgt">レビュー記録 (RVW)</span><span class="gcount">6</span><span class="chev">▸</span></summary><ul><li><a href="../reviews/RVW-001.html">RVW-001</a></li><li><a href="../reviews/RVW-002.html">RVW-002</a></li><li><a href="../reviews/RVW-003.html">RVW-003</a></li><li><a href="../reviews/RVW-004.html">RVW-004</a></li><li><a href="../reviews/RVW-005.html">RVW-005</a></li><li><a href="../reviews/RVW-008.html">RVW-008</a></li></ul></details></details><details class="nav-group" style="--gc:#6e7781"><summary><span class="dot"></span><span class="gt">テンプレート集</span><span class="gcount">21</span><span class="chev">▸</span></summary><ul><li><a href="../templates/adr.html">adr</a></li><li><a href="../templates/change-request.html">change-request</a></li><li><a href="../templates/data.html">data</a></li><li><a href="../templates/design-review-checklist.html">design-review-checklist</a></li><li><a href="../templates/flow.html">flow</a></li><li><a href="../templates/function.html">function</a></li><li><a href="../templates/plan.html">plan</a></li><li><a href="../templates/requirement-review-checklist.html">requirement-review-checklist</a></li><li><a href="../templates/requirement.html">requirement</a></li><li><a href="../templates/requirements-index.html">requirements-index</a></li><li><a href="../templates/resume.html">resume</a></li><li><a href="../templates/review-record.html">review-record</a></li><li><a href="../templates/review-request.html">review-request</a></li><li><a href="../templates/review-sheet.html">review-sheet</a></li><li><a href="../templates/screen.html">screen</a></li><li><a href="../templates/task.html">task</a></li><li><a href="../templates/test.html">test</a></li><li><a href="../templates/tip.html">tip</a></li><li><a href="../templates/traceability.html">traceability</a></li><li><a href="../templates/vision.html">vision</a></li><li><a href="../templates/worklog.html">worklog</a></li></ul></details>
+  <div class="theme-switch"><button class="theme-btn" id="theme-btn" type="button" aria-haspopup="true" aria-expanded="false" title="デザインテーマを切替"><span class="ts-label">テーマ：</span><span class="ts-ico">🎨</span><span class="ts-cur" id="theme-cur">現行（ライト）</span><span class="ts-chev">▾</span></button><div class="theme-menu" id="theme-menu" hidden><button class="theme-opt" data-theme="default">現行（ライト）</button><button class="theme-opt" data-theme="dark">ダーク</button><button class="theme-opt" data-theme="washi">和モダン</button><button class="theme-opt" data-theme="blueprint">ブループリント</button></div></div>
+  <div class="foot">Markdown から自動生成 / 再生成: <code>python docs/build-html.py</code></div>
+</nav>
+<main class="content">
+<article>
+<h1 id="rrq-005-cr-012-before-after">RRQ-005: ショップの見た目（CR-012）— before / after</h1>
+<details class="meta-card"><summary><div class="meta-badges"><span class="badge status">done</span><span class="badge type">レビュー依頼</span></div><span class="meta-more">詳細 6項目 ▾</span></summary><dl class="meta-grid"><div class="meta-row"><dt>id</dt><dd>RRQ-005</dd></div><div class="meta-row"><dt>target</dt><dd>CR-012, REQ-018, SCR-002</dd></div><div class="meta-row"><dt>reviewer</dt><dd>ACT-001</dd></div><div class="meta-row"><dt>review_pattern</dt><dd>A</dd></div><div class="meta-row"><dt>requested_at</dt><dd>2026-12-11</dd></div><div class="meta-row"><dt>related_task</dt><dd>TSK-059</dd></div></dl></details>
+<h2 id="_1">目的・背景</h2>
+<p>「買い物フェーズの見た目が見づらすぎる。操作はだいぶしやすい」（Issue #2）への案です。<br />
+絵だけでは判断しづらいので、<strong>試作ブランチ（<code>claude/shop-visual</code>・未マージ）で実際に動く形</strong>にしました。iPhone で触って確かめられます。<br />
+main にはまだ入れていません。OK をもらってからマージします。</p>
+<h2 id="_2">見てほしいもの</h2>
+<ul>
+<li>試作で遊ぶ: <a href="https://claude-shop-visual.dopa-pinball.pages.dev/">https://claude-shop-visual.dopa-pinball.pages.dev/</a>（ラウンドをクリアするとショップ）</li>
+<li>直した後の全キャプチャ: <a href="../assets/captures/index.html">画面キャプチャ集</a></li>
+</ul>
+<h2 id="before-after-390844">before / after（スマホ 390×844）</h2>
+<div class="tblwrap"><table>
+<tr><th>状態</th><th>before（今の main）</th><th>after（試作）</th></tr>
+<tr><td>R1・$12</td><td><img src="../assets/evidence/CR-012-before/phone-07-shop-r1-some.jpg" width="240"></td><td><img src="../assets/captures/phone/07-shop-r1-some.jpg" width="240"></td></tr>
+<tr><td>R4・強化した直後</td><td><img src="../assets/evidence/CR-012-before/phone-09-shop-mid-upgraded.jpg" width="240"></td><td><img src="../assets/captures/phone/09-shop-mid-upgraded.jpg" width="240"></td></tr>
+<tr><td>R12・$48,250</td><td><img src="../assets/evidence/CR-012-before/phone-11-shop-late-rich.jpg" width="240"></td><td><img src="../assets/captures/phone/11-shop-late-rich.jpg" width="240"></td></tr>
+<tr><td>R12・$3（買えない）</td><td><img src="../assets/evidence/CR-012-before/phone-12-shop-late-poor.jpg" width="240"></td><td><img src="../assets/captures/phone/12-shop-late-poor.jpg" width="240"></td></tr>
+<tr><td>施設タブ</td><td><img src="../assets/evidence/CR-012-before/phone-13-shop-facility-built.jpg" width="240"></td><td><img src="../assets/captures/phone/13-shop-facility-built.jpg" width="240"></td></tr>
+</table></div>
+
+<h2 id="pc1280720">PC（1280×720）</h2>
+<div class="tblwrap"><table>
+<tr><th>before</th><th>after</th></tr>
+<tr><td><img src="../assets/evidence/CR-012-before/pc-11-shop-late-rich.jpg" width="420"></td><td><img src="../assets/captures/pc/11-shop-late-rich.jpg" width="420"></td></tr>
+</table></div>
+
+<h2 id="_3">変えたところ（操作と並び順はそのまま）</h2>
+<div class="tblwrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>変更</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>板を不透明にした（後ろのプレイ盤面が透けない）</td>
+</tr>
+<tr>
+<td>2</td>
+<td>スマホでも商品の効果の説明を出す</td>
+</tr>
+<tr>
+<td>3</td>
+<td>値段ボタン: 払える＝金色、払えない＝灰色。売り切れは点線の枠＋ SOLD</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1 段目＝ SHOP と次の目標、2 段目＝タブと所持金。所持金が何桁でもタブ・ボタンの文字が潰れない</td>
+</tr>
+<tr>
+<td>5</td>
+<td>盤面の Lv を白い札（Lv12 / MAX は金）で大きく、▲ も大きく。ショップ中は使わないスキル・AUTO ボタンの段まで板を広げ、盤面は前より少し大きい</td>
+</tr>
+<tr>
+<td>6</td>
+<td>情報行: 「バンパー Lv5　強化 $67」「+50 → 60 点」のように、変わる数字だけ緑で強調</td>
+</tr>
+<tr>
+<td>7</td>
+<td>施設タブ: 1 施設 1 枚の札。Lv は点（●●●○○）、変わる数字だけ「2.9 → 2.1」で表示</td>
+</tr>
+<tr>
+<td>8</td>
+<td>色の役割を統一: 金＝お金・払える／緑＝強化／紫＝進む・選択中／灰＝今は押せない</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="_4">変えていないもの</h2>
+<ul>
+<li>操作（タップ＝強化・長押し＝連続強化・ドラッグ＝付け替え）、ボタンの並び順、スクロールなしで 1 画面（REQ-015）</li>
+<li>ショップ以外の画面（HUD で「SCORE / 141,430」が 2 行になるのは気づきましたが、今回は対象外）</li>
+</ul>
+<h2 id="ai">確認済み（AI）</h2>
+<ul>
+<li>lint / typecheck / 単体 45 件 / E2E 11 件 pass（操作系の試験は無変更で通過）</li>
+</ul>
+<h2 id="_5">判断してほしいこと</h2>
+<ol>
+<li>この方向でマージしてよいか（OK / 直してほしい点）</li>
+<li>直すなら、どこをどうしたいか（色・文字の大きさ・並べ方など、ひとことで大丈夫です）</li>
+</ol><section class="reply-panel" data-rrq="RRQ-005"><h2>✍ レビュー返信パネル</h2><p class="muted">観点ごとに OK/修正 を選び、必要ならコメント。「返信をコピー」でチャットに貼れる返信文を作ります（エディタ不要）。</p><div class="rp-row" data-n="①"><div class="rp-q"><span class="rp-num">①</span>この方向でマージしてよいか（OK / 直してほしい点）</div><label class="rp-opt"><input type="radio" name="rp0" value="OK" checked>OK</label><label class="rp-opt"><input type="radio" name="rp0" value="修正">修正</label><input class="rp-cm" type="text" placeholder="コメント（任意）"></div><div class="rp-row" data-n="②"><div class="rp-q"><span class="rp-num">②</span>直すなら、どこをどうしたいか（色・文字の大きさ・並べ方など、ひとことで大丈夫です）</div><label class="rp-opt"><input type="radio" name="rp1" value="OK" checked>OK</label><label class="rp-opt"><input type="radio" name="rp1" value="修正">修正</label><input class="rp-cm" type="text" placeholder="コメント（任意）"></div><div class="rp-actions"><button type="button" class="rp-btn" id="rp-allok">全部OK</button><button type="button" class="rp-btn primary" id="rp-copy">返信をコピー</button><span class="rp-copied" id="rp-copied" hidden>✓ コピーしました</span></div><textarea class="rp-out" id="rp-out" readonly rows="2" title="この内容が返信です（手動コピーも可）"></textarea><script>
+(function(){
+  var panel=document.querySelector('.reply-panel'); if(!panel) return;
+  var rrq=panel.getAttribute('data-rrq');
+  var rows=panel.querySelectorAll('.rp-row');
+  var out=document.getElementById('rp-out');
+  function build(){
+    var parts=[];
+    rows.forEach(function(r){
+      var n=r.getAttribute('data-n');
+      var sel=r.querySelector('input[type=radio]:checked').value;
+      var cm=r.querySelector('.rp-cm').value.trim();
+      parts.push(n+sel+(cm?'（'+cm+'）':''));
+    });
+    out.value=rrq+' '+parts.join(' ');
+  }
+  panel.addEventListener('input',build);
+  panel.addEventListener('change',build);
+  document.getElementById('rp-allok').addEventListener('click',function(){
+    rows.forEach(function(r){ r.querySelector('input[value=OK]').checked=true; });
+    build();
+  });
+  document.getElementById('rp-copy').addEventListener('click',function(){
+    build();
+    var done=document.getElementById('rp-copied');
+    function ok(){ done.hidden=false; setTimeout(function(){done.hidden=true;},1600); }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(out.value).then(ok,function(){out.select();ok();});
+    } else { out.select(); try{document.execCommand('copy');}catch(e){} ok(); }
+  });
+  build();
+})();
+</script></section>
+</article>
+</main>
+<script>/* テーマ切替 UI（記憶=localStorage docTheme / 未知値は既定へ）*/
+(function(){
+  var btn=document.getElementById('theme-btn'),
+      menu=document.getElementById('theme-menu'),
+      cur=document.getElementById('theme-cur');
+  if(!btn||!menu||!cur)return;
+  var opts=Array.prototype.slice.call(menu.querySelectorAll('.theme-opt'));
+  var labels={};
+  opts.forEach(function(o){labels[o.getAttribute('data-theme')]=o.textContent;});
+  function norm(t){return (t&&labels.hasOwnProperty(t))?t:'default';}
+  function apply(t){
+    t=norm(t);
+    if(t==='default'){document.documentElement.removeAttribute('data-theme');}
+    else{document.documentElement.setAttribute('data-theme',t);}
+    try{localStorage.setItem('docTheme',t);}catch(e){}
+    cur.textContent=labels[t];
+    opts.forEach(function(o){o.classList.toggle('on',o.getAttribute('data-theme')===t);});
+  }
+  opts.forEach(function(o){o.addEventListener('click',function(){
+    apply(o.getAttribute('data-theme'));menu.hidden=true;
+    btn.setAttribute('aria-expanded','false');});});
+  btn.addEventListener('click',function(e){e.stopPropagation();
+    var willOpen=menu.hidden;menu.hidden=!willOpen;
+    btn.setAttribute('aria-expanded',String(willOpen));});
+  document.addEventListener('click',function(){
+    menu.hidden=true;btn.setAttribute('aria-expanded','false');});
+  menu.addEventListener('click',function(e){e.stopPropagation();});
+  apply(document.documentElement.getAttribute('data-theme')||'default');
+})();
+</script></body>
+</html>

@@ -885,3 +885,457 @@ kbd {
     width: 100%;
   }
 }
+
+/* ---- ショップの見た目（CR-012 / REQ-018: 一目で読める。操作と並び順は CR-008 のまま） ---- */
+/* 色の役割: 金＝お金・払える値段 ／ 緑＝強化 ／ 紫＝進む・選択中 ／ 灰＝今は押せない */
+.overlay.shop-mode {
+  background: rgba(5, 2, 16, 0.94);
+  padding: 8px;
+}
+
+.shop-card {
+  background: #15102b;
+  border-color: rgba(167, 139, 250, 0.5);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+  max-width: 460px;
+  padding: 10px 12px;
+}
+
+/* 1 段目: SHOP と次の目標（1 行） */
+.shop-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+
+.shop-card .shop-title h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+}
+
+.shop-sub {
+  font-size: 12px;
+  color: #c7d2fe !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shop-sub b {
+  color: #fff;
+}
+
+/* 2 段目: タブ（残り幅いっぱい）と所持金。所持金の桁が増えてもタブは潰れない */
+.shop-card .shop-head {
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.wallet {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #2a1f05;
+  border: 1.5px solid rgba(250, 204, 21, 0.7);
+  border-radius: 12px;
+  padding: 2px 10px;
+}
+
+.wallet small {
+  font-size: 10px;
+  color: #fde68a;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.wallet .money-txt {
+  font-size: 22px;
+  line-height: 1.2;
+  white-space: nowrap;
+  display: inline-block;
+}
+
+.shop-card .tabs {
+  flex: 1;
+  max-width: none;
+  margin: 0;
+  background: #0c0820;
+  border-radius: 12px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.shop-card .tab {
+  border: 0;
+  background: transparent;
+  color: #c7d2fe;
+  font-size: 14px;
+  padding: 6px 4px;
+  white-space: nowrap;
+}
+
+.shop-card .tab.on {
+  background: linear-gradient(135deg, #c026d3, #7c3aed);
+  color: #fff;
+}
+
+.sec-label {
+  text-align: left;
+  font-size: 11px;
+  color: #a5b4fc;
+  margin: 2px 0 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sec-label b {
+  color: #fff;
+  font-size: 12px;
+  margin-right: 8px;
+  padding-left: 7px;
+  border-left: 3px solid #c026d3;
+}
+
+/* 商品: アイコン＋名前／効果／値段 */
+.shop-card .item {
+  background: #221a42;
+  border-color: rgba(167, 139, 250, 0.45);
+  padding: 6px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  text-align: left;
+  min-width: 0;
+}
+
+.item-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.shop-card .item canvas {
+  width: 22px;
+  height: 22px;
+}
+
+.shop-card .item.sold {
+  opacity: 1;
+  background: #17122c;
+  border-style: dashed;
+  border-color: rgba(148, 163, 184, 0.3);
+}
+
+.shop-card .item.sold .item-head,
+.shop-card .item.sold .desc {
+  opacity: 0.35;
+}
+
+.shop-card .item .name {
+  font-size: 13px;
+  color: #fff;
+}
+
+/* 長い名前（コインバンパー）も切らない */
+.shop-card .item .name.long {
+  font-size: 11px;
+  line-height: 1.1;
+  white-space: normal;
+}
+
+.shop-card .item .desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: normal;
+  color: #c7d2fe;
+  font-size: 10px;
+  line-height: 1.25;
+  height: 3.75em;
+}
+
+.shop-card .item .btn {
+  width: 100%;
+  padding: 4px 8px;
+}
+
+/* 値段ボタン: 払える＝金、払えない＝灰（薄さに頼らない） */
+.shop-card .btn.price {
+  background: linear-gradient(180deg, #fde047, #f59e0b);
+  color: #3b2300;
+  box-shadow: 0 2px 0 #92400e;
+  border: 0;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.shop-card .btn:disabled {
+  opacity: 1;
+  background: #2b2740;
+  color: #8e89ab;
+  box-shadow: none;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.shop-card .btn.price.done:disabled {
+  background: transparent;
+  color: #6ee7b7;
+  border-color: rgba(110, 231, 183, 0.5);
+}
+
+/* 操作ボタン: 2 段（名前／値段）。文字は折り返さない */
+.shop-tools {
+  margin: 8px 0;
+}
+
+.shop-tools .btn {
+  white-space: nowrap;
+  min-height: 40px;
+  border-radius: 10px;
+  padding: 3px 4px;
+}
+
+.shop-tools .btn.tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1.15;
+  background: #221a42;
+  color: #fff;
+}
+
+.shop-tools .btn.tool span {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.shop-tools .btn.tool b {
+  font-size: 14px;
+  color: var(--money);
+}
+
+.shop-tools .btn.tool:disabled,
+.shop-tools .btn.tool:disabled b {
+  color: #8e89ab;
+  background: #2b2740;
+}
+
+.shop-tools .btn.up:not(:disabled) {
+  background: linear-gradient(135deg, #16a34a, #0d9488);
+}
+
+.shop-tools .btn.up b {
+  color: #fff !important;
+}
+
+.shop-tools .btn.next {
+  font-size: 15px;
+}
+
+#editor-box {
+  background: #0a1022;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* 情報行: 1 段目＝名前・Lv・強化費、2 段目＝効果（変わる数字を強調） */
+.obj-info {
+  font-size: 12px;
+  color: #e0e7ff;
+  background: #221a42;
+  border: 1px solid rgba(167, 139, 250, 0.45);
+  border-radius: 10px;
+  padding: 4px 10px;
+  height: 44px;
+  margin-top: 6px;
+  line-height: 1.45;
+}
+
+.oi-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.oi-name {
+  font-size: 13px;
+  color: #fff;
+}
+
+.obj-info .lv,
+.owned-row .lv {
+  color: var(--accent);
+  font-weight: 900;
+}
+
+.oi-cost {
+  margin-left: auto;
+  font-weight: 900;
+  border-radius: 8px;
+  padding: 0 8px;
+}
+
+.oi-cost.ok {
+  background: #facc15;
+  color: #3b2300;
+}
+
+.oi-cost.ng {
+  background: #45141a;
+  color: #fca5a5;
+  border: 1px solid #fca5a5;
+}
+
+.oi-cost.max {
+  color: #fde047;
+  border: 1px solid #fde047;
+}
+
+.oi-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.oi-eff {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* CR-014: 売却額（情報行の右下） */
+.oi-sell {
+  flex: none;
+  font-size: 11px;
+  color: #fca5a5;
+  white-space: nowrap;
+}
+
+.chg {
+  color: #6ee7b7;
+  font-weight: 900;
+}
+
+.oi-hint {
+  color: #c7d2fe;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.up-mark {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  line-height: 15px;
+  text-align: center;
+  border-radius: 50%;
+  background: #22c55e;
+  color: #052e16;
+  font-size: 9px;
+  font-weight: 900;
+  margin-right: 2px;
+}
+
+/* 施設タブ: 1 施設 = 1 枚の札 */
+.shop-card .owned {
+  margin-top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shop-card .owned-row {
+  background: #221a42;
+  border: 1px solid rgba(167, 139, 250, 0.45);
+  border-radius: 12px;
+  padding: 8px 10px;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.shop-card .owned-row small {
+  color: #c7d2fe;
+  font-size: 12px;
+}
+
+.shop-card .owned-row .btn {
+  flex: none;
+  min-width: 76px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+
+.shop-card .owned-row .btn span {
+  font-size: 11px;
+}
+
+.pips {
+  color: var(--good);
+  font-size: 9px;
+  letter-spacing: 1px;
+  vertical-align: middle;
+}
+
+.pips i {
+  font-style: normal;
+  color: #3f3a5c;
+}
+
+.tag-new {
+  font-size: 10px;
+  color: #cbd5e1;
+  border: 1px solid #64748b;
+  border-radius: 6px;
+  padding: 0 4px;
+}
+
+/* PC（横に広い）: 商品は 1 行（アイコン・名前と効果・値段）にして盤面を大きく保つ */
+@media (min-width: 820px) {
+  .shop-card .item {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 6px;
+    row-gap: 0;
+  }
+
+  .shop-card .item .item-head {
+    grid-column: 1;
+  }
+
+  .shop-card .item .desc {
+    grid-column: 1;
+    -webkit-line-clamp: 2;
+    height: 2.5em;
+  }
+
+  .shop-card .item .name.long {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .shop-card .item .btn {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: auto;
+    padding: 6px 10px;
+  }
+}

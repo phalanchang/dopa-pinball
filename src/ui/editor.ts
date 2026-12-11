@@ -343,9 +343,9 @@ export class PlacementEditor {
     c.clearRect(0, 0, W, this.height);
     // 盤面
     c.save();
-    c.fillStyle = "rgba(15, 23, 42, 0.6)";
+    c.fillStyle = "#0a1022";
     c.fillRect(0, 0, W, BOARD_H);
-    c.strokeStyle = "rgba(103, 232, 249, 0.6)";
+    c.strokeStyle = "rgba(103, 232, 249, 0.45)";
     c.lineWidth = 3;
     c.beginPath();
     c.arc(ARC.cx, ARC.cy - TOP, ARC.r, Math.PI, Math.PI * 2);
@@ -362,7 +362,7 @@ export class PlacementEditor {
       const p = this.slotPos(i);
       c.save();
       const hover = dragging && this.hoverSlot === i;
-      c.strokeStyle = hover ? "#fde047" : used.has(i) ? "rgba(148,163,184,0.15)" : "rgba(148,163,184,0.5)";
+      c.strokeStyle = hover ? "#fde047" : used.has(i) ? "rgba(148,163,184,0.12)" : "rgba(148,163,184,0.32)";
       c.lineWidth = hover ? 3 : 1.5;
       c.setLineDash(hover ? [] : [3, 4]);
       c.beginPath();
@@ -374,15 +374,15 @@ export class PlacementEditor {
     const tt = this.trayTop();
     c.save();
     const trayHover = dragging && this.hoverSlot === STORAGE;
-    c.fillStyle = trayHover ? "rgba(253, 224, 71, 0.15)" : "rgba(255,255,255,0.05)";
+    c.fillStyle = trayHover ? "rgba(253, 224, 71, 0.15)" : "#1c1638";
     c.strokeStyle = trayHover ? "#fde047" : "rgba(167, 139, 250, 0.5)";
     c.lineWidth = 2;
     c.beginPath();
     c.roundRect(4, tt, W - 8, this.height - tt - 4, 12);
     c.fill();
     c.stroke();
-    c.fillStyle = "#c4b5fd";
-    c.font = "700 14px system-ui, sans-serif";
+    c.fillStyle = "#ddd6fe";
+    c.font = "700 15px system-ui, sans-serif";
     c.textBaseline = "middle";
     c.fillText(`倉庫（ドロップで外す）… ${stored(this.run).length} 個`, 16, tt + TRAY_PAD / 2 + 1);
     c.restore();
@@ -403,7 +403,9 @@ export class PlacementEditor {
         c.stroke();
         c.restore();
       }
-      drawObject(c, o.kind, o.level, x, p.y, this.pulse.get(o.id) ?? 0, 0);
+      // Lv はエディタ側で大きく描く（drawObject の小さな印は使わない。CR-012）
+      drawObject(c, o.kind, 1, x, p.y, this.pulse.get(o.id) ?? 0, 0);
+      this.levelTag(o, x, p.y);
       this.badge(o, x, p.y);
     }
     if (dragging) {
@@ -425,6 +427,33 @@ export class PlacementEditor {
       c.fillStyle = p.color;
       c.fillText(p.text, p.x, p.y);
     }
+    c.restore();
+  }
+
+  /** Lv の札（オブジェクトの上。Lv1 は出さない、MAX は金色） */
+  private levelTag(o: ObjectInstance, x: number, y: number): void {
+    if (o.level <= 1) return;
+    const c = this.ctx;
+    const r = CATALOG[o.kind].radius;
+    const max = o.level >= MAX_LEVEL;
+    const label = max ? "MAX" : `Lv${o.level}`;
+    c.save();
+    c.font = "900 15px system-ui, sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    const w = c.measureText(label).width + 12;
+    // 倉庫の中では見出しや隣に重ならないよう、オブジェクトの上端に重ねる
+    const cx = x;
+    const cy = o.slot === STORAGE ? y - 15 : y - r - 13;
+    c.fillStyle = max ? "#fde047" : "#f8fafc";
+    c.strokeStyle = "rgba(2, 6, 23, 0.9)";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.roundRect(cx - w / 2, cy - 10, w, 20, 10);
+    c.fill();
+    c.stroke();
+    c.fillStyle = max ? "#422006" : "#0f172a";
+    c.fillText(label, cx, cy + 1);
     c.restore();
   }
 
@@ -466,18 +495,20 @@ export class PlacementEditor {
     const c = this.ctx;
     const r = CATALOG[o.kind].radius;
     c.save();
+    const bx = x + Math.max(r * 0.8, 12);
+    const by = y + Math.max(r * 0.8, 12);
     c.fillStyle = "#22c55e";
-    c.strokeStyle = "#052e16";
-    c.lineWidth = 1.5;
+    c.strokeStyle = "#f0fdf4";
+    c.lineWidth = 2;
     c.beginPath();
-    c.arc(x + r * 0.8, y + r * 0.8, 7, 0, Math.PI * 2);
+    c.arc(bx, by, 10, 0, Math.PI * 2);
     c.fill();
     c.stroke();
-    c.fillStyle = "#fff";
-    c.font = "900 9px system-ui, sans-serif";
+    c.fillStyle = "#052e16";
+    c.font = "900 13px system-ui, sans-serif";
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillText("▲", x + r * 0.8, y + r * 0.8 + 0.5);
+    c.fillText("▲", bx, by + 0.5);
     c.restore();
   }
 }
