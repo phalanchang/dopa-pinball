@@ -1391,3 +1391,17 @@ kbd {
     padding: 6px 10px;
   }
 }
+
+/* ---- CR-017 版の選択（タイトル） ---- */
+.version-pick {
+  margin-top: 14px;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.version-pick .btn {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 13px;
+  text-decoration: none;
+}

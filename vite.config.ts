@@ -48,8 +48,29 @@ function publishDocs() {
   };
 }
 
+/**
+ * クラシック版の凍結ビルド（`classic/`）を `dist/classic/` に同梱する（CR-017 / FNC-018 / ADR-002）。
+ * Pages でも本番 Workers でも常に同梱する（本番を公開してもクラシックが残るように）。
+ * `classic/` は `scripts/build-classic.sh` で作り直す。手で直さない。
+ */
+function bundleClassic() {
+  let outDir = "dist";
+  return {
+    name: "bundle-classic",
+    apply: "build" as const,
+    configResolved(config: { build: { outDir: string } }) {
+      outDir = config.build.outDir;
+    },
+    closeBundle() {
+      const src = resolve(process.cwd(), "classic");
+      if (!existsSync(src)) return;
+      cpSync(src, resolve(process.cwd(), outDir, "classic"), { recursive: true });
+    },
+  };
+}
+
 export default defineConfig({
   base: "./",
-  plugins: [heroines(), publishDocs()],
+  plugins: [heroines(), publishDocs(), bundleClassic()],
   test: { include: [process.env.SIM ? "tests/sim/**/*.test.ts" : "tests/unit/**/*.test.ts"] },
 });

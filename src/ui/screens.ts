@@ -34,6 +34,7 @@ import {
   upgradeObject,
 } from "../game/state";
 import { skillTipSeen } from "../game/tips";
+import { CLASSIC_PATH, VERSION, VERSION_LABEL } from "../game/version";
 import { drawObject } from "../render/renderer";
 import { diffDescribe } from "./describe";
 import { PlacementEditor } from "./editor";
@@ -64,7 +65,7 @@ function cheapestUpgrade(run: RunState): ObjectInstance | null {
 function bestLine(): string {
   const b = loadBest();
   if (!b) return "";
-  return `<p class="best">ベスト記録: ラウンド ${b.round}（${CHARACTERS[b.character].name}・累計 ${b.totalScore.toLocaleString()}）</p>`;
+  return `<p class="best">ベスト記録（${VERSION_LABEL[VERSION]}）: ラウンド ${b.round}（${CHARACTERS[b.character].name}・累計 ${b.totalScore.toLocaleString()}）</p>`;
 }
 
 export class Screens {
@@ -183,6 +184,8 @@ export class Screens {
       <p style="font-size:12px">ラウンド ${TIME_LIMIT_FROM_ROUND} から制限時間 ${TIME_LIMIT_SEC} 秒。どこまで進める？</p>
       ${bestLine()}
       <button class="btn" id="btn-start" type="button">START</button>
+      <p class="version-pick">いまは<b>${VERSION_LABEL[VERSION]}</b>。今までの版で遊ぶなら<br>
+        <a class="btn sub" id="btn-classic" href="${CLASSIC_PATH}">クラシック（今までの版）で遊ぶ</a></p>
     `);
     el.querySelector("#btn-start")?.addEventListener("click", onStart);
   }

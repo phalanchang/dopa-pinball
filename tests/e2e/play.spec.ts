@@ -101,3 +101,12 @@ test("REQ-001: スマホ幅でもレイアウトが崩れない", async ({ page,
   await evidence.capture("スマホ幅のゲーム画面");
   expect(errors).toEqual([]);
 });
+
+test("CR-017 タイトルからクラシック（今までの版）を選べる", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#btn-start")).toBeVisible();
+  const link = page.locator("#btn-classic");
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", "./classic/");
+  await expect(page.locator(".version-pick")).toContainText("新バージョン");
+});
