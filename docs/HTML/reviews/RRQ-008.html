@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RRQ-008: 宝石ソケット（CR-015）の要件・設計の承認依頼</title>
+<title>RRQ-008: 宝石ソケット（CR-015）の要件・設計の承認依頼（2 版）</title>
 <script>/* テーマを描画前適用（チラつき防止 / FNC-001）*/(function(){try{var t=localStorage.getItem("docTheme");if(t&&t!=="default"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}})();</script><link rel="stylesheet" href="../style.css">
 </head>
 <body>
@@ -16,18 +16,46 @@
 </nav>
 <main class="content">
 <article>
-<h1 id="rrq-008-cr-015">RRQ-008: 宝石ソケット（CR-015）の要件・設計の承認依頼</h1>
+<h1 id="rrq-008-cr-0152">RRQ-008: 宝石ソケット（CR-015）の要件・設計の承認依頼（2 版）</h1>
 <details class="meta-card"><summary><div class="meta-badges"><span class="badge status">open</span><span class="badge type">レビュー依頼</span></div><span class="meta-more">詳細 6項目 ▾</span></summary><dl class="meta-grid"><div class="meta-row"><dt>id</dt><dd>RRQ-008</dd></div><div class="meta-row"><dt>target</dt><dd>REQ-021, DAT-004, FNC-014, FNC-015</dd></div><div class="meta-row"><dt>reviewer</dt><dd>ACT-001</dd></div><div class="meta-row"><dt>review_pattern</dt><dd>A</dd></div><div class="meta-row"><dt>requested_at</dt><dd>2026-12-11</dd></div><div class="meta-row"><dt>related_task</dt><dd>TSK-071</dd></div></dl></details>
 <h2 id="_1">目的・背景</h2>
-<p>「バンパーたちに宝石をはめられるようにしたい」（2026-12-11 チャット、Issue #7）を受けて、要件 REQ-021 と設計 DAT-004・FNC-014・FNC-015 を書きました。ソースはまだ触っていません。<br />
-下の QST-020〜026 に OK をもらえたら、段階に分けて実装します。</p>
-<h2 id="_2">何ができるようになるか</h2>
-<ul>
-<li>ショップのオブジェクトに、ランダムで <strong>宝石の穴（ソケット）が 0〜3 個</strong> 開く。穴が多いほど価格が上がり、枠の色（ランク）が派手になる</li>
-<li>ショップに <strong>宝石枠</strong> が 1 つ増え、宝石を買って宝石袋に貯められる</li>
-<li>強化タブでオブジェクトを選び、穴に宝石を嵌めると、当たったときに追加効果が出る</li>
-</ul>
-<h2 id="_3">確認してほしいこと</h2>
+<p>「バンパーたちに宝石をはめられるようにしたい」（2026-12-11 チャット、Issue #7）を受けて、要件 REQ-021 と設計 DAT-004・FNC-014・FNC-015 を書きました。ソースはまだ触っていません。</p>
+<h2 id="1-2026-12-11">1 回目の回答と反映（2026-12-11）</h2>
+<div class="tblwrap"><table>
+<thead>
+<tr>
+<th>回答</th>
+<th>反映</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>宝石の種類は OK（QST-021）</td>
+<td>6 種のまま。ランクで伸びる分、ランク 1 の効果量は控えめに調整</td>
+</tr>
+<tr>
+<td>ランクが上がるごとに効果が上がってほしい</td>
+<td><strong>QST-027</strong>: 欠片・原石・輝石・至宝の 4 ランク（効果 ×1 / ×2 / ×3 / ×5）</td>
+</tr>
+<tr>
+<td>宝石は強化できず、生成時の値のまま</td>
+<td>ランクは生成時に 1 回だけ抽選、以後固定。強化ボタンなし</td>
+</tr>
+<tr>
+<td>宝石も売却したい</td>
+<td><strong>QST-030</strong>: 払った額の 70%（オブジェクトの売却 CR-014 と同じ率）</td>
+</tr>
+<tr>
+<td>宝石が落ちるトイ（めちゃレア・高い）</td>
+<td><strong>QST-028</strong>: 新オブジェクト「宝石トイ」$45・出やすさ最低</td>
+</tr>
+<tr>
+<td>購入画面の UI が大変そう</td>
+<td><strong>QST-029</strong>: 強化タブは触らず、付け外し・売却は新しい「宝石」タブに分ける</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="_2">確認してほしいこと（残り）</h2>
 <div class="tblwrap"><table>
 <thead>
 <tr>
@@ -40,46 +68,61 @@
 <tr>
 <td>QST-020</td>
 <td>総称</td>
-<td>ボールが当たる物の総称は <strong>オブジェクト</strong>（コード・設計書で既にそう呼んでいる）。ピン・バンパーはその種類の名前</td>
-</tr>
-<tr>
-<td>QST-021</td>
-<td>宝石の種類と効果</td>
-<td><strong>6 種</strong>: ルビー（点 +50%）・サファイア（15% で +$1）・トパーズ（倍率 +0.1）・アメジスト（待ち時間 −30%）・エメラルド（10% でもう一度発動）・ダイヤ（他の宝石の効果 2 倍）。表は DAT-004</td>
+<td>ボールが当たる物の総称は <strong>オブジェクト</strong>。ピン・バンパーはその種類の名前</td>
 </tr>
 <tr>
 <td>QST-022</td>
 <td>宝石の入手</td>
-<td><strong>ショップに宝石枠 1 つ</strong>（$6〜$15、リロールで引き直し）。ほかの入手経路（JACKPOT でドロップ等）は今回なし</td>
+<td>ショップの <strong>宝石枠 1 つ</strong>（リロールで引き直し）＋ <strong>宝石トイ</strong></td>
 </tr>
 <tr>
 <td>QST-023</td>
 <td>穴の数の確率と価格</td>
-<td>0 個 60%・1 個 27%・2 個 10%・3 個 3%。価格は ×1.0 / ×1.3 / ×1.6 / ×2.0。穴は後から増やせない</td>
+<td>0 個 60%・1 個 27%・2 個 10%・3 個 3%。価格 ×1.0 / ×1.3 / ×1.6 / ×2.0。穴は後から増やせない</td>
 </tr>
 <tr>
 <td>QST-024</td>
-<td>レアリティ</td>
-<td>種類の★（★1 ピン・バンパー / ★2 コイン・倍率・ラッキー7 / ★3 ボム・稲妻・分裂）＋穴の数 = 総合点 → ノーマル（灰）・レア（青）・エピック（紫）・レジェンド（金）</td>
+<td>オブジェクトのレアリティ</td>
+<td>★1 ピン・バンパー / ★2 コイン・倍率・ラッキー7 / ★3 ボム・稲妻・分裂 / ★4 宝石トイ ＋穴の数 → ノーマル（灰）・レア（青）・エピック（紫）・レジェンド（金）</td>
 </tr>
 <tr>
 <td>QST-025</td>
 <td>付け外し</td>
-<td><strong>何度でも無料で付け外しできる</strong>（試しやすさ優先）。売却時は宝石が自動で宝石袋に戻る</td>
+<td>何度でも無料。オブジェクトを売ると宝石は自動で宝石袋に戻る</td>
 </tr>
 <tr>
 <td>QST-026</td>
 <td>実装の段階</td>
-<td>段階 1: ルール層＋単体テスト → 段階 2: ショップ・嵌める画面・盤面表示 → まとめて試遊してマージ（遊べる形になるのは段階 2 の後）</td>
+<td>段階 1: ルール層＋単体テスト → 段階 2: ショップ・宝石タブ・宝石トイ・盤面表示 → 試遊してマージ</td>
+</tr>
+<tr>
+<td>QST-027</td>
+<td>宝石のランク</td>
+<td>欠片 55%（効果 ×1・価格 ×1）/ 原石 30%（×2・×2）/ 輝石 12%（×3・×3.5）/ 至宝 3%（×5・×6）。例: ルビー欠片 = 点 +30%、ルビー至宝 = 点 +150%</td>
+</tr>
+<tr>
+<td>QST-028</td>
+<td>宝石トイ</td>
+<td>$45・ショップに並ぶのは 1 ラウンドあたり約 5%。+20×Lv 点、当たるたび (1+0.2×Lv)% で宝石を落とす（CT 2 秒・1 ラウンド 3 個まで）</td>
+</tr>
+<tr>
+<td>QST-029</td>
+<td>画面</td>
+<td>ショップに 3 つ目のタブ「宝石」: 上に盤面の縮小図（穴のあるオブジェクトだけ明るい）、下に宝石袋。宝石を選んでオブジェクトをタップで嵌める</td>
+</tr>
+<tr>
+<td>QST-030</td>
+<td>宝石の売却</td>
+<td>払った額の 70%（切り捨て）。トイから落ちた宝石は定価の 70%</td>
 </tr>
 </tbody>
 </table></div>
-<h2 id="_4">見る場所</h2>
+<h2 id="_3">見る場所</h2>
 <ul>
-<li>改修案件: CR-015 / 要件: REQ-021 / 設計: DAT-004・FNC-014・FNC-015</li>
+<li>改修案件: CR-015 / 要件: REQ-021 / 設計: DAT-004（表）・FNC-014（ソケット）・FNC-015（宝石・画面・トイ）</li>
 </ul>
-<h2 id="_5">返事のしかた</h2>
-<p>「OK」または、変えたい QST の番号と希望（例: 「QST-025 は外すのにお金がかかる」）をチャットで。</p>
+<h2 id="_4">返事のしかた</h2>
+<p>「OK」または、変えたい QST の番号と希望（例: 「QST-028 は $60」）をチャットで。</p>
 </article>
 </main>
 <script>/* テーマ切替 UI（記憶=localStorage docTheme / 未知値は既定へ）*/

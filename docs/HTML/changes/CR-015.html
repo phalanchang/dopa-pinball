@@ -30,10 +30,10 @@
 <h2 id="cr">工程（このCRの通り道）</h2>
 <ul>
 <li class="task"><span class="ac-check checked" aria-hidden="true"></span><span class="task-text">F2 要件: REQ-021 起草（2026-12-11）</span></li>
-<li class="task"><span class="ac-check checked" aria-hidden="true"></span><span class="task-text">F4 設計: DAT-004（宝石カタログ）・FNC-014（ソケット抽選とレアリティ）・FNC-015（宝石の入手・付け外し・効果）起草、DAT-001 / DAT-002 に追記案（2026-12-11）</span></li>
-<li class="task"><span class="ac-check" aria-hidden="true"></span><span class="task-text">要件・設計の承認: <strong>RRQ-008（open）</strong> — QST-020〜026 の回答待ち</span></li>
+<li class="task"><span class="ac-check checked" aria-hidden="true"></span><span class="task-text">F4 設計: DAT-004（宝石カタログ）・FNC-014（ソケット抽選とレアリティ）・FNC-015（宝石の入手・付け外し・売却・効果・宝石トイ）起草、DAT-001 / DAT-002 に追記案（2026-12-11）</span></li>
+<li class="task"><span class="ac-check" aria-hidden="true"></span><span class="task-text">要件・設計の承認: <strong>RRQ-008（open）</strong> — 1 回目の回答（2026-12-11: 種類 OK、ランク制・強化不可・売却可・宝石トイを追加）を反映済み。QST-020・023〜030 の回答待ち</span></li>
 <li class="task"><span class="ac-check" aria-hidden="true"></span><span class="task-text">F7 製造 段階 1: ルール層（ソケット・宝石・効果計算）＋単体テスト（TSK-072）</span></li>
-<li class="task"><span class="ac-check" aria-hidden="true"></span><span class="task-text">F7 製造 段階 2: ショップ（ソケット付き商品・宝石枠）・嵌める UI・盤面表示（TSK-073）</span></li>
+<li class="task"><span class="ac-check" aria-hidden="true"></span><span class="task-text">F7 製造 段階 2: ショップ（ソケット付き商品・宝石枠・宝石タブ）・宝石トイ・盤面表示（TSK-073）</span></li>
 <li class="task"><span class="ac-check" aria-hidden="true"></span><span class="task-text">F8 検証: 単体テスト・sim・PR プレビューで試遊 → main へマージ → https://dopa-pinball.pages.dev/ で確認（TSK-074）</span></li>
 </ul>
 <h2 id="_2">生成した成果物（リンク）</h2>
@@ -47,7 +47,9 @@
 <ul>
 <li>ID 予約（並行スレッドと衝突しないように）: CR-012 / RRQ-005 = ショップ見た目、CR-013 / RRQ-006 = オートスキル、CR-014 / RRQ-007 = 売却、CR-015 / RRQ-008 = 本件</li>
 <li>売却（CR-014）との連携: 売ったオブジェクトに嵌まっていた宝石は自動で外れて宝石袋へ戻る（宝石は売却額に含めない）</li>
-<li>QST-020〜026 は RRQ-008 を参照</li>
+<li>QST-020〜030 は RRQ-008 を参照</li>
+<li>2026-12-11 ユーザー回答（1 回目）: 宝石の種類は OK。ランクを付けて上がるほど効果アップ、宝石は強化不可（生成時の値のまま）、宝石も売却可、宝石が落ちるトイ（めちゃレア・高価）を追加。→ DAT-004・FNC-015・REQ-021 に反映</li>
+<li>付け外し・売却の画面は強化タブを触らず「宝石」タブに分ける（購入画面が複雑になる懸念への対策。CR-012 とレイアウト調整）</li>
 </ul>
 </article>
 </main>

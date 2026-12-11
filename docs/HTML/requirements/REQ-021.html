@@ -28,15 +28,20 @@
 <ul>
 <li>ショップに並ぶオブジェクトは、ランダムで <strong>ソケット（宝石の穴）</strong> が 0〜3 個開いている（FNC-014）</li>
 <li>オブジェクトには <strong>種類ごとのレアリティ</strong>（★1〜★3、DAT-001）があり、ソケットの数を足した <strong>総合ランク</strong>（ノーマル／レア／エピック／レジェンド）が枠の色で分かる</li>
-<li><strong>宝石</strong>（DAT-004、6 種）はショップの宝石枠で買える。持っている宝石は <strong>宝石袋</strong> に入る（FNC-015）</li>
-<li>強化タブで空きソケットに宝石を嵌めると、そのオブジェクトが当たったときに <strong>追加効果</strong> が出る（FNC-015）</li>
+<li><strong>宝石</strong>（DAT-004、6 種）には <strong>ランク</strong>（欠片／原石／輝石／至宝）があり、ランクが高いほど効果が大きい。ランクは生成時に決まり、強化できない</li>
+<li>宝石はショップの宝石枠で買えるほか、超レアで高価なオブジェクト <strong>宝石トイ</strong> が当たると低確率で落ちる。持っている宝石は <strong>宝石袋</strong> に入る（FNC-015）</li>
+<li>ショップの <strong>宝石タブ</strong> で空きソケットに宝石を嵌めると、そのオブジェクトが当たったときに <strong>追加効果</strong> が出る。宝石は売却もできる（70%）</li>
 </ul>
 <h2 id="_3">受入基準</h2>
 <ul>
 <li class="ac"><span class="ac-check" aria-hidden="true"></span><span class="ac-body"><span class="ac-seg"><span class="ac-key given">Given</span>ショップを開く</span><span class="ac-seg"><span class="ac-key when">When</span>商品が並ぶ</span><span class="ac-seg"><span class="ac-key then">Then</span>各商品にソケット数（●○）と総合ランクの枠色が表示され、ソケットが多いほど価格が上がる</span></span></li>
 <li class="ac"><span class="ac-check" aria-hidden="true"></span><span class="ac-body"><span class="ac-seg"><span class="ac-key given">Given</span>ソケット付きの商品を買う</span><span class="ac-seg"><span class="ac-key when">When</span>盤面に置かれる</span><span class="ac-seg"><span class="ac-key then">Then</span>そのソケット数を保ったまま配置され、盤面でも穴が見える</span></span></li>
 <li class="ac"><span class="ac-check" aria-hidden="true"></span><span class="ac-body"><span class="ac-seg"><span class="ac-key given">Given</span>ショップ</span><span class="ac-seg"><span class="ac-key when">When</span>宝石枠を見る</span><span class="ac-seg"><span class="ac-key then">Then</span>宝石が 1 つ価格付きで並び、買うと宝石袋に入る（リロールで宝石枠も引き直し）</span></span></li>
-<li class="ac"><span class="ac-check" aria-hidden="true"></span><span class="ac-body"><span class="ac-seg"><span class="ac-key given">Given</span>宝石袋に宝石があり、空きソケットのあるオブジェクトがある</span><span class="ac-seg"><span class="ac-key when">When</span>強化タブでオブジェクトを選んで宝石を選ぶ</span><span class="ac-seg"><span class="ac-key then">Then</span>宝石が嵌まり、効果の説明が更新される</span></span></li>
+<li class="ac"><span class="ac-check" aria-hidden="true"></span><span class="ac-body"><span class="ac-seg"><span class="ac-key given">Given</span>ショップ</span><span class="ac-seg"><span class="ac-key when">When</span>宝石枠の宝石を見る</span><span class="ac-seg"><span class="ac-key then">Then</span>種類とランク（◆の数）が表示され、ランクが高いほど高価</span></span></li>
+<li class="ac"><span class="ac-check" aria-hidden="true"></span><span class="ac-body"><span class="ac-seg"><span class="ac-key given">Given</span>宝石袋に宝石があり、空きソケットのあるオブジェクトがある</span><span class="ac-seg"><span class="ac-key when">When</span>宝石タブで宝石を選んでオブジェクトをタップ</span><span class="ac-seg"><span class="ac-key then">Then</span>宝石が嵌まり、効果の説明が更新される</span></span></li>
+<li class="ac"><span class="ac-check" aria-hidden="true"></span><span class="ac-body"><span class="ac-seg"><span class="ac-key given">Given</span>宝石</span><span class="ac-seg"><span class="ac-key when">When</span>どの画面を見ても</span><span class="ac-seg"><span class="ac-key then">Then</span>強化の操作はなく、ランクは生成時のまま</span></span></li>
+<li class="ac"><span class="ac-check" aria-hidden="true"></span><span class="ac-body"><span class="ac-seg"><span class="ac-key given">Given</span>宝石袋の宝石</span><span class="ac-seg"><span class="ac-key when">When</span>売る</span><span class="ac-seg"><span class="ac-key then">Then</span>払った額（トイ産は定価）の 70%（切り捨て）が戻り、宝石は消える</span></span></li>
+<li class="ac"><span class="ac-check" aria-hidden="true"></span><span class="ac-body"><span class="ac-seg"><span class="ac-key given">Given</span>宝石トイが盤面にある</span><span class="ac-seg"><span class="ac-key when">When</span>ボールが当たる</span><span class="ac-seg"><span class="ac-key then">Then</span>(1+0.2×Lv)% で宝石が 1 つ宝石袋に入り演出が出る（1 ラウンド 3 個まで）</span></span></li>
 <li class="ac"><span class="ac-check" aria-hidden="true"></span><span class="ac-body"><span class="ac-seg"><span class="ac-key given">Given</span>宝石が嵌まったオブジェクト</span><span class="ac-seg"><span class="ac-key when">When</span>ボールが当たる</span><span class="ac-seg"><span class="ac-key then">Then</span>宝石の追加効果が発動し、演出（宝石色のきらめき）が出る</span></span></li>
 <li class="ac"><span class="ac-check" aria-hidden="true"></span><span class="ac-body"><span class="ac-seg"><span class="ac-key given">Given</span>宝石が嵌まったオブジェクト</span><span class="ac-seg"><span class="ac-key when">When</span>宝石を外す</span><span class="ac-seg"><span class="ac-key then">Then</span>宝石は宝石袋に戻る（QST-025）</span></span></li>
 <li class="ac"><span class="ac-check" aria-hidden="true"></span><span class="ac-body"><span class="ac-seg"><span class="ac-key given">Given</span>宝石が嵌まったオブジェクト</span><span class="ac-seg"><span class="ac-key when">When</span>売却する（CR-014）</span><span class="ac-seg"><span class="ac-key then">Then</span>宝石は自動で宝石袋に戻る</span></span></li>
@@ -44,7 +49,8 @@
 </ul>
 <h2 id="_4">メモ / 未決</h2>
 <ul>
-<li>QST-020〜026（RRQ-008）</li>
+<li>QST-020〜030（RRQ-008）</li>
+<li>2026-12-11 ユーザー回答: 宝石の種類は OK。ランク制・強化不可・売却可・宝石が落ちるトイ（超レア・高価）を追加</li>
 </ul>
 </article>
 </main>

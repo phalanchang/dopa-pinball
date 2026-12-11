@@ -19,15 +19,16 @@
 <article>
 <h1 id="dat-004-srcgamegemsts">DAT-004: 宝石カタログとソケット・レアリティの表（予定: <code>src/game/gems.ts</code> が正）</h1>
 <details class="meta-card"><summary><div class="meta-badges"><span class="badge status">draft</span><span class="badge type">データ</span></div><span class="meta-more">詳細 2項目 ▾</span></summary><dl class="meta-grid"><div class="meta-row"><dt>id</dt><dd>DAT-004</dd></div><div class="meta-row"><dt>realizes</dt><dd>REQ-021</dd></div></dl></details>
-<h2 id="6-qst-021">宝石（6 種・QST-021）</h2>
+<h2 id="6-qst-021-ok">宝石の種類（6 種・QST-021 で OK 済み）</h2>
+<p>効果は <strong>ランク 1（欠片）の値</strong>。ランクが上がると下の「ランク倍率」を掛ける。同じ宝石を重ねると加算。</p>
 <div class="tblwrap"><table>
 <thead>
 <tr>
 <th>gem</th>
 <th>名前</th>
 <th>色</th>
-<th>価格</th>
-<th>追加効果（1 個あたり。同じ宝石を重ねると加算）</th>
+<th>基本価格</th>
+<th>追加効果（ランク 1）</th>
 </tr>
 </thead>
 <tbody>
@@ -36,48 +37,100 @@
 <td>ルビー</td>
 <td>赤</td>
 <td>$6</td>
-<td>このオブジェクトの基礎点 <strong>+50%</strong></td>
+<td>このオブジェクトの基礎点 <strong>+30%</strong></td>
 </tr>
 <tr>
 <td>sapphire</td>
 <td>サファイア</td>
 <td>青</td>
 <td>$8</td>
-<td>当たるたび <strong>15%</strong> で +$1</td>
+<td>当たるたび <strong>10%</strong> で +$1</td>
 </tr>
 <tr>
 <td>topaz</td>
 <td>トパーズ</td>
 <td>黄</td>
 <td>$7</td>
-<td>当たったボールの倍率 <strong>+0.1</strong>（倍率ピン以外にも付く）</td>
+<td>当たったボールの倍率 <strong>+0.05</strong></td>
 </tr>
 <tr>
 <td>amethyst</td>
 <td>アメジスト</td>
 <td>紫</td>
 <td>$7</td>
-<td>クールダウン（再発動までの待ち）<strong>−30%</strong>（下限 30%）</td>
+<td>クールダウン（再発動までの待ち）<strong>−15%</strong>（全部合わせて下限 30%）</td>
 </tr>
 <tr>
 <td>emerald</td>
 <td>エメラルド</td>
 <td>緑</td>
 <td>$9</td>
-<td><strong>10%</strong> でもう一度発動（連鎖の深さ制限は既存の MAX_CHAIN_DEPTH に従う）</td>
+<td><strong>6%</strong> でもう一度発動（連鎖の深さ制限 MAX_CHAIN_DEPTH に従う）</td>
 </tr>
 <tr>
 <td>diamond</td>
 <td>ダイヤ</td>
 <td>白</td>
 <td>$15</td>
-<td>同じオブジェクトの <strong>他の宝石の効果を 2 倍</strong>（ダイヤ同士は重ならない）</td>
+<td>同じオブジェクトの <strong>他の宝石の効果 ×1.5</strong>（ランク倍率 r で ×(1+0.5r)。ダイヤ同士は重ならず、一番高いランクのものが効く）</td>
 </tr>
 </tbody>
 </table></div>
 <ul>
-<li>出やすさ（宝石枠の抽選の重み）: ルビー 10・トパーズ 8・アメジスト 8・サファイア 6・エメラルド 5・ダイヤ 2</li>
-<li>所持インスタンス: <code>{ id, gem }</code>。宝石袋（<code>run.gems</code>）か、オブジェクトの <code>sockets[]</code> のどちらかにある</li>
+<li>出やすさ（抽選の重み）: ルビー 10・トパーズ 8・アメジスト 8・サファイア 6・エメラルド 5・ダイヤ 2</li>
+</ul>
+<h2 id="qst-027">宝石のランク（QST-027・ユーザー要望で追加）</h2>
+<p>生成（ショップに並ぶ／宝石トイから落ちる）ときに 1 回だけ抽選し、<strong>以後は変わらない</strong>（強化できない）。</p>
+<div class="tblwrap"><table>
+<thead>
+<tr>
+<th>ランク</th>
+<th>名前</th>
+<th>出る確率</th>
+<th>効果の倍率</th>
+<th>価格の倍率</th>
+<th>表示</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>欠片</td>
+<td>55%</td>
+<td>×1</td>
+<td>×1</td>
+<td>◆</td>
+</tr>
+<tr>
+<td>2</td>
+<td>原石</td>
+<td>30%</td>
+<td>×2</td>
+<td>×2</td>
+<td>◆◆</td>
+</tr>
+<tr>
+<td>3</td>
+<td>輝石</td>
+<td>12%</td>
+<td>×3</td>
+<td>×3.5</td>
+<td>◆◆◆</td>
+</tr>
+<tr>
+<td>4</td>
+<td>至宝</td>
+<td>3%</td>
+<td>×5</td>
+<td>×6</td>
+<td>◆◆◆◆（金のきらめき）</td>
+</tr>
+</tbody>
+</table></div>
+<p>例: ルビーの至宝 = 基礎点 +150%、アメジストの輝石 = −45%、エメラルドの至宝 = 30% で再発動。</p>
+<ul>
+<li>所持インスタンス: <code>{ id, gem, rank, spent }</code>。宝石袋（<code>run.gems</code>）か、オブジェクトの <code>sockets[]</code> のどちらかにある</li>
+<li><strong>売却</strong>（QST-030）: <code>floor(spent × SELL_RATE)</code>（売却 CR-014 と同じ 70%）。spent = 買った額（シロ割引後）、トイから落ちた宝石は「その宝石の定価」を spent とする</li>
 </ul>
 <h2 id="dat-001-qst-024">オブジェクトの種類レアリティ（DAT-001 に追記・QST-024）</h2>
 <div class="tblwrap"><table>
@@ -100,8 +153,37 @@
 <td>★3</td>
 <td>ボム・稲妻・分裂</td>
 </tr>
+<tr>
+<td>★4</td>
+<td>宝石トイ（下記）</td>
+</tr>
 </tbody>
 </table></div>
+<h2 id="qst-028">宝石トイ（新しいオブジェクト・QST-028・ユーザー要望で追加）</h2>
+<div class="tblwrap"><table>
+<thead>
+<tr>
+<th>kind</th>
+<th>名前</th>
+<th>価格</th>
+<th>出やすさ</th>
+<th>効果（Lv=L）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>gemtoy</td>
+<td>宝石トイ</td>
+<td><strong>$45</strong></td>
+<td>重み <strong>1</strong>（ほかは 3〜10。ショップ 3 枠に 1 つでも並ぶ確率は 1 ラウンドあたり約 5%）</td>
+<td>+20×L 点。当たるたび <strong>(1 + 0.2×L)%</strong> で宝石を 1 つ落とす（宝石袋へ。種類・ランクは上の表で抽選）。CT 2 秒、<strong>1 ラウンドに 3 個まで</strong></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>強化費は他と同じ式（基本価格 × Lv × 1.35^(Lv−1)）なので、強化もかなり高い</li>
+<li>落ちたときの演出: 宝石色の大きめのきらめき＋「GEM!」浮遊テキスト＋専用 SFX、至宝ならフラッシュとマスコットの一言</li>
+</ul>
 <h2 id="qst-023">ソケット数の確率と価格（QST-023）</h2>
 <div class="tblwrap"><table>
 <thead>
@@ -117,7 +199,7 @@
 <td>0</td>
 <td>60%</td>
 <td>基本価格</td>
-<td>○なし</td>
+<td>なし</td>
 </tr>
 <tr>
 <td>1</td>
@@ -139,8 +221,8 @@
 </tr>
 </tbody>
 </table></div>
-<h2 id="_1">総合ランク（枠の色）</h2>
-<p>総合点 = 種類の★ ＋ ソケット数（1〜6）</p>
+<h2 id="_1">オブジェクトの総合ランク（枠の色）</h2>
+<p>総合点 = 種類の★ ＋ ソケット数（1〜7）</p>
 <div class="tblwrap"><table>
 <thead>
 <tr>
@@ -166,13 +248,12 @@
 <td>紫</td>
 </tr>
 <tr>
-<td>5〜6</td>
+<td>5 以上</td>
 <td>レジェンド</td>
 <td>金（きらめき）</td>
 </tr>
 </tbody>
 </table></div>
-<p>例: バンパー（★1）＋ソケット 2 = 3 → レア。分裂（★3）＋ソケット 3 = 6 → レジェンド。</p>
 </article>
 </main>
 <script>/* テーマ切替 UI（記憶=localStorage docTheme / 未知値は既定へ）*/

@@ -23,6 +23,7 @@
 <li>表: DAT-004。実装予定: <code>src/game/gems.ts</code>（<code>rollSockets(rng)</code> / <code>kindRarity(kind)</code> / <code>rankOf(kind, sockets)</code> / <code>socketPriceMul(n)</code>）と <code>state.ts</code></li>
 <li>ショップの商品（<code>ShopItem</code>）を作るときに <code>sockets = rollSockets(rng)</code> を引く（リロールで引き直し）。価格 = <code>price(s, ceil(基本価格 × socketPriceMul(sockets)))</code></li>
 <li>買うと <code>ObjectInstance.sockets</code> に長さ = ソケット数の配列（中身は <code>null</code> = 空き）を持たせて配置する。<strong>ソケット数は後から増えない</strong>（QST-023: 増やす手段は今回なし）</li>
+<li>売却（CR-014）の <code>spent</code> には、ソケットで上乗せされた購入額がそのまま入る（穴の多い個体は売っても高く戻る）</li>
 <li>初期配置（<code>START_LAYOUT</code>）はソケット 0</li>
 <li>表示: ショップの商品カードと盤面エディタのオブジェクトに、枠の色（ランク）と ●○（嵌まっている／空き）を描く。プレイ中の盤面には小さな宝石の点だけ描く（<code>drawObject</code> を共用）</li>
 <li>レジェンドの商品が出たら小さくきらめき＋マスコットの一言（「レジェンドにゃ！」）</li>

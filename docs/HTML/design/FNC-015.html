@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FNC-015: 宝石の入手・付け外し・追加効果</title>
+<title>FNC-015: 宝石の入手・付け外し・売却・追加効果、宝石トイ</title>
 <script>/* テーマを描画前適用（チラつき防止 / FNC-001）*/(function(){try{var t=localStorage.getItem("docTheme");if(t&&t!=="default"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}})();</script><link rel="stylesheet" href="../style.css">
 </head>
 <body>
@@ -17,38 +17,46 @@
 </nav>
 <main class="content">
 <article>
-<h1 id="fnc-015">FNC-015: 宝石の入手・付け外し・追加効果</h1>
+<h1 id="fnc-015">FNC-015: 宝石の入手・付け外し・売却・追加効果、宝石トイ</h1>
 <details class="meta-card"><summary><div class="meta-badges"><span class="badge status">draft</span></div><span class="meta-more">詳細 2項目 ▾</span></summary><dl class="meta-grid"><div class="meta-row"><dt>id</dt><dd>FNC-015</dd></div><div class="meta-row"><dt>realizes</dt><dd>REQ-021</dd></div></dl></details>
-<h2 id="qst-022">入手（QST-022）</h2>
+<h2 id="qst-022qst-028">入手（QST-022・QST-028）</h2>
 <ul>
-<li>ショップに <strong>宝石枠を 1 つ</strong> 足す（オブジェクト 3 枠の下）。宝石は DAT-004 の重みで抽選、リロールで一緒に引き直す</li>
-<li>買った宝石は宝石袋（<code>run.gems</code>）に入る。宝石袋に上限はない</li>
+<li>ショップに <strong>宝石枠を 1 つ</strong> 足す（オブジェクト 3 枠の横）。種類とランクは DAT-004 の表で抽選、リロールで一緒に引き直す。価格 = <code>price(s, ceil(基本価格 × ランクの価格倍率))</code></li>
+<li><strong>宝石トイ</strong>（新オブジェクト <code>gemtoy</code>）が当たると、低確率で宝石を落とす（DAT-004。1 ラウンド 3 個まで、<code>run.gemDropsThisRound</code> で数える）</li>
+<li>宝石は生成時のランクのまま。<strong>強化できない</strong>（QST-027）</li>
+<li>宝石袋（<code>run.gems</code>）に上限はない</li>
 </ul>
-<h2 id="qst-025">付け外し（QST-025）</h2>
+<h2 id="qst-029">画面: ショップに「宝石」タブを足す（QST-029）</h2>
+<p>強化タブ（盤面エディタ）は今のまま触らず、付け外しと売却は 3 つ目のタブに分ける（ショップ見た目 CR-012 とレイアウトを合わせる）。</p>
 <ul>
-<li>ショップの強化タブ（盤面エディタ、CR-008）でオブジェクトを <strong>長押しではなく「宝石」ボタン</strong> → そのオブジェクトのソケットと宝石袋が並ぶ小パネルを出す</li>
-<li>宝石袋の宝石をタップ → 先頭の空きソケットに嵌まる</li>
-<li>嵌まっている宝石をタップ → 外れて宝石袋に戻る（<strong>無料・何度でも</strong>）</li>
+<li>上段: 盤面の縮小図。<strong>ソケットのあるオブジェクトだけ</strong> が明るく、空きソケット ○・嵌まった宝石の色 ● が見える</li>
+<li>下段: 宝石袋（宝石のアイコン＋ランク◆を並べる。多いときは横スクロールではなく 2 段で詰める）</li>
+<li>操作:</li>
+<li>宝石袋の宝石をタップ → 選択（効果の説明と「売る $n」ボタンが出る）</li>
+<li>選択中にオブジェクトをタップ → 先頭の空きソケットに嵌める</li>
+<li>オブジェクトをタップ（宝石未選択）→ そのオブジェクトの宝石一覧を出す。嵌まった宝石をタップ → 外して宝石袋へ（<strong>無料・何度でも</strong>、QST-025）</li>
+<li>「売る」→ <code>floor(spent × 0.7)</code> を受け取る（QST-030）。嵌まったまま売りたいときは一度外す</li>
 <li>倉庫のオブジェクトにも付け外しできる（倉庫では効果は出ない）</li>
-<li>売却（CR-014）時は嵌まっていた宝石を自動で宝石袋へ戻してから売る</li>
+<li>オブジェクトを売却（CR-014）すると、嵌まっていた宝石は自動で宝石袋へ戻る（宝石の値段はオブジェクトの売却額に含めない）</li>
 </ul>
 <h2 id="activate">追加効果（<code>activate()</code> に足す）</h2>
 <ul>
-<li><code>computeHit</code> の結果に、嵌まっている宝石の効果を重ねる純関数 <code>applyGems(out, gems, rng)</code> を <code>gems.ts</code> に置く（テスト対象）</li>
-<li>ルビー: <code>base ×= 1 + 0.5 × 個数</code></li>
-<li>サファイア: 個数ぶん 15% 抽選、当たるごとに <code>money += 1</code></li>
-<li>トパーズ: <code>multAdd += 0.1 × 個数</code>（ボールがあるときだけ）</li>
-<li>アメジスト: クールダウン ×<code>max(0.3, 1 − 0.3 × 個数)</code></li>
-<li>エメラルド: 個数ぶん 10% 抽選、当たれば同じオブジェクトをもう一度 <code>activate</code>（depth+1）</li>
-<li>ダイヤ: 1 個以上あれば他の宝石の「個数」を 2 倍として計算</li>
-<li>演出: 宝石の効果が出たヒットで、宝石色の小さなきらめき（パーティクル 6 個程度）。エメラルドの再発動は「AGAIN!」の浮遊テキスト</li>
-<li>ボールが 60 個超（lite）のときはきらめきを省く</li>
+<li>純関数 <code>applyGems(out, sockets, rng)</code> を <code>gems.ts</code> に置く（テスト対象）。効果量 = DAT-004 の基本値 × ランクの効果倍率</li>
+<li>ルビー: <code>base ×= 1 + Σ(0.3 × r)</code></li>
+<li>サファイア: 宝石ごとに <code>0.1 × r</code> の確率で <code>money += 1</code></li>
+<li>トパーズ: <code>multAdd += Σ(0.05 × r)</code>（ボールがあるときだけ）</li>
+<li>アメジスト: クールダウン ×<code>max(0.3, 1 − Σ(0.15 × r))</code></li>
+<li>エメラルド: 宝石ごとに <code>0.06 × r</code> の確率で同じオブジェクトをもう一度 <code>activate</code>（depth+1）</li>
+<li>ダイヤ: 1 個以上あれば、ほかの宝石の効果量を <strong>×(1 + 0.5 × r)</strong> 倍（r = 一番高いダイヤのランク倍率 → 欠片 ×1.5 / 原石 ×2 / 輝石 ×2.5 / 至宝 ×3.5）</li>
+<li>※ r = ランクの効果倍率（1 / 2 / 3 / 5）</li>
+<li>演出: 宝石の効果が出たヒットで、宝石色の小さなきらめき（パーティクル 6 個程度）。エメラルドの再発動は「AGAIN!」。ボール 60 個超（lite）ではきらめきを省く</li>
 </ul>
 <h2 id="dat-002">状態（DAT-002 に追記）</h2>
 <ul>
+<li><code>GemInstance = { id, gem: GemKind, rank: 1|2|3|4, spent: number }</code></li>
 <li><code>ObjectInstance.sockets: (GemInstance | null)[]</code>（長さ = ソケット数）</li>
-<li><code>RunState.gems: GemInstance[]</code>（宝石袋）</li>
-<li><code>ShopItem.sockets: number</code> / <code>ShopState.gem: { gem: GemKind; sold: boolean } | null</code></li>
+<li><code>RunState.gems: GemInstance[]</code>（宝石袋）/ <code>RunState.gemDropsThisRound: number</code></li>
+<li><code>ShopItem.sockets: number</code> / <code>ShopState.gem: { gem: GemKind; rank: number; sold: boolean } | null</code>（宝石枠）</li>
 </ul>
 </article>
 </main>

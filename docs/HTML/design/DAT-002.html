@@ -88,7 +88,7 @@
 <p>ラン状態は永続化しない（リロードで最初から）。<strong>ベスト記録（到達ラウンド・累計スコア・キャラ）だけ</strong> localStorage <code>dopa-pinball-best</code> に保存（<code>src/game/records.ts</code>）。</p>
 <h2 id="cr-015-draftrrq-008">CR-015 追記案（宝石ソケット・draft、RRQ-008）</h2>
 <ul>
-<li><code>RunState.gems: GemInstance[]</code>（宝石袋）</li>
+<li><code>RunState.gems: GemInstance[]</code>（宝石袋）/ <code>RunState.gemDropsThisRound</code>（宝石トイの 1 ラウンド上限）</li>
 <li><code>ShopItem.sockets: number</code> / <code>ShopState.gem: { gem: GemKind; sold: boolean } | null</code>（宝石枠）。詳細は FNC-015</li>
 </ul>
 </article>
