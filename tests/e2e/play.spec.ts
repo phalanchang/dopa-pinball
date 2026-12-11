@@ -131,3 +131,12 @@ test("REQ-024: ゲームオーバーで記録 → ランキングに載る（CR-
   await expect(page.locator("#btn-retry")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("CR-017 タイトルからクラシック（今までの版）を選べる", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#btn-start")).toBeVisible();
+  const link = page.locator("#btn-classic");
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", "./classic/");
+  await expect(page.locator(".version-pick")).toContainText("新バージョン");
+});

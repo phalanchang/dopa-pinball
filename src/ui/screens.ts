@@ -35,6 +35,7 @@ import {
 } from "../game/state";
 import { type RunRecord, STATS, type StatKey, formatSec, loadRuns, loadTotals, ranking } from "../game/stats";
 import { skillTipSeen } from "../game/tips";
+import { CLASSIC_PATH, VERSION, VERSION_LABEL } from "../game/version";
 import { drawObject } from "../render/renderer";
 import { diffDescribe } from "./describe";
 import { PlacementEditor } from "./editor";
@@ -65,7 +66,7 @@ function cheapestUpgrade(run: RunState): ObjectInstance | null {
 function bestLine(): string {
   const b = loadBest();
   if (!b) return "";
-  return `<p class="best">ベスト記録: ラウンド ${b.round}（${CHARACTERS[b.character].name}・累計 ${b.totalScore.toLocaleString()}）</p>`;
+  return `<p class="best">ベスト記録（${VERSION_LABEL[VERSION]}）: ラウンド ${b.round}（${CHARACTERS[b.character].name}・累計 ${b.totalScore.toLocaleString()}）</p>`;
 }
 
 /** CR-018 SCR-004 ゲームオーバーのこのプレイの統計＋ランクイン */
@@ -205,6 +206,8 @@ export class Screens {
       ${bestLine()}
       <button class="btn" id="btn-start" type="button">START</button>
       <button class="btn sub" id="btn-ranking" type="button">🏆 ランキング</button>
+      <p class="version-pick">いまは<b>${VERSION_LABEL[VERSION]}</b>。今までの版で遊ぶなら<br>
+        <a class="btn sub" id="btn-classic" href="${CLASSIC_PATH}">クラシック（今までの版）で遊ぶ</a></p>
     `);
     el.querySelector("#btn-start")?.addEventListener("click", onStart);
     el.querySelector("#btn-ranking")?.addEventListener("click", () =>

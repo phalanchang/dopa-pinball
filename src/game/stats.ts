@@ -1,6 +1,7 @@
 // CR-018 プレイ記録と統計ごとのランキング（DAT-007 / FNC-020 / FNC-021）。新版（v2）専用
 // ブラウザ保存。使えない環境では記録なしで動く（CR-007 と同じ）
 import type { CharacterId } from "./characters";
+import { storageKey } from "./version";
 
 /** プレイ中に集計する統計（FNC-020）。RunState.stats に持つ */
 export interface RunStats {
@@ -68,8 +69,9 @@ export const STATS: StatDef[] = [
 
 export const RANK_SIZE = 10;
 export const MAX_RUNS = 200;
-const RUNS_KEY = "dopa-pinball-runs:v2";
-const TOTALS_KEY = "dopa-pinball-totals:v2";
+/** CR-017 版ごとのキー（`dopa-pinball-runs:v2` / `dopa-pinball-totals:v2`） */
+const RUNS_KEY = storageKey("runs");
+const TOTALS_KEY = storageKey("totals");
 
 export interface Totals {
   plays: number;
