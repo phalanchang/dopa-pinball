@@ -21,15 +21,21 @@
 <details class="meta-card"><summary><div class="meta-badges"><span class="badge status">draft</span></div><span class="meta-more">詳細 2項目 ▾</span></summary><dl class="meta-grid"><div class="meta-row"><dt>id</dt><dd>FNC-015</dd></div><div class="meta-row"><dt>realizes</dt><dd>REQ-021</dd></div></dl></details>
 <h2 id="qst-022qst-028">入手（QST-022・QST-028）</h2>
 <ul>
-<li>ショップに <strong>宝石枠を 1 つ</strong> 足す（オブジェクト 3 枠の横）。種類とランクは DAT-004 の表で抽選、リロールで一緒に引き直す。価格 = <code>price(s, ceil(基本価格 × ランクの価格倍率))</code></li>
+<li><strong>宝石タブの上端に宝石枠を 1 つ</strong> 置く（スマホでは商品 3 列に 4 列目を足す幅がなく、行を足すと盤面が縮むため。CR-012 と調整済み）。種類とランクは DAT-004 の表で抽選、リロールで一緒に引き直す。価格 = <code>price(s, ceil(基本価格 × ランクの価格倍率))</code></li>
 <li><strong>宝石トイ</strong>（新オブジェクト <code>gemtoy</code>）が当たると、低確率で宝石を落とす（DAT-004。1 ラウンド 3 個まで、<code>run.gemDropsThisRound</code> で数える）</li>
 <li>宝石は生成時のランクのまま。<strong>強化できない</strong>（QST-027）</li>
 <li>宝石袋（<code>run.gems</code>）に上限はない</li>
 </ul>
 <h2 id="qst-029">画面: ショップに「宝石」タブを足す（QST-029）</h2>
-<p>強化タブ（盤面エディタ）は今のまま触らず、付け外しと売却は 3 つ目のタブに分ける（ショップ見た目 CR-012 とレイアウトを合わせる）。</p>
+<p>強化タブ（盤面エディタ）は今のまま触らず、宝石の購入・付け外し・売却は 3 つ目のタブ「宝石」（2 文字ラベル）に分ける。<br />
+商品カード（CR-012 の <code>.shop-card .item</code>）はランク色を <code>border-color</code> で、ソケット数 ●○ を <code>.item-head</code> の右端に小さく出す（スマホのカード幅 約 108px）。</p>
 <ul>
-<li>上段: 盤面の縮小図。<strong>ソケットのあるオブジェクトだけ</strong> が明るく、空きソケット ○・嵌まった宝石の色 ● が見える</li>
+<li>
+<p>最上段: 宝石枠（今回の宝石 1 つ＋価格＋買う）</p>
+</li>
+<li>
+<p>上段: 盤面の縮小図。<strong>ソケットのあるオブジェクトだけ</strong> が明るく、空きソケット ○・嵌まった宝石の色 ● が見える</p>
+</li>
 <li>下段: 宝石袋（宝石のアイコン＋ランク◆を並べる。多いときは横スクロールではなく 2 段で詰める）</li>
 <li>操作:</li>
 <li>宝石袋の宝石をタップ → 選択（効果の説明と「売る $n」ボタンが出る）</li>
