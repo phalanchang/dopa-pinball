@@ -1,6 +1,6 @@
 # 再開ポイント（現在地・常に最新）
 
-- **最終更新**: 2026-11-28
+- **最終更新**: 2026-12-11
 - **規約バージョン**: conventions v0.7（フル）
 
 ## いまどこ
@@ -47,6 +47,7 @@ wsl bash -lc 'source ~/.nvm/nvm.sh && cd /mnt/c/code/20261001_pinball_game && co
 | CR-008 | スクロールなしで強化（盤面タップ強化） | M | REQ-015 | verify |
 | CR-009 | ボール大量時も倍率が乗る・見分けられる・スロー解消 | S | REQ-016 | verify |
 | CR-010 | 倍率・獲得ポイントで音が派手に | S | REQ-017 | verify |
+| CR-011 | 設計書を Cloudflare Pages の /docs/ で公開 | S | （運用） | verify（PR プレビュー確認待ち） |
 
 ## 参考（環境の既知事実のみ）
 - 前身 PJ `C:/code/20260626_pingball` は空（流用なし）

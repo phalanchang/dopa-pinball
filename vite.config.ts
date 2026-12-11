@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { cpSync, existsSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
 
@@ -26,8 +26,30 @@ function heroines() {
   };
 }
 
+/**
+ * 設計書（`docs/HTML/`）を `dist/docs/` に同梱する（CR-011）。
+ * Cloudflare Pages のビルド（環境変数 `CF_PAGES=1`）か `PUBLISH_DOCS=1` のときだけ動く。
+ * 本番の Workers（`pnpm run deploy`）のビルドには入れない＝本番の配信物は変わらない。
+ */
+function publishDocs() {
+  let outDir = "dist";
+  return {
+    name: "publish-docs",
+    apply: "build" as const,
+    configResolved(config: { build: { outDir: string } }) {
+      outDir = config.build.outDir;
+    },
+    closeBundle() {
+      if (!process.env.CF_PAGES && !process.env.PUBLISH_DOCS) return;
+      const src = resolve(process.cwd(), "docs/HTML");
+      if (!existsSync(src)) return;
+      cpSync(src, resolve(process.cwd(), outDir, "docs"), { recursive: true });
+    },
+  };
+}
+
 export default defineConfig({
   base: "./",
-  plugins: [heroines()],
+  plugins: [heroines(), publishDocs()],
   test: { include: [process.env.SIM ? "tests/sim/**/*.test.ts" : "tests/unit/**/*.test.ts"] },
 });
