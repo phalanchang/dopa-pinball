@@ -11,6 +11,7 @@
 - 2026-10-01: review2（CR-008 前の版の感想）→ RVW-003。CR-009（大量時の倍率・スロー）/ CR-010（倍率・得点で音が派手に）を実装（TST-004 pass）
 - 2026-12-11: 設計書を Cloudflare Pages の /docs/ で公開（CR-011、PR #1）。RRQ-004 で CR-001〜010 の ID 連鎖を点検 → RVW-004 で承認・補修（双方向リンク 10 か所、CR-009/010 の TSK-049〜056 起票、RRQ-003 を 10 件に改題）
 - 2026-12-11: 「買い物フェーズが見づらい」→ CR-012（Issue #2）。画面キャプチャ集（`pnpm captures` → /docs/assets/captures/）を作成。見た目の案は SCR-002 に追記、RRQ-005 で確認する
+- 2026-12-11: CR-012 の試作（`claude/shop-visual`）と RRQ-005（before/after）を作成。**RRQ-005 open — 見た目の承認待ち**（OK でマージ）
 - ★今ここ: **RRQ-003（追加機能 10 件の試遊レビュー）open — ユーザーの試遊待ち**。OK で CR-001〜010 を done に（https://dopa-pinball.pages.dev/ で遊べる）
 
 ## 遊び方
