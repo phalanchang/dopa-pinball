@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "../../src/game/catalog";
 import { computeHit } from "../../src/game/effects";
+import { Game } from "../../src/game/game";
 import {
   type GemInstance,
   applyGems,
@@ -159,5 +160,37 @@ describe("CR-015 宝石の売買・付け外し", () => {
     const run = newRun(20, "shiro");
     run.shop.gem = { gem: "diamond", rank: 1, sold: false };
     expect(shopGemPrice(run)).toBe(12);
+  });
+});
+
+describe("CR-015 宝石トイとエメラルド（Game）", () => {
+  const quiet = () => new Game({ hud() {}, roundEnd() {}, mascot() {} });
+  it("宝石トイは当たると宝石を落とし、1 ラウンド 3 個まで", () => {
+    const g = quiet();
+    g.newGame("mike");
+    g.rng = () => 0; // 必ず落ちる
+    const toy = g.run.objects[0];
+    toy.kind = "gemtoy";
+    g.syncColliders();
+    for (let i = 0; i < 10; i++) {
+      g.time += 5; // クールダウンを越える
+      g.activate(toy.id, null, 0);
+    }
+    expect(g.run.gems.length).toBe(3);
+    expect(g.run.gems[0].spent).toBeGreaterThan(0);
+    g.startRound();
+    expect(g.run.gemDropsThisRound).toBe(0);
+  });
+  it("エメラルドが当たると同じオブジェクトがもう一度発動する", () => {
+    const g = quiet();
+    g.newGame("mike");
+    g.rng = () => 0;
+    const o = g.run.objects.find((x) => x.kind === "bumper");
+    if (!o) throw new Error("bumper なし");
+    o.sockets = [gem("emerald", 1)];
+    const before = g.run.score;
+    g.activate(o.id, null, 0);
+    const once = 10; // bumper Lv1 の基礎点
+    expect(g.run.score - before).toBeGreaterThan(once);
   });
 });

@@ -51,7 +51,7 @@ wsl bash -lc 'source ~/.nvm/nvm.sh && cd /mnt/c/code/20261001_pinball_game && co
 | CR-010 | 倍率・獲得ポイントで音が派手に | S | REQ-017 | verify |
 | CR-011 | 設計書を Cloudflare Pages の /docs/ で公開 | S | （運用） | verify（PR プレビュー確認待ち） |
 | CR-012 | 買い物フェーズを見やすくする＋画面キャプチャ集 | M | REQ-018 | doing（見た目の案を RRQ-005 で確認） |
-| CR-015 | オブジェクトに宝石ソケット・宝石で追加効果 | M | REQ-021 | build（RRQ-008 承認済み → RVW-008。Issue #7） |
+| CR-015 | オブジェクトに宝石ソケット・宝石で追加効果 | M | REQ-021 | verify（RVW-008 承認 → 実装・TST-008 pass。Issue #7） |
 
 ## 参考（環境の既知事実のみ）
 - 前身 PJ `C:/code/20260626_pingball` は空（流用なし）

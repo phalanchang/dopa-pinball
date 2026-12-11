@@ -155,6 +155,11 @@ export class Game {
     this.listener.hud();
   }
 
+  /** UI からマスコットに一言しゃべらせる（CR-015 の宝石購入など） */
+  say(mood: Mood, line: string): void {
+    this.listener.mascot(mood, line);
+  }
+
   onBought(kind: ObjectKind): void {
     const where = this.run.objects[this.run.objects.length - 1]?.slot === STORAGE ? "倉庫に入れた" : "置いた";
     this.listener.mascot("happy", `${CATALOG[kind].name}を${where}にゃ！`);
