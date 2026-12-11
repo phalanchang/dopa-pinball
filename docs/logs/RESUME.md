@@ -51,7 +51,7 @@ wsl bash -lc 'source ~/.nvm/nvm.sh && cd /mnt/c/code/20261001_pinball_game && co
 | CR-010 | 倍率・獲得ポイントで音が派手に | S | REQ-017 | verify |
 | CR-011 | 設計書を Cloudflare Pages の /docs/ で公開 | S | （運用） | verify（PR プレビュー確認待ち） |
 | CR-012 | 買い物フェーズを見やすくする＋画面キャプチャ集 | M | REQ-018 | doing（見た目の案を RRQ-005 で確認） |
-| CR-017 | バージョン選択（クラシックを /classic/ に残し、ベスト記録を版別に） | M | REQ-023 | doing（RRQ-010 で設計承認待ち） |
+| CR-017 | バージョン選択（クラシックを /classic/ に残し、ベスト記録を版別に） | M | REQ-023 | verify（RVW-010 承認・実装済み。本番公開はユーザー判断） |
 
 ## 参考（環境の既知事実のみ）
 - 前身 PJ `C:/code/20260626_pingball` は空（流用なし）

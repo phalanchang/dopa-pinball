@@ -1,5 +1,7 @@
 // CR-007 到達ラウンドのベスト記録（ブラウザ保存。使えない環境では記録なしで動く）
+// CR-017 / FNC-019 版ごとに別キー。クラシックの `dopa-pinball-best` は読まない（ランキング別）
 import type { CharacterId } from "./characters";
+import { storageKey } from "./version";
 
 export interface BestRecord {
   round: number;
@@ -7,7 +9,7 @@ export interface BestRecord {
   character: CharacterId;
 }
 
-const KEY = "dopa-pinball-best";
+export const KEY = storageKey("best");
 
 export function loadBest(): BestRecord | null {
   try {

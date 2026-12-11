@@ -167,7 +167,7 @@ test("REQ-014: ラウンド 10 以降は制限時間。時間切れで TIME UP�
   await expect(page.locator(".card")).toContainText("到達ラウンド 10");
   await evidence.capture("TIME UP");
   await page.click("#btn-retry");
-  await expect(page.locator(".card")).toContainText("ベスト記録: ラウンド 10");
+  await expect(page.locator(".card")).toContainText("ベスト記録（新バージョン）: ラウンド 10");
   await evidence.capture("キャラ選択にベスト記録");
   expect(errors).toEqual([]);
 });
