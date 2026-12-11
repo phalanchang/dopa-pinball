@@ -8,6 +8,7 @@ import { SAFETY_MAX_BALLS, TIME_LIMIT_SEC, interest, timeLimit } from "../../src
 import {
   STORAGE,
   buyAutoFlipper,
+  buyAutoSkill,
   buyFacility,
   facilityPrice,
   itemPrice,
@@ -151,6 +152,62 @@ describe("CR-005 オートフリッパー（REQ-012）", () => {
     g.run.autoFlipperOwned = true;
     expect(g.toggleAuto()).toBe(true);
     expect(drop()).toBe(true);
+  });
+});
+
+describe("CR-013 オートスキル（REQ-019）", () => {
+  it("$25 で一度だけ解放できる（シロは 20% 引きの $20）", () => {
+    const s = newRun(20);
+    s.money = 30;
+    expect(buyAutoSkill(s).ok).toBe(true);
+    expect(s.money).toBe(5);
+    expect(buyAutoSkill(s).ok).toBe(false);
+    const w = newRun(20, "shiro");
+    w.money = 20;
+    expect(buyAutoSkill(w).ok).toBe(true);
+    expect(w.money).toBe(0);
+  });
+
+  it("ON・満タンでも発射待ちだけなら撃たず、打ち出したボールがあれば自動で撃つ", () => {
+    const g = quiet();
+    g.newGame("mike");
+    g.run.autoSkillOwned = true;
+    expect(g.toggleAutoSkill()).toBe(true);
+    g.skillCharge = 1;
+    g.update(1 / 120);
+    expect(g.skillTime).toBe(0);
+    expect(g.skillCharge).toBe(1);
+    g.world.spawnAt(220, 300, 0, 0);
+    g.update(1 / 120);
+    expect(g.skillTime).toBeGreaterThan(0);
+    expect(g.skillCharge).toBe(0);
+  });
+
+  it("未解放・OFF では自動で撃たない（手動は効く）", () => {
+    const g = quiet();
+    g.newGame("mike");
+    g.world.spawnAt(220, 300, 0, 0);
+    g.skillCharge = 1;
+    g.update(1 / 120);
+    expect(g.skillCharge).toBe(1);
+    expect(g.toggleAutoSkill()).toBe(false);
+    g.run.autoSkillOwned = true;
+    g.update(1 / 120);
+    expect(g.skillCharge).toBe(1);
+    expect(g.useSkill()).toBe(true);
+  });
+
+  it("トラ: 配置オブジェクトが無いとメテオを自動で撃たない", () => {
+    const g = quiet();
+    g.newGame("tora");
+    g.run.autoSkillOwned = true;
+    g.toggleAutoSkill();
+    for (const o of g.run.objects) o.slot = STORAGE;
+    g.syncColliders();
+    g.world.spawnAt(220, 300, 0, 0);
+    g.skillCharge = 1;
+    g.update(1 / 120);
+    expect(g.skillCharge).toBe(1);
   });
 });
 
