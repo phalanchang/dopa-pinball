@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RRQ-008: 宝石ソケット（CR-015）の要件・設計の承認依頼（2 版）</title>
+<script>/* テーマを描画前適用（チラつき防止 / FNC-001）*/(function(){try{var t=localStorage.getItem("docTheme");if(t&&t!=="default"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}})();</script><link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav class="sidebar">
+  <div class="brand">📚 開発ドキュメント</div>
+  <div class="nav-top"><a class="toplink" href="../tasklist.html">📋 一覧 (WBS / ガント)</a><a class="toplink" href="../changes.html">🛠 改修案件</a><a class="toplink" href="../graph.html">🕸 トレース図</a></div>
+  <details class="nav-group" style="--gc:#0969da"><summary><span class="dot"></span><span class="gt">フロー＆規約</span><span class="gcount">5</span><span class="chev">▸</span></summary><ul><li><a href="../index.html">概要・開発フロー</a></li><li><a href="../playbook.html">開発フロー (F0–F8)</a></li><li><a href="../design-method.html">設計の作り方</a></li><li><a href="../conventions.html">ID・規約</a></li><li><a href="../todo-guide.html">ToDo/WBS の使い方</a></li></ul></details><details class="nav-group" style="--gc:#8250df"><summary><span class="dot"></span><span class="gt">F1 願い</span><span class="gcount">1</span><span class="chev">▸</span></summary><ul><li><a href="../vision.html">願い (vision)</a></li></ul></details><details class="nav-group" style="--gc:#1a7f37"><summary><span class="dot"></span><span class="gt">F2 要件</span><span class="gcount">21</span><span class="chev">▸</span></summary><ul><li><a href="../requirements/REQ-000.html">REQ-000</a></li><li><a href="../requirements/REQ-001.html">REQ-001</a></li><li><a href="../requirements/REQ-002.html">REQ-002</a></li><li><a href="../requirements/REQ-003.html">REQ-003</a></li><li><a href="../requirements/REQ-004.html">REQ-004</a></li><li><a href="../requirements/REQ-005.html">REQ-005</a></li><li><a href="../requirements/REQ-006.html">REQ-006</a></li><li><a href="../requirements/REQ-007.html">REQ-007</a></li><li><a href="../requirements/REQ-008.html">REQ-008</a></li><li><a href="../requirements/REQ-009.html">REQ-009</a></li><li><a href="../requirements/REQ-010.html">REQ-010</a></li><li><a href="../requirements/REQ-011.html">REQ-011</a></li><li><a href="../requirements/REQ-012.html">REQ-012</a></li><li><a href="../requirements/REQ-013.html">REQ-013</a></li><li><a href="../requirements/REQ-014.html">REQ-014</a></li><li><a href="../requirements/REQ-015.html">REQ-015</a></li><li><a href="../requirements/REQ-016.html">REQ-016</a></li><li><a href="../requirements/REQ-017.html">REQ-017</a></li><li><a href="../requirements/REQ-018.html">REQ-018</a></li><li><a href="../requirements/REQ-020.html">REQ-020</a></li><li><a href="../requirements/REQ-021.html">REQ-021</a></li></ul></details><details class="nav-group" style="--gc:#b3477e"><summary><span class="dot"></span><span class="gt">F3 決定</span><span class="gcount">1</span><span class="chev">▸</span></summary><ul><li><a href="../decisions/ADR-001.html">ADR-001</a></li></ul></details><details class="nav-group" style="--gc:#0f766e"><summary><span class="dot"></span><span class="gt">F4 設計</span><span class="gcount">20</span><span class="chev">▸</span></summary><details class="nav-subgroup"><summary><span class="sgt">データ (DAT)</span><span class="gcount">4</span><span class="chev">▸</span></summary><ul><li><a href="../design/DAT-001.html">DAT-001</a></li><li><a href="../design/DAT-002.html">DAT-002</a></li><li><a href="../design/DAT-003.html">DAT-003</a></li><li><a href="../design/DAT-004.html">DAT-004</a></li></ul></details><details class="nav-subgroup"><summary><span class="sgt">機能 (FNC)</span><span class="gcount">13</span><span class="chev">▸</span></summary><ul><li><a href="../design/FNC-001.html">FNC-001</a></li><li><a href="../design/FNC-002.html">FNC-002</a></li><li><a href="../design/FNC-003.html">FNC-003</a></li><li><a href="../design/FNC-004.html">FNC-004</a></li><li><a href="../design/FNC-005.html">FNC-005</a></li><li><a href="../design/FNC-006.html">FNC-006</a></li><li><a href="../design/FNC-007.html">FNC-007</a></li><li><a href="../design/FNC-008.html">FNC-008</a></li><li><a href="../design/FNC-009.html">FNC-009</a></li><li><a href="../design/FNC-010.html">FNC-010</a></li><li><a href="../design/FNC-011.html">FNC-011</a></li><li><a href="../design/FNC-014.html">FNC-014</a></li><li><a href="../design/FNC-015.html">FNC-015</a></li></ul></details><details class="nav-subgroup"><summary><span class="sgt">画面 (SCR)</span><span class="gcount">3</span><span class="chev">▸</span></summary><ul><li><a href="../design/SCR-001.html">SCR-001</a></li><li><a href="../design/SCR-002.html">SCR-002</a></li><li><a href="../design/SCR-003.html">SCR-003</a></li></ul></details></details><details class="nav-group" style="--gc:#bc4c00"><summary><span class="dot"></span><span class="gt">F6 タスク</span><span class="gcount">68</span><span class="chev">▸</span></summary><ul><li><a href="../tasks/TSK-001.html">TSK-001</a></li><li><a href="../tasks/TSK-002.html">TSK-002</a></li><li><a href="../tasks/TSK-003.html">TSK-003</a></li><li><a href="../tasks/TSK-004.html">TSK-004</a></li><li><a href="../tasks/TSK-005.html">TSK-005</a></li><li><a href="../tasks/TSK-006.html">TSK-006</a></li><li><a href="../tasks/TSK-007.html">TSK-007</a></li><li><a href="../tasks/TSK-008.html">TSK-008</a></li><li><a href="../tasks/TSK-009.html">TSK-009</a></li><li><a href="../tasks/TSK-010.html">TSK-010</a></li><li><a href="../tasks/TSK-011.html">TSK-011</a></li><li><a href="../tasks/TSK-012.html">TSK-012</a></li><li><a href="../tasks/TSK-013.html">TSK-013</a></li><li><a href="../tasks/TSK-014.html">TSK-014</a></li><li><a href="../tasks/TSK-015.html">TSK-015</a></li><li><a href="../tasks/TSK-016.html">TSK-016</a></li><li><a href="../tasks/TSK-017.html">TSK-017</a></li><li><a href="../tasks/TSK-018.html">TSK-018</a></li><li><a href="../tasks/TSK-019.html">TSK-019</a></li><li><a href="../tasks/TSK-020.html">TSK-020</a></li><li><a href="../tasks/TSK-021.html">TSK-021</a></li><li><a href="../tasks/TSK-022.html">TSK-022</a></li><li><a href="../tasks/TSK-023.html">TSK-023</a></li><li><a href="../tasks/TSK-024.html">TSK-024</a></li><li><a href="../tasks/TSK-025.html">TSK-025</a></li><li><a href="../tasks/TSK-026.html">TSK-026</a></li><li><a href="../tasks/TSK-027.html">TSK-027</a></li><li><a href="../tasks/TSK-028.html">TSK-028</a></li><li><a href="../tasks/TSK-029.html">TSK-029</a></li><li><a href="../tasks/TSK-030.html">TSK-030</a></li><li><a href="../tasks/TSK-031.html">TSK-031</a></li><li><a href="../tasks/TSK-032.html">TSK-032</a></li><li><a href="../tasks/TSK-033.html">TSK-033</a></li><li><a href="../tasks/TSK-034.html">TSK-034</a></li><li><a href="../tasks/TSK-035.html">TSK-035</a></li><li><a href="../tasks/TSK-036.html">TSK-036</a></li><li><a href="../tasks/TSK-037.html">TSK-037</a></li><li><a href="../tasks/TSK-038.html">TSK-038</a></li><li><a href="../tasks/TSK-039.html">TSK-039</a></li><li><a href="../tasks/TSK-040.html">TSK-040</a></li><li><a href="../tasks/TSK-041.html">TSK-041</a></li><li><a href="../tasks/TSK-042.html">TSK-042</a></li><li><a href="../tasks/TSK-043.html">TSK-043</a></li><li><a href="../tasks/TSK-044.html">TSK-044</a></li><li><a href="../tasks/TSK-045.html">TSK-045</a></li><li><a href="../tasks/TSK-046.html">TSK-046</a></li><li><a href="../tasks/TSK-047.html">TSK-047</a></li><li><a href="../tasks/TSK-048.html">TSK-048</a></li><li><a href="../tasks/TSK-049.html">TSK-049</a></li><li><a href="../tasks/TSK-050.html">TSK-050</a></li><li><a href="../tasks/TSK-051.html">TSK-051</a></li><li><a href="../tasks/TSK-052.html">TSK-052</a></li><li><a href="../tasks/TSK-053.html">TSK-053</a></li><li><a href="../tasks/TSK-054.html">TSK-054</a></li><li><a href="../tasks/TSK-055.html">TSK-055</a></li><li><a href="../tasks/TSK-056.html">TSK-056</a></li><li><a href="../tasks/TSK-057.html">TSK-057</a></li><li><a href="../tasks/TSK-058.html">TSK-058</a></li><li><a href="../tasks/TSK-059.html">TSK-059</a></li><li><a href="../tasks/TSK-064.html">TSK-064</a></li><li><a href="../tasks/TSK-065.html">TSK-065</a></li><li><a href="../tasks/TSK-066.html">TSK-066</a></li><li><a href="../tasks/TSK-067.html">TSK-067</a></li><li><a href="../tasks/TSK-070.html">TSK-070</a></li><li><a href="../tasks/TSK-071.html">TSK-071</a></li><li><a href="../tasks/TSK-072.html">TSK-072</a></li><li><a href="../tasks/TSK-073.html">TSK-073</a></li><li><a href="../tasks/TSK-074.html">TSK-074</a></li></ul></details><details class="nav-group" style="--gc:#7c3aed"><summary><span class="dot"></span><span class="gt">F8 試験</span><span class="gcount">4</span><span class="chev">▸</span></summary><ul><li><a href="../tests/TST-001.html">TST-001</a></li><li><a href="../tests/TST-002.html">TST-002</a></li><li><a href="../tests/TST-003.html">TST-003</a></li><li><a href="../tests/TST-004.html">TST-004</a></li></ul></details><details class="nav-group" style="--gc:#9a3412" open><summary><span class="dot"></span><span class="gt">レビュー依頼/記録</span><span class="gcount open" title="レビュー待ち 1 件">1</span><span class="gcount">11</span><span class="chev">▸</span></summary><details class="nav-subgroup" open><summary><span class="sgt">レビュー依頼 (RRQ)</span><span class="gcount open" title="レビュー待ち 1 件">1</span><span class="gcount">6</span><span class="chev">▸</span></summary><ul><li><a href="../reviews/RRQ-001.html">RRQ-001</a></li><li><a href="../reviews/RRQ-002.html">RRQ-002</a></li><li><a href="../reviews/RRQ-003.html">RRQ-003<span class="rrq-open" title="レビュー待ち">●</span></a></li><li><a href="../reviews/RRQ-004.html">RRQ-004</a></li><li><a href="../reviews/RRQ-007.html">RRQ-007</a></li><li class="active"><a href="../reviews/RRQ-008.html">RRQ-008</a></li></ul></details><details class="nav-subgroup"><summary><span class="sgt">レビュー記録 (RVW)</span><span class="gcount">5</span><span class="chev">▸</span></summary><ul><li><a href="../reviews/RVW-001.html">RVW-001</a></li><li><a href="../reviews/RVW-002.html">RVW-002</a></li><li><a href="../reviews/RVW-003.html">RVW-003</a></li><li><a href="../reviews/RVW-004.html">RVW-004</a></li><li><a href="../reviews/RVW-008.html">RVW-008</a></li></ul></details></details><details class="nav-group" style="--gc:#6e7781"><summary><span class="dot"></span><span class="gt">テンプレート集</span><span class="gcount">21</span><span class="chev">▸</span></summary><ul><li><a href="../templates/adr.html">adr</a></li><li><a href="../templates/change-request.html">change-request</a></li><li><a href="../templates/data.html">data</a></li><li><a href="../templates/design-review-checklist.html">design-review-checklist</a></li><li><a href="../templates/flow.html">flow</a></li><li><a href="../templates/function.html">function</a></li><li><a href="../templates/plan.html">plan</a></li><li><a href="../templates/requirement-review-checklist.html">requirement-review-checklist</a></li><li><a href="../templates/requirement.html">requirement</a></li><li><a href="../templates/requirements-index.html">requirements-index</a></li><li><a href="../templates/resume.html">resume</a></li><li><a href="../templates/review-record.html">review-record</a></li><li><a href="../templates/review-request.html">review-request</a></li><li><a href="../templates/review-sheet.html">review-sheet</a></li><li><a href="../templates/screen.html">screen</a></li><li><a href="../templates/task.html">task</a></li><li><a href="../templates/test.html">test</a></li><li><a href="../templates/tip.html">tip</a></li><li><a href="../templates/traceability.html">traceability</a></li><li><a href="../templates/vision.html">vision</a></li><li><a href="../templates/worklog.html">worklog</a></li></ul></details>
+  <div class="theme-switch"><button class="theme-btn" id="theme-btn" type="button" aria-haspopup="true" aria-expanded="false" title="デザインテーマを切替"><span class="ts-label">テーマ：</span><span class="ts-ico">🎨</span><span class="ts-cur" id="theme-cur">現行（ライト）</span><span class="ts-chev">▾</span></button><div class="theme-menu" id="theme-menu" hidden><button class="theme-opt" data-theme="default">現行（ライト）</button><button class="theme-opt" data-theme="dark">ダーク</button><button class="theme-opt" data-theme="washi">和モダン</button><button class="theme-opt" data-theme="blueprint">ブループリント</button></div></div>
+  <div class="foot">Markdown から自動生成 / 再生成: <code>python docs/build-html.py</code></div>
+</nav>
+<main class="content">
+<article>
+<h1 id="rrq-008-cr-0152">RRQ-008: 宝石ソケット（CR-015）の要件・設計の承認依頼（2 版）</h1>
+<details class="meta-card"><summary><div class="meta-badges"><span class="badge status">closed</span><span class="badge type">レビュー依頼</span></div><span class="meta-more">詳細 6項目 ▾</span></summary><dl class="meta-grid"><div class="meta-row"><dt>id</dt><dd>RRQ-008</dd></div><div class="meta-row"><dt>target</dt><dd>REQ-021, DAT-004, FNC-014, FNC-015</dd></div><div class="meta-row"><dt>reviewer</dt><dd>ACT-001</dd></div><div class="meta-row"><dt>review_pattern</dt><dd>A</dd></div><div class="meta-row"><dt>requested_at</dt><dd>2026-12-11</dd></div><div class="meta-row"><dt>related_task</dt><dd>TSK-071</dd></div></dl></details>
+<h2 id="_1">目的・背景</h2>
+<p>「バンパーたちに宝石をはめられるようにしたい」（2026-12-11 チャット、Issue #7）を受けて、要件 REQ-021 と設計 DAT-004・FNC-014・FNC-015 を書きました。ソースはまだ触っていません。</p>
+<h2 id="1-2026-12-11">1 回目の回答と反映（2026-12-11）</h2>
+<div class="tblwrap"><table>
+<thead>
+<tr>
+<th>回答</th>
+<th>反映</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>宝石の種類は OK（QST-021）</td>
+<td>6 種のまま。ランクで伸びる分、ランク 1 の効果量は控えめに調整</td>
+</tr>
+<tr>
+<td>ランクが上がるごとに効果が上がってほしい</td>
+<td><strong>QST-027</strong>: 欠片・原石・輝石・至宝の 4 ランク（効果 ×1 / ×2 / ×3 / ×5）</td>
+</tr>
+<tr>
+<td>宝石は強化できず、生成時の値のまま</td>
+<td>ランクは生成時に 1 回だけ抽選、以後固定。強化ボタンなし</td>
+</tr>
+<tr>
+<td>宝石も売却したい</td>
+<td><strong>QST-030</strong>: 払った額の 70%（オブジェクトの売却 CR-014 と同じ率）</td>
+</tr>
+<tr>
+<td>宝石が落ちるトイ（めちゃレア・高い）</td>
+<td><strong>QST-028</strong>: 新オブジェクト「宝石トイ」$45・出やすさ最低</td>
+</tr>
+<tr>
+<td>購入画面の UI が大変そう</td>
+<td><strong>QST-029</strong>: 強化タブは触らず、付け外し・売却は新しい「宝石」タブに分ける</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="_2">確認してほしいこと（残り）</h2>
+<div class="tblwrap"><table>
+<thead>
+<tr>
+<th>QST</th>
+<th>内容</th>
+<th>提案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>QST-020</td>
+<td>総称</td>
+<td>ボールが当たる物の総称は <strong>オブジェクト</strong>。ピン・バンパーはその種類の名前</td>
+</tr>
+<tr>
+<td>QST-022</td>
+<td>宝石の入手</td>
+<td>宝石タブの上端に <strong>宝石枠 1 つ</strong>（リロールで引き直し）＋ <strong>宝石トイ</strong></td>
+</tr>
+<tr>
+<td>QST-023</td>
+<td>穴の数の確率と価格</td>
+<td>0 個 60%・1 個 27%・2 個 10%・3 個 3%。価格 ×1.0 / ×1.3 / ×1.6 / ×2.0。穴は後から増やせない</td>
+</tr>
+<tr>
+<td>QST-024</td>
+<td>オブジェクトのレアリティ</td>
+<td>★1 ピン・バンパー / ★2 コイン・倍率・ラッキー7 / ★3 ボム・稲妻・分裂 / ★4 宝石トイ ＋穴の数 → ノーマル（灰）・レア（青）・エピック（紫）・レジェンド（金）</td>
+</tr>
+<tr>
+<td>QST-025</td>
+<td>付け外し</td>
+<td>何度でも無料。オブジェクトを売ると宝石は自動で宝石袋に戻る</td>
+</tr>
+<tr>
+<td>QST-026</td>
+<td>実装の段階</td>
+<td>段階 1: ルール層＋単体テスト → 段階 2: ショップ・宝石タブ・宝石トイ・盤面表示 → 試遊してマージ</td>
+</tr>
+<tr>
+<td>QST-027</td>
+<td>宝石のランク</td>
+<td>欠片 55%（効果 ×1・価格 ×1）/ 原石 30%（×2・×2）/ 輝石 12%（×3・×3.5）/ 至宝 3%（×5・×6）。例: ルビー欠片 = 点 +30%、ルビー至宝 = 点 +150%</td>
+</tr>
+<tr>
+<td>QST-028</td>
+<td>宝石トイ</td>
+<td>$45・ショップに並ぶのは 1 ラウンドあたり約 5%。+20×Lv 点、当たるたび (1+0.2×Lv)% で宝石を落とす（CT 2 秒・1 ラウンド 3 個まで）</td>
+</tr>
+<tr>
+<td>QST-029</td>
+<td>画面</td>
+<td>ショップに 3 つ目のタブ「宝石」: 最上段に宝石枠、その下に盤面の縮小図（穴のあるオブジェクトだけ明るい）、下に宝石袋。宝石を選んでオブジェクトをタップで嵌める</td>
+</tr>
+<tr>
+<td>QST-030</td>
+<td>宝石の売却</td>
+<td>払った額の 70%（切り捨て）。トイから落ちた宝石は定価の 70%</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="_3">見る場所</h2>
+<ul>
+<li>改修案件: CR-015 / 要件: REQ-021 / 設計: DAT-004（表）・FNC-014（ソケット）・FNC-015（宝石・画面・トイ）</li>
+</ul>
+<h2 id="_4">返事のしかた</h2>
+<p>「OK」または、変えたい QST の番号と希望（例: 「QST-028 は $60」）をチャットで。</p>
+</article>
+</main>
+<script>/* テーマ切替 UI（記憶=localStorage docTheme / 未知値は既定へ）*/
+(function(){
+  var btn=document.getElementById('theme-btn'),
+      menu=document.getElementById('theme-menu'),
+      cur=document.getElementById('theme-cur');
+  if(!btn||!menu||!cur)return;
+  var opts=Array.prototype.slice.call(menu.querySelectorAll('.theme-opt'));
+  var labels={};
+  opts.forEach(function(o){labels[o.getAttribute('data-theme')]=o.textContent;});
+  function norm(t){return (t&&labels.hasOwnProperty(t))?t:'default';}
+  function apply(t){
+    t=norm(t);
+    if(t==='default'){document.documentElement.removeAttribute('data-theme');}
+    else{document.documentElement.setAttribute('data-theme',t);}
+    try{localStorage.setItem('docTheme',t);}catch(e){}
+    cur.textContent=labels[t];
+    opts.forEach(function(o){o.classList.toggle('on',o.getAttribute('data-theme')===t);});
+  }
+  opts.forEach(function(o){o.addEventListener('click',function(){
+    apply(o.getAttribute('data-theme'));menu.hidden=true;
+    btn.setAttribute('aria-expanded','false');});});
+  btn.addEventListener('click',function(e){e.stopPropagation();
+    var willOpen=menu.hidden;menu.hidden=!willOpen;
+    btn.setAttribute('aria-expanded',String(willOpen));});
+  document.addEventListener('click',function(){
+    menu.hidden=true;btn.setAttribute('aria-expanded','false');});
+  menu.addEventListener('click',function(e){e.stopPropagation();});
+  apply(document.documentElement.getAttribute('data-theme')||'default');
+})();
+</script></body>
+</html>
