@@ -12,6 +12,8 @@
 
 * {
   box-sizing: border-box;
+  /* CR-019 / FNC-022: iOS Safari は user-scalable=no を無視するので、全要素でダブルタップ拡大・ピンチを止める */
+  touch-action: manipulation;
 }
 
 html,
@@ -140,6 +142,10 @@ kbd {
 @media (hover: none) {
   .touch-only {
     display: block;
+  }
+
+  .key-only {
+    display: none;
   }
 }
 
@@ -467,6 +473,7 @@ kbd {
 
 /* ---- 操作バー（スキル / オート / 残り時間） ---- */
 #actions {
+  position: relative;
   display: flex;
   gap: 8px;
   align-items: stretch;
@@ -521,6 +528,47 @@ kbd {
   }
   to {
     box-shadow: 0 0 22px var(--char, #f0abfc);
+  }
+}
+
+/* CR-019 / FNC-022: 初回満タン時にスキルボタンを指す吹き出し（盤面に重なる。タッチは透過） */
+.skill-tip {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 8px;
+  z-index: 5;
+  max-width: calc(100% - 16px);
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fff;
+  color: #1e1b4b;
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  animation: tip-bob 0.7s ease-in-out infinite alternate;
+}
+
+.skill-tip::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 28px;
+  border: 8px solid transparent;
+  border-top: 0;
+  border-bottom-color: #fff;
+}
+
+.skill-tip.hidden {
+  display: none;
+}
+
+@keyframes tip-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(4px);
   }
 }
 
@@ -654,6 +702,10 @@ kbd {
 .tab.on {
   background: linear-gradient(135deg, #c026d3, #7c3aed);
   color: #fff;
+}
+
+#game {
+  touch-action: none;
 }
 
 #editor {
