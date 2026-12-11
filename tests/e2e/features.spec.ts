@@ -11,6 +11,14 @@ async function openShop(page: Page, money: number): Promise<void> {
   }, money);
   await page.click("#btn-shop");
   await expect(page.locator(".tabs")).toBeVisible();
+  // カードの出現アニメーション（拡大）が終わるまで待つ。途中で座標を取るとドラッグ先がずれる
+  await page.evaluate(() =>
+    Promise.all(
+      (document.querySelector(".shop-card")?.getAnimations({ subtree: true }) ?? [])
+        .filter((a) => a.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY)
+        .map((a) => a.finished),
+    ),
+  );
 }
 
 async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
@@ -216,9 +224,10 @@ test("REQ-015: ショップはスクロールなしで、タップ・長押し�
     const run = window.__pinball.run;
     const used = new Set(run.objects.map((o) => o.slot));
     for (let i = 0; i < window.__slots.length; i++) {
-      if (!used.has(i)) run.objects.push({ id: run.nextId++, kind: "peg", level: 1, slot: i });
+      if (!used.has(i)) run.objects.push({ id: run.nextId++, kind: "peg", level: 1, slot: i, spent: 0 });
     }
-    for (let i = 0; i < 9; i++) run.objects.push({ id: run.nextId++, kind: "bumper", level: 3, slot: -1 });
+    for (let i = 0; i < 9; i++)
+      run.objects.push({ id: run.nextId++, kind: "bumper", level: 3, slot: -1, spent: 0 });
   });
   for (const vp of [
     { width: 1100, height: 900 },
@@ -295,5 +304,39 @@ test("REQ-022: スキルスロットの購入・入れ替え・枠追加とHUD�
   await evidence.capture("枠を追加");
   await page.click("#btn-next");
   await expect(page.locator("#skill-subs")).toHaveText(/^\S+1 □$/);
+  expect(errors).toEqual([]);
+});
+
+test("REQ-020: 売却箱へドラッグすると売れて、払った額の 7 割が戻る", async ({ page, evidence }) => {
+  const errors: string[] = [];
+  await start(page, errors);
+  await pickChar(page);
+  await openShop(page, 0);
+  const { id, from, value } = await page.evaluate(() => {
+    const g = window.__pinball;
+    const o = g.run.objects.find((x) => x.kind === "bumper") ?? g.run.objects[0];
+    const p = window.__slots[o.slot];
+    return { id: o.id, from: { x: p.x, y: p.y - 70 }, value: Math.floor(o.spent * 0.7) };
+  });
+  expect(value).toBeGreaterThan(0);
+  // 売却箱（倉庫トレイ 1 行目の右端。論理座標 x≈434, y≈525）
+  const box = await editorPoint(page, 434, 525);
+  const p0 = await editorPoint(page, from.x, from.y);
+  await page.mouse.move(p0.x, p0.y);
+  await page.mouse.down();
+  await page.mouse.move((p0.x + box.x) / 2, (p0.y + box.y) / 2, { steps: 5 });
+  await page.mouse.move(box.x, box.y, { steps: 5 });
+  await evidence.capture("売却箱の上（+$ が出る）");
+  await page.mouse.up();
+  const r = await page.evaluate((i) => {
+    const run = window.__pinball.run;
+    return { money: run.money, exists: run.objects.some((o) => o.id === i) };
+  }, id);
+  expect(r).toEqual({ money: value, exists: false });
+  await expect(page.locator("#shop-money")).toHaveText(`$${value}`);
+  await evidence.capture("売却後");
+  await page.click("#btn-next");
+  const colliderIds = await page.evaluate(() => window.__pinball.world.colliders.map((c) => c.objId));
+  expect(colliderIds).not.toContain(id);
   expect(errors).toEqual([]);
 });

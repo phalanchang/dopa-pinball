@@ -87,6 +87,7 @@ async function arrange(page: Page, s: Setup): Promise<void> {
         kind,
         level,
         slot: store ? -1 : slot++,
+        spent: 0,
       }));
       run.nextId = run.objects.length + 1;
     }
