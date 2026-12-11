@@ -11,6 +11,7 @@ import {
 import type { Rng } from "./rng";
 import {
   AUTO_FLIPPER_PRICE,
+  AUTO_SKILL_PRICE,
   BASE_BALLS,
   SELL_RATE,
   extraBallCost,
@@ -46,6 +47,8 @@ export interface RunState {
   objects: ObjectInstance[];
   facilities: FacilityLevels;
   autoFlipperOwned: boolean;
+  /** CR-013 / FNC-012 オートスキル解放済み */
+  autoSkillOwned: boolean;
   shop: ShopState;
   nextId: number;
   slotCount: number;
@@ -67,6 +70,7 @@ export function newRun(slotCount: number, character: CharacterId = "mike"): RunS
     objects: [],
     facilities: noFacilities(),
     autoFlipperOwned: false,
+    autoSkillOwned: false,
     shop: { items: [], rerolls: 0, extraBallsBought: 0 },
     nextId: 1,
     slotCount,
@@ -244,6 +248,20 @@ export function buyAutoFlipper(s: RunState): ActionResult {
   if (s.money < cost) return { ok: false, reason: "お金が足りない" };
   s.money -= cost;
   s.autoFlipperOwned = true;
+  return { ok: true };
+}
+
+// CR-013 / FNC-012 オートスキル
+export function autoSkillPrice(s: RunState): number {
+  return price(s, AUTO_SKILL_PRICE);
+}
+
+export function buyAutoSkill(s: RunState): ActionResult {
+  if (s.autoSkillOwned) return { ok: false, reason: "購入済み" };
+  const cost = autoSkillPrice(s);
+  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  s.money -= cost;
+  s.autoSkillOwned = true;
   return { ok: true };
 }
 
