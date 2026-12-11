@@ -1,4 +1,4 @@
-// DAT-002 ラン状態と FNC-004 ショップ操作 / FNC-008 配置 / FNC-009 施設 / FNC-010 オートフリッパー
+// DAT-002 ラン状態と FNC-004 ショップ操作（購入・強化・売却） / FNC-008 配置 / FNC-009 施設 / FNC-010 オートフリッパー
 import { CATALOG, KINDS, MAX_LEVEL, type ObjectInstance, type ObjectKind } from "./catalog";
 import type { CharacterId } from "./characters";
 import {
@@ -9,7 +9,16 @@ import {
   noFacilities,
 } from "./facilities";
 import type { Rng } from "./rng";
-import { AUTO_FLIPPER_PRICE, BASE_BALLS, extraBallCost, rerollCost, targetScore, upgradeCost } from "./rules";
+import {
+  AUTO_FLIPPER_PRICE,
+  AUTO_SKILL_PRICE,
+  BASE_BALLS,
+  SELL_RATE,
+  extraBallCost,
+  rerollCost,
+  targetScore,
+  upgradeCost,
+} from "./rules";
 
 /** 倉庫（盤面から外した状態）のスロット値 */
 export const STORAGE = -1;
@@ -37,6 +46,8 @@ export interface RunState {
   objects: ObjectInstance[];
   facilities: FacilityLevels;
   autoFlipperOwned: boolean;
+  /** CR-013 / FNC-012 オートスキル解放済み */
+  autoSkillOwned: boolean;
   shop: ShopState;
   nextId: number;
   slotCount: number;
@@ -56,11 +67,13 @@ export function newRun(slotCount: number, character: CharacterId = "mike"): RunS
     objects: [],
     facilities: noFacilities(),
     autoFlipperOwned: false,
+    autoSkillOwned: false,
     shop: { items: [], rerolls: 0, extraBallsBought: 0 },
     nextId: 1,
     slotCount,
   };
-  for (const k of START_LAYOUT) place(s, k);
+  // CR-014: 開始時の物は定価で買った扱い（売れば定価の 7 割）
+  for (const k of START_LAYOUT) place(s, k, CATALOG[k].price);
   return s;
 }
 
@@ -88,9 +101,9 @@ export function freeSlot(s: RunState): number {
 }
 
 /** 空きスロットに置く。満杯なら倉庫へ */
-export function place(s: RunState, kind: ObjectKind): ObjectInstance {
+export function place(s: RunState, kind: ObjectKind, spent = 0): ObjectInstance {
   const slot = freeSlot(s);
-  const o: ObjectInstance = { id: s.nextId++, kind, level: 1, slot: slot < 0 ? STORAGE : slot };
+  const o: ObjectInstance = { id: s.nextId++, kind, level: 1, slot: slot < 0 ? STORAGE : slot, spent };
   s.objects.push(o);
   return o;
 }
@@ -150,7 +163,7 @@ export function buyItem(s: RunState, index: number): ActionResult {
   const cost = itemPrice(s, item);
   if (s.money < cost) return { ok: false, reason: "お金が足りない" };
   s.money -= cost;
-  place(s, item.kind);
+  place(s, item.kind, cost);
   item.sold = true;
   return { ok: true };
 }
@@ -166,7 +179,22 @@ export function upgradeObject(s: RunState, id: number): ActionResult {
   const cost = objectUpgradeCost(s, o);
   if (s.money < cost) return { ok: false, reason: "お金が足りない" };
   s.money -= cost;
+  o.spent += cost;
   o.level++;
+  return { ok: true };
+}
+
+/** CR-014: 売却額 = 払った額（購入＋強化費）× 70%、切り捨て */
+export function sellValue(o: ObjectInstance): number {
+  return Math.floor(o.spent * SELL_RATE);
+}
+
+/** CR-014: オブジェクトを手放して売却額を所持金に足す（盤上・倉庫どちらでも）。呼び出し側で syncColliders() */
+export function sellObject(s: RunState, id: number): ActionResult {
+  const i = s.objects.findIndex((x) => x.id === id);
+  if (i < 0) return { ok: false, reason: "対象なし" };
+  s.money += sellValue(s.objects[i]);
+  s.objects.splice(i, 1);
   return { ok: true };
 }
 
@@ -216,6 +244,20 @@ export function buyAutoFlipper(s: RunState): ActionResult {
   if (s.money < cost) return { ok: false, reason: "お金が足りない" };
   s.money -= cost;
   s.autoFlipperOwned = true;
+  return { ok: true };
+}
+
+// CR-013 / FNC-012 オートスキル
+export function autoSkillPrice(s: RunState): number {
+  return price(s, AUTO_SKILL_PRICE);
+}
+
+export function buyAutoSkill(s: RunState): ActionResult {
+  if (s.autoSkillOwned) return { ok: false, reason: "購入済み" };
+  const cost = autoSkillPrice(s);
+  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  s.money -= cost;
+  s.autoSkillOwned = true;
   return { ok: true };
 }
 

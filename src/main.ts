@@ -67,6 +67,8 @@ window.addEventListener("keydown", (e) => {
     if (!e.repeat) game.useSkill();
   } else if (e.code === "KeyF") {
     if (!e.repeat) game.toggleAuto();
+  } else if (e.code === "KeyG") {
+    if (!e.repeat) game.toggleAutoSkill();
   } else if (LAUNCH.has(e.code)) {
     if (game.phase === "title" && !e.repeat) {
       startGame();
@@ -122,6 +124,11 @@ const autoBtn = document.getElementById("btn-auto") as HTMLButtonElement;
 autoBtn.addEventListener("click", () => {
   game.toggleAuto();
   autoBtn.blur();
+});
+const autoSkillBtn = document.getElementById("btn-autoskill") as HTMLButtonElement;
+autoSkillBtn.addEventListener("click", () => {
+  game.toggleAutoSkill();
+  autoSkillBtn.blur();
 });
 
 // ---- ミュート ----
