@@ -16,6 +16,8 @@ export const TIME_LIMIT_SEC = 60;
 export const AUTO_FLIPPER_PRICE = 20;
 /** CR-014: 売却で戻る割合（払った額に対して） */
 export const SELL_RATE = 0.7;
+/** CR-013 / FNC-012 オートスキルの解放価格（一度きり） */
+export const AUTO_SKILL_PRICE = 25;
 
 export function targetScore(round: number): number {
   return Math.round((300 * 1.75 ** (round - 1)) / 10) * 10;
