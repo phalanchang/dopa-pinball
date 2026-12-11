@@ -11,14 +11,8 @@ async function openShop(page: Page, money: number): Promise<void> {
   }, money);
   await page.click("#btn-shop");
   await expect(page.locator(".tabs")).toBeVisible();
-  // カードの出現アニメーション（拡大）が終わるまで待つ。途中で座標を取るとドラッグ先がずれる
-  await page.evaluate(() =>
-    Promise.all(
-      (document.querySelector(".shop-card")?.getAnimations({ subtree: true }) ?? [])
-        .filter((a) => a.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY)
-        .map((a) => a.finished),
-    ),
-  );
+  // カードの出現アニメーション（拡大）が終わってから座標を測る
+  await page.waitForTimeout(450);
 }
 
 async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
@@ -282,8 +276,8 @@ test("REQ-022: スキルスロットの購入・入れ替え・枠追加とHUD�
   await pickChar(page, "kuro");
   await expect(page.locator("#skill-subs")).toHaveText("□");
   await openShop(page, 300);
-  await page.click("[data-tab='facility']");
-  await evidence.capture("施設・スキルタブ（追加スキルが並ぶ）");
+  await page.click("[data-tab='skill']");
+  await evidence.capture("スキルタブ（追加スキルが並ぶ）");
   await page.click("#btn-skillbuy");
   expect(await page.evaluate(() => window.__pinball.run.subSkills.length)).toBe(1);
   await page.click("[data-subskill='0']");
@@ -293,7 +287,7 @@ test("REQ-022: スキルスロットの購入・入れ替え・枠追加とHUD�
     const r = window.__pinball.run;
     r.shop.skillOffer = r.subSkills[0].kind === "shower" ? "thunder" : "shower";
   });
-  await page.click("[data-tab='facility']");
+  await page.click("[data-tab='skill']");
   await page.click("#btn-skillbuy");
   await expect(page.locator(".skill-slot.replacing")).toHaveCount(1);
   await evidence.capture("入れ替え相手を選ぶ");

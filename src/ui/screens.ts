@@ -39,15 +39,16 @@ import {
   upgradeSubSkill,
 } from "../game/state";
 import { drawObject } from "../render/renderer";
+import { diffDescribe } from "./describe";
 import { PlacementEditor } from "./editor";
 import { drawCat } from "./mascot";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-type ShopTab = "shop" | "facility";
+type ShopTab = "shop" | "facility" | "skill";
 
 const HINT =
-  'タップ＝強化 ／ 長押し＝連続強化 ／ ドラッグ＝付け替え（倉庫へ落とすと外す・売却箱へ落とすと 7 割で売却）／ <b style="color:#22c55e">▲</b>＝今のお金で強化できる';
+  '<div class="oi-hint"><span class="up-mark">▲</span>＝今のお金で強化できる　タップ＝強化／長押し＝連続強化<br>ドラッグ＝付け替え（倉庫へ＝外す／売却箱へ＝ 7 割で売却）</div>';
 
 /** いちばん安く強化できるオブジェクト（買えなければ null） */
 function cheapestUpgrade(run: RunState): ObjectInstance | null {
@@ -155,12 +156,15 @@ export class Screens {
   }
 
   hide(): void {
-    this.overlay.classList.remove("show");
+    this.overlay.classList.remove("show", "shop-mode");
+    this.overlay.style.top = "";
     this.overlay.innerHTML = "";
   }
 
   private show(html: string): HTMLElement {
     this.refit = null;
+    this.overlay.classList.remove("shop-mode");
+    this.overlay.style.top = "";
     this.overlay.innerHTML = `<div class="card">${html}</div>`;
     this.overlay.classList.add("show");
     return this.overlay;
@@ -239,23 +243,27 @@ export class Screens {
     const tabs = `
       <div class="tabs">
         <button class="tab ${this.tab === "shop" ? "on" : ""}" data-tab="shop" type="button">強化</button>
-        <button class="tab ${this.tab === "facility" ? "on" : ""}" data-tab="facility" type="button">施設・スキル</button>
+        <button class="tab ${this.tab === "facility" ? "on" : ""}" data-tab="facility" type="button">施設</button>
+        <button class="tab ${this.tab === "skill" ? "on" : ""}" data-tab="skill" type="button">スキル</button>
       </div>`;
-    const body = this.tab === "shop" ? this.shopTab() : this.facilityTab();
+    const body =
+      this.tab === "shop" ? this.shopTab() : this.tab === "facility" ? this.facilityTab() : this.skillTab();
     const nextLimit =
-      run.round + 1 >= TIME_LIMIT_FROM_ROUND
-        ? ` ／ <span class="bad">制限時間 ${TIME_LIMIT_SEC} 秒</span>`
-        : "";
+      run.round + 1 >= TIME_LIMIT_FROM_ROUND ? ` ／ <span class="bad">⏱ ${TIME_LIMIT_SEC} 秒</span>` : "";
     const el = this.show(`
+      <div class="shop-title"><h2>SHOP</h2>
+        <p class="shop-sub">次 R${run.round + 1} ／ 目標 <b>${targetScore(run.round + 1).toLocaleString()}</b>${nextLimit}</p></div>
       <div class="shop-head">
-        <div><h2 style="margin:0">SHOP</h2>
-        <p class="shop-sub">次: R${run.round + 1} ／ 目標 ${targetScore(run.round + 1).toLocaleString()}${nextLimit}</p></div>
         ${tabs}
-        <span class="money-txt big-num" id="shop-money">$${run.money.toLocaleString()}</span>
+        <div class="wallet"><small>所持金</small><span class="money-txt" id="shop-money">$${run.money.toLocaleString()}</span></div>
       </div>
       ${body}
     `);
     el.querySelector(".card")?.classList.add("shop-card");
+    // ショップ中は使わないスキル・AUTO ボタンの段まで板を広げ、盤面を大きく映す（CR-012）
+    this.overlay.classList.add("shop-mode");
+    const lift = $("board").getBoundingClientRect().top - $("actions").getBoundingClientRect().top;
+    this.overlay.style.top = `${-Math.max(0, Math.round(lift))}px`;
     for (const t of el.querySelectorAll<HTMLButtonElement>("[data-tab]")) {
       t.addEventListener("click", () => {
         this.tab = t.dataset.tab as ShopTab;
@@ -410,13 +418,14 @@ export class Screens {
     const run = this.game.run;
     const def = CATALOG[o.kind];
     const where = o.slot === STORAGE ? '<span class="tag-store">倉庫</span>' : "";
+    const head = `<b class="oi-name">${def.name}</b> <span class="lv">Lv${o.level}</span>${where}`;
     // CR-014: 売却額（売却箱へドラッグで売れる）
-    const sell = ` <span class="money-txt">売却 $${sellValue(o).toLocaleString()}</span>`;
+    const sell = `<span class="oi-sell">売却 $${sellValue(o).toLocaleString()}</span>`;
     if (o.level >= MAX_LEVEL)
-      return `<b>${def.name}</b> <span class="lv">Lv${o.level}</span>${where} ${def.describe(o.level)}（MAX）${sell}`;
+      return `<div class="oi-top">${head}<span class="oi-cost max">MAX</span></div><div class="oi-row"><div class="oi-eff">${def.describe(o.level)}</div>${sell}</div>`;
     const cost = objectUpgradeCost(run, o);
-    const cls = run.money >= cost ? "money-txt" : "bad";
-    return `<b>${def.name}</b> <span class="lv">Lv${o.level}</span>${where} ${def.describe(o.level)} → <span class="${cls}">強化 $${cost.toLocaleString()}</span>（${def.describe(o.level + 1)}）${sell}`;
+    const cls = run.money >= cost ? "ok" : "ng";
+    return `<div class="oi-top">${head}<span class="oi-cost ${cls}">強化 $${cost.toLocaleString()}</span></div><div class="oi-row"><div class="oi-eff">${diffDescribe(def.describe(o.level), def.describe(o.level + 1))}</div>${sell}</div>`;
   }
 
   /** 強化で所持金が変わったとき、ショップ全体を作り直さずに表示だけ更新する */
@@ -449,10 +458,10 @@ export class Screens {
         const p = itemPrice(run, it);
         return `
         <div class="item ${it.sold ? "sold" : ""}" title="${CATALOG[it.kind].describe(1)}">
-          <canvas data-kind="${it.kind}" width="80" height="80"></canvas>
-          <div class="item-txt"><div class="name">${CATALOG[it.kind].name}</div>
-          <div class="desc">${CATALOG[it.kind].describe(1)}</div></div>
-          <button class="btn" data-buy="${i}" type="button" ${it.sold || run.money < p ? "disabled" : ""}>
+          <div class="item-head"><canvas data-kind="${it.kind}" width="80" height="80"></canvas>
+          <div class="name ${CATALOG[it.kind].name.length > 5 ? "long" : ""}">${CATALOG[it.kind].name}</div></div>
+          <div class="desc">${CATALOG[it.kind].describe(1)}</div>
+          <button class="btn price" data-buy="${i}" type="button" ${it.sold || run.money < p ? "disabled" : ""}>
             ${it.sold ? "SOLD" : `$${p}`}
           </button>
         </div>`;
@@ -463,9 +472,9 @@ export class Screens {
     return `
       <div class="shop-grid">${items}</div>
       <div class="shop-tools">
-        <button class="btn sub" id="btn-reroll" type="button" ${run.money < rCost ? "disabled" : ""}>リロール $${rCost}</button>
-        <button class="btn sub" id="btn-ball" type="button" ${run.money < ballCost ? "disabled" : ""}>ボール+1 $${ballCost}</button>
-        <button class="btn sub up" id="btn-auto-up" type="button">おまかせ強化</button>
+        <button class="btn sub tool" id="btn-reroll" type="button" ${run.money < rCost ? "disabled" : ""}><span>リロール</span><b>$${rCost}</b></button>
+        <button class="btn sub tool" id="btn-ball" type="button" ${run.money < ballCost ? "disabled" : ""}><span>ボール+1</span><b>$${ballCost}</b></button>
+        <button class="btn sub up tool" id="btn-auto-up" type="button"><span>おまかせ</span><b>強化</b></button>
         <button class="btn next" id="btn-next" type="button">次へ ▶</button>
       </div>
       <div id="editor-box"><canvas id="editor"></canvas></div>
@@ -479,15 +488,20 @@ export class Screens {
       const lv = run.facilities[k];
       const max = lv >= FACILITY_MAX_LEVEL;
       const cost = facilityPrice(run, k);
-      const now = lv > 0 ? `Lv${lv}: ${def.describe(lv)}` : "未建設";
-      const next = max ? "" : ` → ${def.describe(lv + 1)}`;
+      const pips = `<span class="pips">${"●".repeat(lv)}<i>${"●".repeat(FACILITY_MAX_LEVEL - lv)}</i></span>`;
+      const eff =
+        lv === 0
+          ? `<span class="tag-new">未建設</span> ${def.describe(1)}`
+          : max
+            ? def.describe(lv)
+            : diffDescribe(def.describe(lv), def.describe(lv + 1));
       return `
         <div class="owned-row">
           <span class="dot" style="background:${def.color}"></span>
-          <span class="grow"><b>${def.name}</b> <span class="lv">${lv > 0 ? `Lv${lv}` : ""}</span><br>
-            <small style="color:var(--muted)">${now}${next}</small></span>
-          <button class="btn sub" data-fac="${k}" type="button" ${max || run.money < cost ? "disabled" : ""}>
-            ${max ? "MAX" : `${lv > 0 ? "強化" : "建設"} $${cost.toLocaleString()}`}
+          <span class="grow"><b>${def.name}</b> ${pips} <span class="lv">${lv > 0 ? `Lv${lv}` : ""}</span><br>
+            <small>${eff}</small></span>
+          <button class="btn price ${max ? "done" : ""}" data-fac="${k}" type="button" ${max || run.money < cost ? "disabled" : ""}>
+            ${max ? "MAX" : `<span>${lv > 0 ? "強化" : "建設"}</span><b>$${cost.toLocaleString()}</b>`}
           </button>
         </div>`;
     }).join("");
@@ -496,19 +510,18 @@ export class Screens {
       <div class="owned-row">
         <span class="dot" style="background:#67e8f9"></span>
         <span class="grow"><b>オートフリッパー</b><br>
-          <small style="color:var(--muted)">ボールが近づくと自動で弾く。解放後は AUTO ボタン / F キーで ON・OFF</small></span>
-        <button class="btn sub" id="btn-autobuy" type="button" ${run.autoFlipperOwned || run.money < ap ? "disabled" : ""}>
-          ${run.autoFlipperOwned ? "解放済み" : `解放 $${ap}`}
+          <small>ボールが近づくと自動で弾く。解放後は AUTO ボタン / F キーで ON・OFF</small></span>
+        <button class="btn price ${run.autoFlipperOwned ? "done" : ""}" id="btn-autobuy" type="button" ${run.autoFlipperOwned || run.money < ap ? "disabled" : ""}>
+          ${run.autoFlipperOwned ? "解放済み" : `<span>解放</span><b>$${ap}</b>`}
         </button>
       </div>`;
-    return `<p class="hint">施設は下の方でもたつくボールを上へ戻します。</p>
+    return `<div class="sec-label"><b>施設</b>盤面の決まった場所に建ち、もたつくボールを上へ戻す</div>
       <div class="owned" style="max-height:none">${rows}${auto}</div>
-      ${this.skillSection()}
       <div class="shop-foot"><span></span><button class="btn" id="btn-next" type="button">次のラウンドへ ▶</button></div>`;
   }
 
   /** CR-016 / FNC-016: 追加スキルの購入・スロット（タップで強化 / 入れ替え）・枠の追加 */
-  private skillSection(): string {
+  private skillTab(): string {
     const run = this.game.run;
     const offer = run.shop.skillOffer;
     const full = run.subSkills.length >= run.skillSlots;
@@ -517,26 +530,30 @@ export class Screens {
     if (offer) {
       const d = SUB_SKILLS[offer];
       const cost = subSkillPrice(run, offer);
-      const label = this.replacing ? "やめる" : `${full ? "入れ替えて買う" : "買う"} $${cost}`;
+      const label = this.replacing ? "やめる" : `<span>${full ? "入れ替え" : "買う"}</span><b>$${cost}</b>`;
       offerRow = `
         <span class="dot" style="background:${d.color}"></span>
         <span class="grow"><b>${d.icon} ${d.name}</b> <span class="lv">NEW</span><br>
           <small style="color:var(--muted)">Lv1: ${d.describe(1)}</small></span>
-        <button class="btn sub" id="btn-skillbuy" type="button" ${!this.replacing && run.money < cost ? "disabled" : ""}>${label}</button>`;
+        <button class="btn ${this.replacing ? "sub" : "price"}" id="btn-skillbuy" type="button" ${!this.replacing && run.money < cost ? "disabled" : ""}>${label}</button>`;
     }
     const slots: string[] = run.subSkills.map((sk, i) => {
       const d = SUB_SKILLS[sk.kind];
       const max = sk.level >= SUB_SKILL_MAX_LEVEL;
       const cost = subSkillUpgradeCost(run, sk);
       const next = max ? "" : ` → ${d.describe(sk.level + 1)}`;
-      const btn = this.replacing ? "ここと入れ替え" : max ? "MAX" : `強化 $${cost.toLocaleString()}`;
+      const btn = this.replacing
+        ? "ここと<br>入れ替え"
+        : max
+          ? "MAX"
+          : `<span>強化</span><b>$${cost.toLocaleString()}</b>`;
       const off = !this.replacing && (max || run.money < cost);
       return `
         <div class="owned-row skill-slot${this.replacing ? " replacing" : ""}">
           <span class="dot" style="background:${d.color}"></span>
           <span class="grow"><b>${d.icon} ${d.name}</b> <span class="lv">Lv${sk.level}</span><br>
             <small style="color:var(--muted)">${d.describe(sk.level)}${next}</small></span>
-          <button class="btn sub" data-subskill="${i}" type="button" ${off ? "disabled" : ""}>${btn}</button>
+          <button class="btn price ${max && !this.replacing ? "done" : ""}" data-subskill="${i}" type="button" ${off ? "disabled" : ""}>${btn}</button>
         </div>`;
     });
     for (let i = run.subSkills.length; i < run.skillSlots; i++)
@@ -547,15 +564,15 @@ export class Screens {
     const slotBtn =
       sp === null
         ? ""
-        : `<button class="btn sub" id="btn-skillslot" type="button" ${run.money < sp ? "disabled" : ""}>枠を増やす $${sp}</button>`;
+        : `<button class="btn price" id="btn-skillslot" type="button" ${run.money < sp ? "disabled" : ""}><span>枠を増やす</span><b>$${sp}</b></button>`;
     const c = this.game.character;
     return `
-      <p class="hint">スキルスロット ${run.subSkills.length}/${run.skillSlots}（「${c.skillName}」と一緒に発動）${this.replacing ? "<b>入れ替える相手を選んでください（外したスキルは消えます）</b>" : ""}</p>
+      <div class="sec-label skill-label"><b>スキル ${run.subSkills.length}/${run.skillSlots}</b>${this.replacing ? "入れ替える相手を選ぶ（外したスキルは消える）" : `「${c.skillName}」と一緒に発動`}</div>
       <div class="owned" style="max-height:none">
         <div class="owned-row skill-offer">${offerRow}</div>
         ${slots.join("")}
       </div>
-      <div class="skill-foot">${slotBtn}</div>`;
+      <div class="shop-foot">${slotBtn || "<span></span>"}<button class="btn" id="btn-next" type="button">次のラウンドへ ▶</button></div>`;
   }
 
   private toast(msg: string): void {
