@@ -9,6 +9,7 @@
 | `data/` | データ（TSV/CSV/JSON 等） | `data/fanbox-posts.tsv`（FANBOX記事一覧） |
 | `voices/` | 音声（応援ボイス等） | `voices/cheer-1.wav` |
 | `evidence/` | タスクの証拠スクショ | `evidence/TSK-013-subscribe.png` |
+| `captures/` | 画面キャプチャ集（`pnpm captures` の出力。手で編集しない） | `captures/phone/08-shop-mid.jpg` |
 | `gallery/` | 生成画像・作品（学習アウトプット） | `gallery/mochizuki-nako-01.png` |
 
 ## 命名の目安
