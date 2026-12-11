@@ -1,5 +1,3 @@
-// ゲーム進行の中枢。物理イベント → 効果（FNC-002）→ 演出（FNC-005）/ 音（FNC-006）/ ラウンド判定（FNC-003）
-// ＋ スキル（FNC-011）/ オートフリッパー（FNC-010）/ 施設（FNC-009）/ 制限時間（REQ-014）
 import { type Sfx, sound } from "../audio/audio";
 import { type Ball, type PhysEvent, World } from "../physics/world";
 import { Fx } from "../render/fx";
@@ -29,6 +27,9 @@ import {
 } from "./state";
 import { type Ranks, type RunRecord, saveRun } from "./stats";
 import { SLOTS } from "./table";
+// ゲーム進行の中枢。物理イベント → 効果（FNC-002）→ 演出（FNC-005）/ 音（FNC-006）/ ラウンド判定（FNC-003）
+// ＋ スキル（FNC-011）/ オートフリッパー（FNC-010）/ 施設（FNC-009）/ 制限時間（REQ-014）
+import { markSkillTipSeen, skillTipSeen } from "./tips";
 
 export type Phase = "title" | "select" | "play" | "result" | "shop" | "gameover";
 export type Mood = "normal" | "happy" | "wow" | "sad";
@@ -110,6 +111,9 @@ export class Game {
     return this.run.autoSkillOwned && this.autoSkillOn;
   }
 
+  /** CR-019 / FNC-022: タッチ端末（hover: none）なら true。猫のセリフをタッチ向けにする（main.ts が設定） */
+  touchUi = false;
+
   newGame(character: CharacterId): void {
     this.run = newRun(SLOTS.length, character);
     this.autoOn = false;
@@ -117,7 +121,10 @@ export class Game {
     this.skillCharge = 0;
     this.skillTime = 0;
     this.startRound();
-    this.listener.mascot("happy", this.character.line);
+    this.listener.mascot(
+      "happy",
+      this.touchUi ? "左右タップでフリッパー！ゲージがたまったら上のボタンでスキルにゃ" : this.character.line,
+    );
   }
 
   startRound(): void {
@@ -243,6 +250,7 @@ export class Game {
     const c = this.character;
     this.skillCharge = 0;
     this.skillTime = c.skillDuration;
+    markSkillTipSeen();
     sound.play("skill");
     this.fx.doFlash(0.6, c.color);
     this.fx.addShake(10);
@@ -329,7 +337,16 @@ export class Game {
       this.skillCharge = Math.min(1, this.skillCharge + dt / this.character.skillCharge);
       if (before < 1 && this.skillCharge >= 1) {
         sound.play("buy");
-        this.listener.mascot("happy", `${this.character.skillName}、いけるにゃ！（S キー）`);
+        const name = this.character.skillName;
+        let line: string;
+        if (!skillTipSeen()) {
+          line = this.touchUi
+            ? "スキルがたまったにゃ！上のボタンをタップにゃ！"
+            : "スキルがたまったにゃ！S キーで発動にゃ！";
+        } else {
+          line = this.touchUi ? `${name}、いけるにゃ！（ボタンをタップ）` : `${name}、いけるにゃ！（S キー）`;
+        }
+        this.listener.mascot("happy", line);
       }
     }
   }
