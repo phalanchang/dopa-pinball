@@ -95,6 +95,8 @@ export class Game {
   kobanTime = 0;
   /** オートフリッパー ON/OFF（購入済みのときだけ意味を持つ） */
   autoOn = false;
+  /** オートスキル ON/OFF（CR-013 / FNC-012。購入済みのときだけ意味を持つ） */
+  autoSkillOn = false;
   /** 制限時間の残り秒。制限なしは null */
   timeLeft: number | null = null;
   private manual = { L: false, R: false };
@@ -114,9 +116,14 @@ export class Game {
     return this.run.autoFlipperOwned && this.autoOn;
   }
 
+  get autoSkillActive(): boolean {
+    return this.run.autoSkillOwned && this.autoSkillOn;
+  }
+
   newGame(character: CharacterId): void {
     this.run = newRun(SLOTS.length, character);
     this.autoOn = false;
+    this.autoSkillOn = false;
     this.skillCharge = 0;
     this.skillTime = 0;
     this.subFeverTime = 0;
@@ -193,6 +200,27 @@ export class Game {
       if (pressed && !f.pressed && this.phase === "play") sound.play("flip");
       f.pressed = pressed;
     }
+  }
+
+  toggleAutoSkill(): boolean {
+    if (!this.run.autoSkillOwned) return false;
+    this.autoSkillOn = !this.autoSkillOn;
+    this.listener.mascot("normal", this.autoSkillOn ? "オートスキル ON にゃ" : "オートスキル OFF にゃ");
+    this.listener.hud();
+    return true;
+  }
+
+  /** FNC-012: いまスキルを撃って効くか（発射待ちだけの間は撃たない・メテオは配置 1 個以上） */
+  get skillUseful(): boolean {
+    if (this.endTimer >= 0) return false;
+    if (!this.world.balls.some((b) => !b.fresh)) return false;
+    if (this.run.character === "tora" && placed(this.run).length === 0) return false;
+    return true;
+  }
+
+  /** CR-013 / FNC-012 オートスキル: ON・満タン・効くときに自動で発動 */
+  private updateAutoSkill(): void {
+    if (this.autoSkillActive && this.skillReady && this.skillUseful) this.useSkill();
   }
 
   toggleAuto(): boolean {
@@ -336,6 +364,7 @@ export class Game {
       Math.max(this.combo / 15, (maxMult - 1) / 8) + (this.skillTime > 0 ? 0.5 : 0),
     );
     this.updateSkill(dt);
+    this.updateAutoSkill();
     this.updateAuto(dt);
     if (this.updateTimer(dt)) return;
 

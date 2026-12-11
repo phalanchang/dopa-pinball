@@ -12,6 +12,7 @@
 - 2026-12-11: 設計書を Cloudflare Pages の /docs/ で公開（CR-011、PR #1）。RRQ-004 で CR-001〜010 の ID 連鎖を点検 → RVW-004 で承認・補修（双方向リンク 10 か所、CR-009/010 の TSK-049〜056 起票、RRQ-003 を 10 件に改題）
 - 2026-12-11: 「買い物フェーズが見づらい」→ CR-012（Issue #2）。画面キャプチャ集（`pnpm captures` → /docs/assets/captures/）を作成。見た目の案は SCR-002 に追記、RRQ-005 で確認する
 - 2026-12-11: CR-012 の試作（`claude/shop-visual`）と RRQ-005（before/after）を作成。RRQ-005 → RVW-005 で承認、PR #12 でマージ（残りは iPhone での確認）
+- 2026-12-11: 「スキルを自動使用する買い物が欲しい」→ CR-013（オートスキル）。REQ-019 / FNC-012 → RRQ-006 を「全部推奨で」承認（RVW-006）→ 実装・単体テスト済み（PR #4）
 - ★今ここ: **RRQ-003（追加機能 10 件の試遊レビュー）open — ユーザーの試遊待ち**。OK で CR-001〜010 を done に（https://dopa-pinball.pages.dev/ で遊べる）
 
 ## 遊び方
@@ -53,6 +54,7 @@ wsl bash -lc 'source ~/.nvm/nvm.sh && cd /mnt/c/code/20261001_pinball_game && co
 | CR-011 | 設計書を Cloudflare Pages の /docs/ で公開 | S | （運用） | verify（PR プレビュー確認待ち） |
 | CR-012 | 買い物フェーズを見やすくする＋画面キャプチャ集 | M | REQ-018 | verify（RVW-005 で承認・実装済み。iPhone で確認） |
 | CR-015 | オブジェクトに宝石ソケット・宝石で追加効果 | M | REQ-021 | build（RRQ-008 承認済み → RVW-008。Issue #7） |
+| CR-013 | オートスキル（スキルの自動発動）をショップで買える | M | REQ-019 | verify（実装済み。試遊待ち） |
 | CR-016 | スキルスロット（固定スキル＋追加スキル枠） | M | REQ-022 | verify（RVW-009 承認・実装済み・PR #11） |
 
 ## 参考（環境の既知事実のみ）

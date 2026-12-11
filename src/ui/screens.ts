@@ -18,7 +18,9 @@ import {
   type RunState,
   STORAGE,
   autoFlipperPrice,
+  autoSkillPrice,
   buyAutoFlipper,
+  buyAutoSkill,
   buyExtraBall,
   buyFacility,
   buyItem,
@@ -105,6 +107,11 @@ export class Screens {
     auto.classList.toggle("locked", !r.autoFlipperOwned);
     auto.classList.toggle("on", g.autoActive);
     $("auto-state").textContent = !r.autoFlipperOwned ? "🔒" : g.autoOn ? "ON" : "OFF";
+    // オートスキル（CR-013）
+    const as = $("btn-autoskill");
+    as.classList.toggle("locked", !r.autoSkillOwned);
+    as.classList.toggle("on", g.autoSkillActive);
+    $("autoskill-state").textContent = !r.autoSkillOwned ? "🔒" : g.autoSkillOn ? "ON" : "OFF";
     this.tick();
   }
 
@@ -334,6 +341,12 @@ export class Screens {
         this.hud();
       }),
     );
+    el.querySelector("#btn-autoskillbuy")?.addEventListener("click", () =>
+      act(buyAutoSkill(run), () => {
+        g.autoSkillOn = true;
+        this.hud();
+      }),
+    );
     // 盤面エディタ（CR-008: タップで強化・長押しで連続強化・ドラッグで付け替え）
     const cv = el.querySelector<HTMLCanvasElement>("#editor");
     const box = el.querySelector<HTMLElement>("#editor-box");
@@ -515,8 +528,18 @@ export class Screens {
           ${run.autoFlipperOwned ? "解放済み" : `<span>解放</span><b>$${ap}</b>`}
         </button>
       </div>`;
+    const sp = autoSkillPrice(run);
+    const autoSkill = `
+      <div class="owned-row">
+        <span class="dot" style="background:${this.game.character.color}"></span>
+        <span class="grow"><b>オートスキル</b><br>
+          <small>スキルがたまったら自動で発動。解放後は AUTO S ボタン / G キーで ON・OFF</small></span>
+        <button class="btn price ${run.autoSkillOwned ? "done" : ""}" id="btn-autoskillbuy" type="button" ${run.autoSkillOwned || run.money < sp ? "disabled" : ""}>
+          ${run.autoSkillOwned ? "解放済み" : `<span>解放</span><b>$${sp}</b>`}
+        </button>
+      </div>`;
     return `<div class="sec-label"><b>施設</b>盤面の決まった場所に建ち、もたつくボールを上へ戻す</div>
-      <div class="owned" style="max-height:none">${rows}${auto}</div>
+      <div class="owned" style="max-height:none">${rows}${auto}${autoSkill}</div>
       <div class="shop-foot"><span></span><button class="btn" id="btn-next" type="button">次のラウンドへ ▶</button></div>`;
   }
 
