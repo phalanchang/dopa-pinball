@@ -53,7 +53,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `src/physics/world.ts` は施設の物理も持つ（`world.facilities` は `syncColliders()` で `run.facilities` からコピー）。ボールリフトは `ball.liftTime`（最後のオブジェクトヒットからの秒数）が閾値を超えたら上部へワープ（その場で打ち上げるとスリングの角で戻ることがある）、ファンは一回ごとの吹き返し（`ball.fanCd`）。常時力をかける方式はボールが浮いたまま止まるので不可（FNC-009 の経緯）
 - `src/render/` — `renderer.ts`（盤面描画。`drawObject` はショップのアイコンと配置エディタでも共用。ボール 40 個超で発光・残像を省く）、`fx.ts`（パーティクル・リング・浮遊テキスト・稲妻・揺れ・フラッシュ・ヒットストップ）
 - `src/audio/audio.ts` — Web Audio 合成の SFX（名前 `Sfx` 単位 → 将来 sound_studio 素材へ差し替える単位）と先読みスケジューラの BGM。`unlock()` はユーザー操作内で呼ぶ
-- `src/ui/` — `screens.ts`（HUD・操作バーとタイトル/キャラ選択/結果/ショップ（3 タブ）/ゲームオーバーの DOM オーバーレイ。`tick()` は毎フレーム呼ばれスキルゲージと残り時間を更新）、`editor.ts`（ショップ強化タブの盤面エディタ: タップ＝強化・長押し＝連続強化・ドラッグ＝付け替え。`fit()` でショップが 1 画面に収まる大きさにする＝スクロールを出さないのが要件 REQ-015）、`mascot.ts`（`drawCat` でキャラの毛色の猫を描く。女の子画像は `public/assets/heroine-<id>.png` → `heroine.png`。有無はブラウザから確かめず、`vite.config.ts` のプラグインがビルド時に作る `virtual:heroines` の一覧で判定する＝本番で 404 を出さない）
+- `src/ui/` — `screens.ts`（HUD・操作バーとタイトル/キャラ選択/結果/ショップ（3 タブ）/ゲームオーバーの DOM オーバーレイ。`tick()` は毎フレーム呼ばれスキルゲージと残り時間を更新）、`editor.ts`（ショップ強化タブの盤面エディタ: タップ＝強化・長押し＝連続強化・ドラッグ＝付け替え。`fit()` でショップが 1 画面に収まる大きさにする＝スクロールを出さないのが要件 REQ-015）、`describe.ts`（`diffDescribe`: 説明文の「今 → 次」で変わる数字だけを強調。ショップの情報行と施設タブで使う）、`mascot.ts`（`drawCat` でキャラの毛色の猫を描く。女の子画像は `public/assets/heroine-<id>.png` → `heroine.png`。有無はブラウザから確かめず、`vite.config.ts` のプラグインがビルド時に作る `virtual:heroines` の一覧で判定する＝本番で 404 を出さない）
 - ソースのコメントに設計 ID（FNC-/DAT-/SCR-）を書いている。挙動を変えたら対応する `docs/design/*.md` も更新する
 
 ## ドキュメント規約（ID 連鎖型）

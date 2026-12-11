@@ -11,6 +11,8 @@ async function openShop(page: Page, money: number): Promise<void> {
   }, money);
   await page.click("#btn-shop");
   await expect(page.locator(".tabs")).toBeVisible();
+  // カードの出現アニメーション（拡大）が終わってから座標を測る
+  await page.waitForTimeout(450);
 }
 
 async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
