@@ -7,7 +7,8 @@ import { type Page, expect, test } from "@playwright/test";
 import type { ObjectKind } from "../../src/game/catalog";
 import "../e2e/helpers";
 
-const OUT = join(dirname(fileURLToPath(import.meta.url)), "../../docs/assets/captures");
+const OUT =
+  process.env.CAPTURE_OUT ?? join(dirname(fileURLToPath(import.meta.url)), "../../docs/assets/captures");
 
 interface Setup {
   money: number;
