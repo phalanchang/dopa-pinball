@@ -26,6 +26,8 @@ import {
   itemPrice,
   objectUpgradeCost,
   reroll,
+  sellObject,
+  sellValue,
   target,
   upgradeObject,
 } from "../game/state";
@@ -39,7 +41,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 type ShopTab = "shop" | "facility";
 
 const HINT =
-  '<div class="oi-hint"><span class="up-mark">▲</span>＝今のお金で強化できる　タップ＝強化／長押し＝連続強化<br>ドラッグ＝付け替え（倉庫へ落とすと外す）</div>';
+  '<div class="oi-hint"><span class="up-mark">▲</span>＝今のお金で強化できる　タップ＝強化／長押し＝連続強化<br>ドラッグ＝付け替え（倉庫へ＝外す／売却箱へ＝ 7 割で売却）</div>';
 
 /** いちばん安く強化できるオブジェクト（買えなければ null） */
 function cheapestUpgrade(run: RunState): ObjectInstance | null {
@@ -325,6 +327,17 @@ export class Screens {
         sound.play("peg");
         g.syncColliders();
       },
+      sell: (o) => {
+        const got = sellValue(o);
+        if (!sellObject(run, o.id).ok) {
+          sound.play("deny");
+          return null;
+        }
+        sound.play("coin");
+        g.syncColliders();
+        this.refreshShopMoney();
+        return got;
+      },
       select: (o) => {
         info.innerHTML = o ? this.objInfo(o) : HINT;
       },
@@ -369,11 +382,13 @@ export class Screens {
     const def = CATALOG[o.kind];
     const where = o.slot === STORAGE ? '<span class="tag-store">倉庫</span>' : "";
     const head = `<b class="oi-name">${def.name}</b> <span class="lv">Lv${o.level}</span>${where}`;
+    // CR-014: 売却額（売却箱へドラッグで売れる）
+    const sell = `<span class="oi-sell">売却 $${sellValue(o).toLocaleString()}</span>`;
     if (o.level >= MAX_LEVEL)
-      return `<div class="oi-top">${head}<span class="oi-cost max">MAX</span></div><div class="oi-eff">${def.describe(o.level)}</div>`;
+      return `<div class="oi-top">${head}<span class="oi-cost max">MAX</span></div><div class="oi-row"><div class="oi-eff">${def.describe(o.level)}</div>${sell}</div>`;
     const cost = objectUpgradeCost(run, o);
     const cls = run.money >= cost ? "ok" : "ng";
-    return `<div class="oi-top">${head}<span class="oi-cost ${cls}">強化 $${cost.toLocaleString()}</span></div><div class="oi-eff">${diffDescribe(def.describe(o.level), def.describe(o.level + 1))}</div>`;
+    return `<div class="oi-top">${head}<span class="oi-cost ${cls}">強化 $${cost.toLocaleString()}</span></div><div class="oi-row"><div class="oi-eff">${diffDescribe(def.describe(o.level), def.describe(o.level + 1))}</div>${sell}</div>`;
   }
 
   /** 強化で所持金が変わったとき、ショップ全体を作り直さずに表示だけ更新する */

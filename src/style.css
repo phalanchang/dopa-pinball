@@ -1203,10 +1203,26 @@ kbd {
   border: 1px solid #fde047;
 }
 
+.oi-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
 .oi-eff {
+  flex: 1;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* CR-014: 売却額（情報行の右下） */
+.oi-sell {
+  flex: none;
+  font-size: 11px;
+  color: #fca5a5;
+  white-space: nowrap;
 }
 
 .chg {

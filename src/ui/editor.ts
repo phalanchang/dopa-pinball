@@ -1,5 +1,5 @@
 // CR-002 / CR-008 / FNC-008 ショップの盤面エディタ。
-// タップ = 強化、長押し = 連続強化、ドラッグ = スロット・倉庫の間で付け替え
+// タップ = 強化、長押し = 連続強化、ドラッグ = スロット・倉庫の間で付け替え、売却箱へドラッグ = 売却（CR-014）
 import { CATALOG, MAX_LEVEL, type ObjectInstance } from "../game/catalog";
 import {
   type ActionResult,
@@ -7,6 +7,7 @@ import {
   STORAGE,
   moveObject,
   objectUpgradeCost,
+  sellValue,
   stored,
 } from "../game/state";
 import { ARC, SLOTS, W } from "../game/table";
@@ -18,6 +19,11 @@ const BOARD_H = 470;
 const TRAY_PAD = 26;
 const CELL = 48;
 const PER_ROW = 9;
+/** 倉庫 1 行に並べる数（右端の 1 マスは売却箱） */
+const STORE_PER_ROW = PER_ROW - 1;
+/** ドロップ先「売却箱」（CR-014） */
+const SELL = -3;
+const SELL_X = 16 + STORE_PER_ROW * CELL - 2;
 const SNAP = 30;
 /** これ以上動いたらドラッグ扱い（論理 px） */
 const DRAG_START = 8;
@@ -47,6 +53,8 @@ export interface EditorHandlers {
   /** 強化を試みる。結果に応じて画面側が音・所持金表示を更新する */
   upgrade: (o: ObjectInstance) => ActionResult;
   moved: () => void;
+  /** CR-014: 売却。成功したら戻った額、失敗なら null */
+  sell: (o: ObjectInstance) => number | null;
   select: (o: ObjectInstance | null) => void;
 }
 
@@ -83,7 +91,7 @@ export class PlacementEditor {
   }
 
   private trayRows(): number {
-    return Math.max(1, Math.ceil((stored(this.run).length + 1) / PER_ROW));
+    return Math.max(1, Math.ceil((stored(this.run).length + 1) / STORE_PER_ROW));
   }
 
   private trayTop(): number {
@@ -121,8 +129,8 @@ export class PlacementEditor {
   }
 
   private trayPos(i: number): { x: number; y: number } {
-    const row = Math.floor(i / PER_ROW);
-    const col = i % PER_ROW;
+    const row = Math.floor(i / STORE_PER_ROW);
+    const col = i % STORE_PER_ROW;
     return { x: 16 + CELL / 2 + col * CELL, y: this.trayTop() + TRAY_PAD + row * CELL + CELL / 2 };
   }
 
@@ -145,8 +153,15 @@ export class PlacementEditor {
     return best;
   }
 
-  /** ドロップ先: スロット番号 / STORAGE / -2（どこでもない） */
+  /** 売却箱の矩形（倉庫トレイ 1 行目の右端） */
+  private sellBox(): { x: number; y: number; w: number; h: number } {
+    return { x: SELL_X, y: this.trayTop() + TRAY_PAD - 2, w: W - 10 - SELL_X, h: CELL + 2 };
+  }
+
+  /** ドロップ先: スロット番号 / STORAGE / SELL / -2（どこでもない） */
   private dropTarget(x: number, y: number): number {
+    const b = this.sellBox();
+    if (x >= b.x - 6 && y >= b.y - 8 && y <= b.y + b.h + 8) return SELL;
     if (y > this.trayTop()) return STORAGE;
     let best = -2;
     let bestD = SNAP;
@@ -209,7 +224,9 @@ export class PlacementEditor {
     if (p.dragging) {
       const to = this.dropTarget(x, y);
       this.hoverSlot = -2;
-      if (to !== -2 && to !== p.obj.slot && moveObject(this.run, p.obj.id, to).ok) {
+      if (to === SELL) {
+        this.sell(p.obj);
+      } else if (to !== -2 && to !== p.obj.slot && moveObject(this.run, p.obj.id, to).ok) {
         this.on.moved();
         if (to === STORAGE || this.logicalHeight() !== this.height) this.refit();
       }
@@ -217,6 +234,24 @@ export class PlacementEditor {
       this.tryUpgrade(p.obj);
     }
     this.kick();
+  }
+
+  /** CR-014: 売却して「+$○」を出す */
+  private sell(o: ObjectInstance): void {
+    const got = this.on.sell(o);
+    if (got === null) return;
+    const b = this.sellBox();
+    this.pops.push({
+      x: b.x + b.w / 2,
+      y: b.y - 6,
+      text: `+$${got.toLocaleString()}`,
+      color: "#86efac",
+      life: 1,
+      size: 20,
+    });
+    this.selected = null;
+    this.on.select(null);
+    if (this.logicalHeight() !== this.height) this.refit();
   }
 
   private cancel(): void {
@@ -351,6 +386,7 @@ export class PlacementEditor {
     c.textBaseline = "middle";
     c.fillText(`倉庫（ドロップで外す）… ${stored(this.run).length} 個`, 16, tt + TRAY_PAD / 2 + 1);
     c.restore();
+    this.drawSellBox(dragging ? dragging.obj : null);
     // オブジェクト
     for (const o of this.run.objects) {
       if (dragging?.obj === o) continue;
@@ -418,6 +454,36 @@ export class PlacementEditor {
     c.stroke();
     c.fillStyle = max ? "#422006" : "#0f172a";
     c.fillText(label, cx, cy + 1);
+    c.restore();
+  }
+
+  /** CR-014: 売却箱。ドラッグ中に上へ来たら赤く光らせて戻る額を出す */
+  private drawSellBox(dragObj: ObjectInstance | null): void {
+    const c = this.ctx;
+    const b = this.sellBox();
+    const on = dragObj !== null && this.hoverSlot === SELL;
+    c.save();
+    c.fillStyle = on
+      ? "rgba(239, 68, 68, 0.45)"
+      : dragObj
+        ? "rgba(239, 68, 68, 0.2)"
+        : "rgba(239, 68, 68, 0.1)";
+    c.strokeStyle = on ? "#fca5a5" : "rgba(248, 113, 113, 0.7)";
+    c.lineWidth = on ? 3 : 1.5;
+    c.setLineDash(on ? [] : [4, 3]);
+    c.beginPath();
+    c.roundRect(b.x, b.y, b.w, b.h, 8);
+    c.fill();
+    c.stroke();
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    const cx = b.x + b.w / 2;
+    c.fillStyle = "#fecaca";
+    c.font = "900 13px system-ui, sans-serif";
+    c.fillText("💰売却", cx, b.y + b.h * 0.34);
+    c.font = "800 12px system-ui, sans-serif";
+    c.fillStyle = on ? "#bbf7d0" : "#fca5a5";
+    c.fillText(dragObj ? `+$${sellValue(dragObj).toLocaleString()}` : "70%", cx, b.y + b.h * 0.72);
     c.restore();
   }
 
