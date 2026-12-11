@@ -101,3 +101,33 @@ test("REQ-001: スマホ幅でもレイアウトが崩れない", async ({ page,
   await evidence.capture("スマホ幅のゲーム画面");
   expect(errors).toEqual([]);
 });
+
+test("REQ-024: ゲームオーバーで記録 → ランキングに載る（CR-018）", async ({ page, evidence }) => {
+  const errors: string[] = [];
+  await start(page, errors);
+  await page.click("#btn-ranking");
+  await expect(page.locator(".card h2")).toContainText("ランキング");
+  await expect(page.locator(".card")).toContainText("まだ記録がありません");
+  await page.click("#btn-lb-back");
+  await pickChar(page);
+  await page.evaluate(() => {
+    const g = window.__pinball;
+    const coin = g.run.objects.find((o) => o.kind === "coin");
+    if (coin) g.activate(coin.id, g.world.spawnAt(100, 100, 0, 0), 0);
+    g.debugForceEnd(false);
+  });
+  await expect(page.locator(".card h2")).toContainText("GAME OVER");
+  await expect(page.locator(".run-stats")).toContainText("分身ポイント");
+  await expect(page.locator(".rank-ins")).toContainText("1 位");
+  await evidence.capture("ゲームオーバーの統計");
+  await page.click("#btn-ranking");
+  await expect(page.locator("table.lb tr.me")).toHaveCount(1);
+  await page.click("[data-lb='cloneScore']");
+  await expect(page.locator("table.lb tr")).toHaveCount(1);
+  await evidence.capture("ランキング（分身）");
+  await page.click("[data-lb='totals']");
+  await expect(page.locator("table.lb")).toContainText("1 回");
+  await page.click("#btn-lb-back");
+  await expect(page.locator("#btn-retry")).toBeVisible();
+  expect(errors).toEqual([]);
+});

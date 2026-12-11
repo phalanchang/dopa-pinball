@@ -27,6 +27,7 @@ import {
   startNextRound,
   target,
 } from "./state";
+import { type Ranks, type RunRecord, saveRun } from "./stats";
 import { SLOTS } from "./table";
 
 export type Phase = "title" | "select" | "play" | "result" | "shop" | "gameover";
@@ -41,6 +42,9 @@ export interface RoundResult {
   interest: number;
   ballBonus: number;
   newRecord: boolean;
+  /** CR-018 ゲームオーバー時のこのプレイの記録と、各統計での順位（ランクインした物だけ） */
+  record?: RunRecord;
+  ranks?: Ranks;
 }
 
 export interface GameListener {
@@ -263,6 +267,10 @@ export class Game {
       1,
       Math.max(this.combo / 15, (maxMult - 1) / 8) + (this.skillTime > 0 ? 0.5 : 0),
     );
+    // CR-018 FNC-020: プレイ時間・最大同時ボール数
+    const st = this.run.stats;
+    st.playSec += dt;
+    if (this.world.balls.length > st.maxBalls) st.maxBalls = this.world.balls.length;
     this.updateSkill(dt);
     this.updateAuto(dt);
     if (this.updateTimer(dt)) return;
@@ -397,11 +405,13 @@ export class Game {
     if (countCombo) {
       this.combo++;
       this.comboTimer = COMBO_WINDOW;
+      if (this.combo > this.run.stats.maxCombo) this.run.stats.maxCombo = this.combo;
     }
     const fever = this.run.character === "mike" && this.skillTime > 0 ? 3 : 1;
     const pts = points(base, ball?.mult ?? 1, this.combo) * fever;
     this.run.score += pts;
     this.run.totalScore += pts;
+    if (ball?.clone) this.run.stats.cloneScore += pts;
     if (pts > 0)
       this.fx.text(
         x,
@@ -448,6 +458,7 @@ export class Game {
     const pts = this.addScore(out.base, ball, pos.x, pos.y, depth === 0 && ball !== null);
     if (out.money) {
       this.run.money += out.money;
+      this.run.stats.moneyEarned += out.money;
       this.fx.text(pos.x + 24, pos.y - 34, `+$${out.money}`, "#facc15", 20);
       this.fx.burst(pos.x, pos.y, "#facc15", 6 + Math.min(20, out.money * 3), 300, 3, 600);
       this.listener.hud();
@@ -563,12 +574,14 @@ export class Game {
     const tgt = target(s);
     const cleared = !timeUp && s.score >= tgt;
     this.endTimer = -1;
+    if (s.score > s.stats.bestRoundScore) s.stats.bestRoundScore = s.score;
     if (cleared) {
       const cap = interestCap(s);
       const intr = interest(s.money, cap);
       const ballBonus = s.ballsLeft * LEFTOVER_BALL_BONUS;
       const reward = clearReward(s.money, cap) + ballBonus;
       s.money += reward;
+      s.stats.moneyEarned += reward;
       this.phase = "result";
       sound.play("clear");
       this.listener.mascot("happy", `ラウンド ${s.round} クリア！お買い物にゃ`);
@@ -587,6 +600,16 @@ export class Game {
       this.world.balls = [];
       sound.play(timeUp ? "timeup" : "gameover");
       const newRecord = submitBest({ round: s.round, totalScore: s.totalScore, character: s.character });
+      const record: RunRecord = {
+        version: "v2",
+        character: s.character,
+        round: s.round,
+        totalScore: s.totalScore,
+        ...s.stats,
+        playSec: Math.floor(s.stats.playSec),
+        endedAt: Date.now(),
+      };
+      const ranks = saveRun(record);
       this.listener.mascot("sad", timeUp ? "時間切れにゃ…" : "ざんねん…もう一回やるにゃ？");
       this.listener.roundEnd({
         cleared,
@@ -597,6 +620,8 @@ export class Game {
         interest: 0,
         ballBonus: 0,
         newRecord,
+        record,
+        ranks,
       });
     }
     this.listener.hud();

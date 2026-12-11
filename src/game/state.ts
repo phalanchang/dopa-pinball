@@ -18,6 +18,7 @@ import {
   targetScore,
   upgradeCost,
 } from "./rules";
+import { type RunStats, emptyStats } from "./stats";
 
 /** 倉庫（盤面から外した状態）のスロット値 */
 export const STORAGE = -1;
@@ -48,6 +49,8 @@ export interface RunState {
   shop: ShopState;
   nextId: number;
   slotCount: number;
+  /** CR-018 プレイ中の統計（FNC-020） */
+  stats: RunStats;
 }
 
 const START_LAYOUT: ObjectKind[] = ["bumper", "bumper", "bumper", "coin", "peg", "peg", "peg"];
@@ -67,6 +70,7 @@ export function newRun(slotCount: number, character: CharacterId = "mike"): RunS
     shop: { items: [], rerolls: 0, extraBallsBought: 0 },
     nextId: 1,
     slotCount,
+    stats: emptyStats(),
   };
   // CR-014: 開始時の物は定価で買った扱い（売れば定価の 7 割）
   for (const k of START_LAYOUT) place(s, k, CATALOG[k].price);
