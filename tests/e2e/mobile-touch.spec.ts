@@ -39,7 +39,7 @@ test("REQ-025: スキルボタンにたまり具合とタップの案内が出�
   await page.reload();
   await pickChar(page, "kuro");
   await expect(page.locator("#bubble")).toContainText("左右タップでフリッパー");
-  await expect(page.locator("#btn-skill small")).toBeHidden();
+  await expect(page.locator("#btn-skill small.key-only")).toBeHidden();
   await page.evaluate(() => {
     window.__pinball.skillCharge = 0.45;
   });
