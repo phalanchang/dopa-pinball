@@ -303,3 +303,64 @@ test("REQ-020: 売却箱へドラッグすると売れて、払った額の 7 �
   expect(colliderIds).not.toContain(id);
   expect(errors).toEqual([]);
 });
+
+test("REQ-021: ソケット付き商品・宝石を買って嵌める・外す・売る（宝石タブ）", async ({ page, evidence }) => {
+  const errors: string[] = [];
+  await start(page, errors);
+  await pickChar(page);
+  await openShop(page, 500);
+  // 商品にソケットを付け、宝石枠を決める
+  await page.evaluate(() => {
+    const s = window.__pinball.run.shop;
+    s.items = [
+      { kind: "bumper", sold: false, sockets: 2 },
+      { kind: "split", sold: false, sockets: 3 },
+      { kind: "gemtoy", sold: false, sockets: 0 },
+    ];
+    s.gem = { gem: "ruby", rank: 3, sold: false };
+  });
+  await page.click("[data-tab='facility']");
+  await page.click("[data-tab='shop']");
+  await expect(page.locator(".item.legend")).toHaveCount(1);
+  await expect(page.locator(".item .sockets").first()).toHaveText("●●");
+  await evidence.capture("ソケット付きの商品（枠色・●）");
+  await page.click("[data-buy='0']");
+  const objId = await page.evaluate(() => {
+    const run = window.__pinball.run;
+    const o = run.objects[run.objects.length - 1];
+    return o.sockets?.length === 2 ? o.id : -1;
+  });
+  expect(objId).toBeGreaterThan(0);
+  // 宝石タブ: 買う → 嵌める
+  await page.click("[data-tab='gem']");
+  await page.click("#btn-gem-buy");
+  await expect(page.locator(".bag-gem")).toHaveCount(1);
+  await expect(page.locator(".socket.ready")).toHaveCount(2);
+  await evidence.capture("宝石を買って選んだところ");
+  await page.click(`[data-socket='${objId}:0']`);
+  const socketed = await page.evaluate(
+    (id) => window.__pinball.run.objects.find((o) => o.id === id)?.sockets?.[0]?.gem ?? null,
+    objId,
+  );
+  expect(socketed).toBe("ruby");
+  await expect(page.locator(".bag-gem")).toHaveCount(0);
+  await evidence.capture("宝石を嵌めた");
+  // 外す → 売る（70%）
+  await page.click(`[data-socket='${objId}:0']`);
+  await expect(page.locator(".bag-gem")).toHaveCount(1);
+  await page.click(".bag-gem");
+  const { before, value } = await page.evaluate(() => {
+    const run = window.__pinball.run;
+    return { before: run.money, value: Math.floor(run.gems[0].spent * 0.7) };
+  });
+  await page.click("#btn-gem-sell");
+  const after = await page.evaluate(() => window.__pinball.run.money);
+  expect(after - before).toBe(value);
+  // スマホ幅でもスクロールが出ない
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+  await page.click("[data-tab='shop']");
+  await page.click("[data-tab='gem']");
+  await evidence.capture("宝石タブ（スマホ幅）");
+  expect(errors).toEqual([]);
+});

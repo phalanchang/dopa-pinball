@@ -2,6 +2,7 @@
 import { CATALOG, type ObjectKind } from "../game/catalog";
 import { FACILITIES, FAN_ZONES, KICKER_POS, LIFT_ZONE } from "../game/facilities";
 import type { Game } from "../game/game";
+import { GEMS, type GemInstance, type GemKind, type GemRank } from "../game/gems";
 import { STORAGE } from "../game/state";
 import { ARC, H, LANE_X, PLUNGER_POS, SLOTS, W } from "../game/table";
 
@@ -244,7 +245,7 @@ export class Renderer {
       if (o.slot === STORAGE) continue;
       const s = SLOTS[o.slot];
       const p = g.pulse.get(o.id) ?? 0;
-      drawObject(this.ctx, o.kind, o.level, s.x, s.y, p, g.time);
+      drawObject(this.ctx, o.kind, o.level, s.x, s.y, p, g.time, o.sockets);
     }
   }
 
@@ -402,6 +403,54 @@ function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, ro
   ctx.fill();
 }
 
+/** 宝石の形（上が平らな多角形）のパスを作る */
+function gemShape(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  ctx.beginPath();
+  ctx.moveTo(x - r * 0.55, y - r * 0.7);
+  ctx.lineTo(x + r * 0.55, y - r * 0.7);
+  ctx.lineTo(x + r, y - r * 0.15);
+  ctx.lineTo(x, y + r);
+  ctx.lineTo(x - r, y - r * 0.15);
+  ctx.closePath();
+}
+
+/** CR-015: 宝石アイコン（ショップの宝石枠・宝石袋で使う）。ランクが高いほど縁が光る */
+export function drawGem(
+  ctx: CanvasRenderingContext2D,
+  gem: GemKind,
+  rank: GemRank,
+  x: number,
+  y: number,
+  r: number,
+  t = 0,
+): void {
+  const color = GEMS[gem].color;
+  ctx.save();
+  ctx.shadowColor = rank >= 4 ? "#fde047" : color;
+  ctx.shadowBlur = 4 + rank * 4 + (rank >= 4 ? Math.sin(t * 6) * 4 : 0);
+  const grad = ctx.createLinearGradient(x, y - r, x, y + r);
+  grad.addColorStop(0, "#ffffff");
+  grad.addColorStop(0.3, color);
+  grad.addColorStop(1, shade(color));
+  ctx.fillStyle = grad;
+  gemShape(ctx, x, y, r);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = rank >= 3 ? 2 : 1.2;
+  ctx.strokeStyle = rank >= 4 ? "#fde047" : "rgba(255,255,255,0.85)";
+  ctx.stroke();
+  // 面のハイライト
+  ctx.strokeStyle = "rgba(255,255,255,0.5)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x - r * 0.55, y - r * 0.7);
+  ctx.lineTo(x - r * 0.2, y - r * 0.15);
+  ctx.lineTo(x + r * 0.2, y - r * 0.15);
+  ctx.lineTo(x + r * 0.55, y - r * 0.7);
+  ctx.stroke();
+  ctx.restore();
+}
+
 export function drawObject(
   ctx: CanvasRenderingContext2D,
   kind: ObjectKind,
@@ -410,6 +459,7 @@ export function drawObject(
   y: number,
   pulse: number,
   t: number,
+  sockets?: readonly (GemInstance | null)[],
 ): void {
   const def = CATALOG[kind];
   const r = def.radius * (1 + pulse * 0.25);
@@ -480,8 +530,34 @@ export function drawObject(
       ctx.arc(r * 0.28, 0, r * 0.26, 0, TAU);
       ctx.fill();
       break;
+    case "gemtoy":
+      gemShape(ctx, 0, 0, r * 0.6);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.8)";
+      ctx.beginPath();
+      ctx.arc(Math.cos(t * 3) * r * 0.2, -r * 0.15, 2, 0, TAU);
+      ctx.fill();
+      break;
     case "peg":
       break;
+  }
+  // CR-015: 宝石ソケット（下側に並ぶ小さな穴。嵌まっていれば宝石色）
+  if (sockets?.length) {
+    const n = sockets.length;
+    const sr = Math.max(2.6, Math.min(4, r * 0.22));
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI / 2 + (i - (n - 1) / 2) * 0.55;
+      const sx = Math.cos(a) * (r + sr + 1);
+      const sy = Math.sin(a) * (r + sr + 1);
+      const g = sockets[i];
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, TAU);
+      ctx.fillStyle = g ? GEMS[g.gem].color : "rgba(15,23,42,0.9)";
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = g ? "#fff" : "rgba(255,255,255,0.7)";
+      ctx.stroke();
+    }
   }
   // レベル表示（ドット）
   if (level > 5) {
