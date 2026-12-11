@@ -1,5 +1,6 @@
 // DAT-001 オブジェクトカタログ（ここが正）
-export type ObjectKind = "peg" | "bumper" | "coin" | "mult" | "lucky" | "bomb" | "zap" | "split";
+import type { GemInstance } from "./gems";
+export type ObjectKind = "peg" | "bumper" | "coin" | "mult" | "lucky" | "bomb" | "zap" | "split" | "gemtoy";
 
 export interface ObjectDef {
   kind: ObjectKind;
@@ -93,6 +94,16 @@ export const CATALOG: Record<ObjectKind, ObjectDef> = {
     color: "#f87171",
     describe: (l) => `ボールが増える（CT ${(4 / l).toFixed(1)} 秒）`,
   },
+  // CR-015 / DAT-004: めちゃレアで高価。当たると低確率で宝石を落とす
+  gemtoy: {
+    kind: "gemtoy",
+    name: "宝石トイ",
+    price: 45,
+    radius: 18,
+    weight: 1,
+    color: "#f0abfc",
+    describe: (l) => `+${20 * l} 点・${(1 + 0.2 * l).toFixed(1)}% で宝石が落ちる`,
+  },
 };
 
 export const KINDS = Object.keys(CATALOG) as ObjectKind[];
@@ -102,6 +113,8 @@ export interface ObjectInstance {
   kind: ObjectKind;
   level: number;
   slot: number;
+  /** CR-015: 宝石ソケット（長さ = ソケット数、null = 空き）。省略は 0 個 */
+  sockets?: (GemInstance | null)[];
   /** CR-014: このオブジェクトに払ったお金の累計（購入額＋強化費）。開始時の物は 0。売却額の元 */
   spent: number;
 }

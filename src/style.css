@@ -1405,3 +1405,150 @@ kbd {
   font-size: 13px;
   text-decoration: none;
 }
+
+/* ---- CR-015 宝石ソケット ---- */
+.shop-card .tabs {
+  max-width: 200px;
+}
+
+.tab-n {
+  display: inline-block;
+  margin-left: 3px;
+  min-width: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: #f0abfc;
+  color: #1e1b4b;
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.item .sockets {
+  margin-left: 3px;
+  font-size: 10px;
+  letter-spacing: -1px;
+}
+
+.item.legend {
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.55);
+  animation: legend-glow 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes legend-glow {
+  from {
+    box-shadow: 0 0 4px rgba(251, 191, 36, 0.35);
+  }
+  to {
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.8);
+  }
+}
+
+.gem-offer {
+  margin-bottom: 6px;
+}
+
+.gem-offer.sold {
+  opacity: 0.4;
+}
+
+.gem-ic {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+
+.obj-ic {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+
+.gem-holders .owned-row {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-bottom: 4px;
+}
+
+.sockets-row {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+
+.socket {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.5);
+  background: rgba(15, 23, 42, 0.8);
+  color: var(--muted);
+  font-weight: 900;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.socket canvas {
+  width: 24px;
+  height: 24px;
+}
+
+.socket.full {
+  border-style: solid;
+}
+
+.socket.ready {
+  border: 2px solid #f0abfc;
+  color: #f0abfc;
+  animation: legend-glow 0.8s ease-in-out infinite alternate;
+}
+
+.gem-bag {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0;
+  align-items: center;
+}
+
+.bag-gem {
+  width: 40px;
+  padding: 2px 0 0;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #fde68a;
+  font-family: inherit;
+}
+
+.bag-gem canvas {
+  width: 28px;
+  height: 28px;
+}
+
+.bag-gem .rank,
+.gem-offer .rank {
+  font-size: 8px;
+  color: #fde68a;
+  letter-spacing: -1px;
+}
+
+.bag-gem.on {
+  border: 2px solid #f0abfc;
+  background: rgba(240, 171, 252, 0.15);
+}
+
+.gem-info .btn {
+  margin-left: 6px;
+  padding: 3px 8px;
+  font-size: 12px;
+}
+
+.gem-line {
+  font-size: 11px;
+}
