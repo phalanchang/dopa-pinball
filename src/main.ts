@@ -161,8 +161,10 @@ muteBtn.addEventListener("click", () => {
   muteBtn.blur();
 });
 
+// SCR-001 / CR-020: 盤面は #board の大きさに追従させる。window の resize だけだと、
+// iOS Safari で CSS 適用前に測った小さい大きさのまま残る（#board だけが後から広がる）
+new ResizeObserver(() => renderer.resize()).observe(board);
 window.addEventListener("resize", () => {
-  renderer.resize();
   screens.onResize();
 });
 
