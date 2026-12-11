@@ -17,6 +17,7 @@
     "e2e": "playwright test",
     "e2e:cf": "E2E_CF=1 E2E_PORT=8787 playwright test",
     "promo": "playwright test -c playwright.promo.config.ts",
+    "captures": "playwright test -c playwright.captures.config.ts",
     "sim": "SIM=1 vitest run",
     "dev:cf": "pnpm build && wrangler dev",
     "predeploy": "node scripts/predeploy-check.mjs && pnpm build",
