@@ -102,4 +102,6 @@ export interface ObjectInstance {
   kind: ObjectKind;
   level: number;
   slot: number;
+  /** CR-014: このオブジェクトに払ったお金の累計（購入額＋強化費）。開始時の物は 0。売却額の元 */
+  spent: number;
 }
