@@ -1,5 +1,5 @@
 // ゲーム進行の中枢。物理イベント → 効果（FNC-002）→ 演出（FNC-005）/ 音（FNC-006）/ ラウンド判定（FNC-003）
-// ＋ スキル（FNC-011）/ オートフリッパー（FNC-010）/ 施設（FNC-009）/ 制限時間（REQ-014）
+// ＋ スキル（FNC-011）/ 追加スキル（FNC-017）/ オートフリッパー（FNC-010）/ 施設（FNC-009）/ 制限時間（REQ-014）
 import { type Sfx, sound } from "../audio/audio";
 import { type Ball, type PhysEvent, World } from "../physics/world";
 import { Fx } from "../render/fx";
@@ -17,6 +17,17 @@ import {
   points,
   timeLimit,
 } from "./rules";
+import {
+  SUB_SKILLS,
+  SUB_SKILL_DURATION,
+  kobanChance,
+  longerSec,
+  quickRate,
+  showerBalls,
+  subFeverMult,
+  subLevel,
+  thunderCount,
+} from "./skills";
 import {
   type RunState,
   STORAGE,
@@ -79,6 +90,9 @@ export class Game {
   skillCharge = 0;
   /** 効果時間の残り（フィーバー / ゴールドラッシュ） */
   skillTime = 0;
+  /** CR-016: ミニフィーバー / こばんの残り秒（メインの skillTime とは別） */
+  subFeverTime = 0;
+  kobanTime = 0;
   /** オートフリッパー ON/OFF（購入済みのときだけ意味を持つ） */
   autoOn = false;
   /** 制限時間の残り秒。制限なしは null */
@@ -105,6 +119,8 @@ export class Game {
     this.autoOn = false;
     this.skillCharge = 0;
     this.skillTime = 0;
+    this.subFeverTime = 0;
+    this.kobanTime = 0;
     this.startRound();
     this.listener.mascot("happy", this.character.line);
   }
@@ -119,6 +135,8 @@ export class Game {
     this.targetReached = false;
     this.endTimer = -1;
     this.skillTime = 0;
+    this.subFeverTime = 0;
+    this.kobanTime = 0;
     this.timeLeft = timeLimit(this.run.round);
     this.lastTick = -1;
     this.objCd.clear();
@@ -145,6 +163,11 @@ export class Game {
   onBought(kind: ObjectKind): void {
     const where = this.run.objects[this.run.objects.length - 1]?.slot === STORAGE ? "倉庫に入れた" : "置いた";
     this.listener.mascot("happy", `${CATALOG[kind].name}を${where}にゃ！`);
+  }
+
+  /** CR-016: 追加スキルを買った */
+  onSkillLearned(replaced: boolean): void {
+    this.listener.mascot("happy", replaced ? "スキルを入れ替えたにゃ！" : "新しいスキルを覚えたにゃ！");
   }
 
   syncColliders(): void {
@@ -210,7 +233,8 @@ export class Game {
     if (!this.skillReady) return false;
     const c = this.character;
     this.skillCharge = 0;
-    this.skillTime = c.skillDuration;
+    const longer = longerSec(subLevel(this.run.subSkills, "longer"));
+    this.skillTime = c.skillDuration > 0 ? c.skillDuration + longer : 0;
     sound.play("skill");
     this.fx.doFlash(0.6, c.color);
     this.fx.addShake(10);
@@ -236,9 +260,57 @@ export class Game {
       default:
         break;
     }
+    this.fireSubSkills(longer);
     this.listener.mascot("wow", `${c.skillName}にゃーー！！`);
     this.listener.hud();
     return true;
+  }
+
+  /** CR-016 / FNC-017: メインスキルと同時に、スロットの連動スキルを発動する */
+  private fireSubSkills(longer: number): void {
+    let i = 0;
+    for (const sk of this.run.subSkills) {
+      const def = SUB_SKILLS[sk.kind];
+      if (def.type !== "link") continue;
+      i++;
+      this.fx.text(221, 300 + i * 36, `＋${def.name}`, def.color, 26);
+      switch (sk.kind) {
+        case "minifever":
+          this.subFeverTime = SUB_SKILL_DURATION + longer;
+          break;
+        case "koban":
+          this.kobanTime = SUB_SKILL_DURATION + longer;
+          break;
+        case "shower":
+          for (let n = 0; n < showerBalls(sk.level); n++) {
+            if (this.world.balls.length >= SAFETY_MAX_BALLS) break;
+            const x = 50 + this.rng() * 340;
+            this.world.spawnAt(x, 110 + this.rng() * 60, (this.rng() - 0.5) * 400, this.rng() * 200);
+            this.fx.burst(x, 130, def.color, 10, 200);
+          }
+          break;
+        case "thunder": {
+          const pool = placed(this.run);
+          for (let n = thunderCount(sk.level); n > 0 && pool.length > 0; n--) {
+            const [o] = pool.splice(Math.floor(this.rng() * pool.length), 1);
+            const p = SLOTS[o.slot];
+            this.fx.bolt(221, -10, p.x, p.y, def.color);
+            this.objCd.delete(`${o.id}`);
+            this.activate(o.id, null, 2);
+          }
+          break;
+        }
+        default:
+          break;
+      }
+    }
+  }
+
+  /** 得点の倍率（ミケのフィーバー × ミニフィーバー） */
+  get scoreBoost(): number {
+    const fever = this.run.character === "mike" && this.skillTime > 0 ? 3 : 1;
+    const mini = this.subFeverTime > 0 ? subFeverMult(subLevel(this.run.subSkills, "minifever")) : 1;
+    return fever * mini;
   }
 
   // ---- 更新 ----
@@ -282,6 +354,8 @@ export class Game {
   }
 
   private updateSkill(dt: number): void {
+    this.subFeverTime = Math.max(0, this.subFeverTime - dt);
+    this.kobanTime = Math.max(0, this.kobanTime - dt);
     if (this.skillTime > 0) {
       this.skillTime -= dt;
       if (this.skillTime <= 0) this.listener.hud();
@@ -289,7 +363,11 @@ export class Game {
     }
     if (this.skillCharge < 1) {
       const before = this.skillCharge;
-      this.skillCharge = Math.min(1, this.skillCharge + dt / this.character.skillCharge);
+      this.skillCharge = Math.min(
+        1,
+        this.skillCharge +
+          (dt * quickRate(subLevel(this.run.subSkills, "quick"))) / this.character.skillCharge,
+      );
       if (before < 1 && this.skillCharge >= 1) {
         sound.play("buy");
         this.listener.mascot("happy", `${this.character.skillName}、いけるにゃ！（S キー）`);
@@ -398,8 +476,8 @@ export class Game {
       this.combo++;
       this.comboTimer = COMBO_WINDOW;
     }
-    const fever = this.run.character === "mike" && this.skillTime > 0 ? 3 : 1;
-    const pts = points(base, ball?.mult ?? 1, this.combo) * fever;
+    const fever = this.scoreBoost;
+    const pts = Math.round(points(base, ball?.mult ?? 1, this.combo) * fever);
     this.run.score += pts;
     this.run.totalScore += pts;
     if (pts > 0)
@@ -438,6 +516,7 @@ export class Game {
     this.pulse.set(o.id, 1);
     if (o.kind === "coin" && this.run.character === "mike") out.money += 1;
     if (this.run.character === "shiro" && this.skillTime > 0) out.money += 1;
+    if (this.kobanTime > 0 && this.rng() < kobanChance(subLevel(this.run.subSkills, "koban"))) out.money += 1;
 
     if (out.multAdd && ball) {
       ball.mult = Math.min(MAX_BALL_MULT, ball.mult + out.multAdd);

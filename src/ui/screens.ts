@@ -1,4 +1,4 @@
-// SCR-001 HUD / SCR-002 ショップ / SCR-003 キャラ選択 / タイトル・結果・ゲームオーバーのオーバーレイ（DOM）
+// SCR-001 HUD / SCR-002 ショップ（CR-016 スキル欄）/ SCR-003 キャラ選択 / タイトル・結果・ゲームオーバーのオーバーレイ（DOM）
 import { sound } from "../audio/audio";
 import { CATALOG, MAX_LEVEL, type ObjectInstance, type ObjectKind } from "../game/catalog";
 import { CHARACTERS, CHARACTER_IDS, type CharacterId } from "../game/characters";
@@ -12,6 +12,7 @@ import {
   rerollCost,
   targetScore,
 } from "../game/rules";
+import { SUB_SKILLS, SUB_SKILL_MAX_LEVEL } from "../game/skills";
 import {
   type ActionResult,
   type RunState,
@@ -21,13 +22,19 @@ import {
   buyExtraBall,
   buyFacility,
   buyItem,
+  buySkillSlot,
+  buySubSkill,
   extraBallPrice,
   facilityPrice,
   itemPrice,
   objectUpgradeCost,
   reroll,
+  skillSlotPrice,
+  subSkillPrice,
+  subSkillUpgradeCost,
   target,
   upgradeObject,
+  upgradeSubSkill,
 } from "../game/state";
 import { drawObject } from "../render/renderer";
 import { PlacementEditor } from "./editor";
@@ -65,6 +72,8 @@ export class Screens {
   private overlay = $("overlay");
   private last = { score: -1, money: -1, combo: -1 };
   private tab: ShopTab = "shop";
+  /** CR-016: スロット満杯で追加スキルを買うとき、入れ替え相手を選んでいる最中 */
+  private replacing = false;
   /** ショップ表示中に画面サイズが変わったら盤面を合わせ直す */
   private refit: (() => void) | null = null;
 
@@ -106,6 +115,12 @@ export class Screens {
     $("skill-fill").style.width = `${Math.round((g.skillTime > 0 ? 1 : g.skillCharge) * 100)}%`;
     btn.classList.toggle("ready", g.skillReady);
     btn.classList.toggle("active", g.skillTime > 0);
+    // CR-016: スロットの追加スキル（アイコン＋Lv、空き枠は □）
+    const subs = g.run.subSkills.map((x) => `${SUB_SKILLS[x.kind].icon}${x.level}`);
+    for (let i = subs.length; i < g.run.skillSlots; i++) subs.push("□");
+    const subTxt = subs.join(" ");
+    const subEl = $("skill-subs");
+    if (subEl.textContent !== subTxt) subEl.textContent = subTxt;
     const timer = $("timer");
     const show = g.timeLeft !== null && (g.phase === "play" || g.phase === "gameover");
     timer.classList.toggle("hidden", !show);
@@ -222,7 +237,7 @@ export class Screens {
     const tabs = `
       <div class="tabs">
         <button class="tab ${this.tab === "shop" ? "on" : ""}" data-tab="shop" type="button">強化</button>
-        <button class="tab ${this.tab === "facility" ? "on" : ""}" data-tab="facility" type="button">施設</button>
+        <button class="tab ${this.tab === "facility" ? "on" : ""}" data-tab="facility" type="button">施設・スキル</button>
       </div>`;
     const body = this.tab === "shop" ? this.shopTab() : this.facilityTab();
     const nextLimit =
@@ -247,6 +262,7 @@ export class Screens {
     }
     el.querySelector("#btn-next")?.addEventListener("click", () => {
       this.tab = "shop";
+      this.replacing = false;
       onDone();
     });
     const act = (res: ActionResult, after?: () => void) => {
@@ -283,6 +299,25 @@ export class Screens {
     for (const b of el.querySelectorAll<HTMLButtonElement>("[data-fac]")) {
       b.addEventListener("click", () => act(buyFacility(run, b.dataset.fac as FacilityKind)));
     }
+    // CR-016 スキルスロット
+    el.querySelector("#btn-skillbuy")?.addEventListener("click", () => {
+      if (run.subSkills.length >= run.skillSlots) {
+        this.replacing = !this.replacing;
+        this.shop(onDone);
+        return;
+      }
+      act(buySubSkill(run), () => g.onSkillLearned(false));
+    });
+    for (const b of el.querySelectorAll<HTMLButtonElement>("[data-subskill]")) {
+      b.addEventListener("click", () => {
+        const i = Number(b.dataset.subskill);
+        if (this.replacing) {
+          this.replacing = false;
+          act(buySubSkill(run, i), () => g.onSkillLearned(true));
+        } else act(upgradeSubSkill(run, i));
+      });
+    }
+    el.querySelector("#btn-skillslot")?.addEventListener("click", () => act(buySkillSlot(run)));
     el.querySelector("#btn-autobuy")?.addEventListener("click", () =>
       act(buyAutoFlipper(run), () => {
         g.autoOn = true;
@@ -451,9 +486,61 @@ export class Screens {
           ${run.autoFlipperOwned ? "解放済み" : `解放 $${ap}`}
         </button>
       </div>`;
-    return `<p class="hint">施設は盤面の決まった場所に建ち、下の方でもたつくボールを上へ戻します。</p>
+    return `<p class="hint">施設は下の方でもたつくボールを上へ戻します。</p>
       <div class="owned" style="max-height:none">${rows}${auto}</div>
+      ${this.skillSection()}
       <div class="shop-foot"><span></span><button class="btn" id="btn-next" type="button">次のラウンドへ ▶</button></div>`;
+  }
+
+  /** CR-016 / FNC-016: 追加スキルの購入・スロット（タップで強化 / 入れ替え）・枠の追加 */
+  private skillSection(): string {
+    const run = this.game.run;
+    const offer = run.shop.skillOffer;
+    const full = run.subSkills.length >= run.skillSlots;
+    let offerRow =
+      '<small style="color:var(--muted)">今回の追加スキルはありません（リロールで入れ替わります）</small>';
+    if (offer) {
+      const d = SUB_SKILLS[offer];
+      const cost = subSkillPrice(run, offer);
+      const label = this.replacing ? "やめる" : `${full ? "入れ替えて買う" : "買う"} $${cost}`;
+      offerRow = `
+        <span class="dot" style="background:${d.color}"></span>
+        <span class="grow"><b>${d.icon} ${d.name}</b> <span class="lv">NEW</span><br>
+          <small style="color:var(--muted)">Lv1: ${d.describe(1)}</small></span>
+        <button class="btn sub" id="btn-skillbuy" type="button" ${!this.replacing && run.money < cost ? "disabled" : ""}>${label}</button>`;
+    }
+    const slots: string[] = run.subSkills.map((sk, i) => {
+      const d = SUB_SKILLS[sk.kind];
+      const max = sk.level >= SUB_SKILL_MAX_LEVEL;
+      const cost = subSkillUpgradeCost(run, sk);
+      const next = max ? "" : ` → ${d.describe(sk.level + 1)}`;
+      const btn = this.replacing ? "ここと入れ替え" : max ? "MAX" : `強化 $${cost.toLocaleString()}`;
+      const off = !this.replacing && (max || run.money < cost);
+      return `
+        <div class="owned-row skill-slot${this.replacing ? " replacing" : ""}">
+          <span class="dot" style="background:${d.color}"></span>
+          <span class="grow"><b>${d.icon} ${d.name}</b> <span class="lv">Lv${sk.level}</span><br>
+            <small style="color:var(--muted)">${d.describe(sk.level)}${next}</small></span>
+          <button class="btn sub" data-subskill="${i}" type="button" ${off ? "disabled" : ""}>${btn}</button>
+        </div>`;
+    });
+    for (let i = run.subSkills.length; i < run.skillSlots; i++)
+      slots.push(
+        '<div class="owned-row skill-slot empty"><span class="grow"><small>空きスロット</small></span></div>',
+      );
+    const sp = skillSlotPrice(run);
+    const slotBtn =
+      sp === null
+        ? ""
+        : `<button class="btn sub" id="btn-skillslot" type="button" ${run.money < sp ? "disabled" : ""}>枠を増やす $${sp}</button>`;
+    const c = this.game.character;
+    return `
+      <p class="hint">スキルスロット ${run.subSkills.length}/${run.skillSlots}（「${c.skillName}」と一緒に発動）${this.replacing ? "<b>入れ替える相手を選んでください（外したスキルは消えます）</b>" : ""}</p>
+      <div class="owned" style="max-height:none">
+        <div class="owned-row skill-offer">${offerRow}</div>
+        ${slots.join("")}
+      </div>
+      <div class="skill-foot">${slotBtn}</div>`;
   }
 
   private toast(msg: string): void {

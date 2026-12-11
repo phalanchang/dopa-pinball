@@ -266,3 +266,34 @@ test("REQ-015: ショップはスクロールなしで、タップ・長押し�
   await evidence.capture("おまかせ強化のあと");
   expect(errors).toEqual([]);
 });
+
+test("REQ-022: スキルスロットの購入・入れ替え・枠追加とHUD表示", async ({ page, evidence }) => {
+  const errors: string[] = [];
+  await start(page, errors);
+  await pickChar(page, "kuro");
+  await expect(page.locator("#skill-subs")).toHaveText("□");
+  await openShop(page, 300);
+  await page.click("[data-tab='facility']");
+  await evidence.capture("施設・スキルタブ（追加スキルが並ぶ）");
+  await page.click("#btn-skillbuy");
+  expect(await page.evaluate(() => window.__pinball.run.subSkills.length)).toBe(1);
+  await page.click("[data-subskill='0']");
+  expect(await page.evaluate(() => window.__pinball.run.subSkills[0].level)).toBe(2);
+  // 満杯で次のスキル → 入れ替え
+  await page.evaluate(() => {
+    const r = window.__pinball.run;
+    r.shop.skillOffer = r.subSkills[0].kind === "shower" ? "thunder" : "shower";
+  });
+  await page.click("[data-tab='facility']");
+  await page.click("#btn-skillbuy");
+  await expect(page.locator(".skill-slot.replacing")).toHaveCount(1);
+  await evidence.capture("入れ替え相手を選ぶ");
+  await page.click("[data-subskill='0']");
+  expect(await page.evaluate(() => window.__pinball.run.subSkills[0].level)).toBe(1);
+  await page.click("#btn-skillslot");
+  expect(await page.evaluate(() => window.__pinball.run.skillSlots)).toBe(2);
+  await evidence.capture("枠を追加");
+  await page.click("#btn-next");
+  await expect(page.locator("#skill-subs")).toHaveText(/^\S+1 □$/);
+  expect(errors).toEqual([]);
+});

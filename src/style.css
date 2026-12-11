@@ -885,3 +885,28 @@ kbd {
     width: 100%;
   }
 }
+
+/* CR-016 スキルスロット */
+.skill-subs {
+  margin-left: 4px;
+  letter-spacing: 1px;
+  opacity: 0.9;
+}
+
+.owned-row.skill-slot.empty {
+  border: 1px dashed rgba(167, 139, 250, 0.45);
+  border-radius: 8px;
+  color: var(--muted);
+  min-height: 30px;
+  padding-left: 10px;
+}
+
+.owned-row.skill-slot.replacing {
+  background: rgba(244, 114, 182, 0.12);
+}
+
+.skill-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
