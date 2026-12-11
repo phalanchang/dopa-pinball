@@ -6,6 +6,16 @@ import { Fx } from "../render/fx";
 import { CATALOG, type ObjectInstance, type ObjectKind } from "./catalog";
 import { CHARACTERS, type CharacterId } from "./characters";
 import { BOMB_RADIUS, computeHit, cooldown, perBallCooldown, zapTargets } from "./effects";
+import {
+  GEMS,
+  GEMTOY_MAX_DROPS_PER_ROUND,
+  applyGems,
+  gemCooldownMul,
+  gemName,
+  gemtoyDropChance,
+  rollGemKind,
+  rollGemRank,
+} from "./gems";
 import { submitBest } from "./records";
 import {
   COMBO_WINDOW,
@@ -31,6 +41,7 @@ import {
 import {
   type RunState,
   STORAGE,
+  addDroppedGem,
   interestCap,
   newRun,
   openShop,
@@ -73,6 +84,7 @@ const SFX_BY_KIND: Record<string, Sfx> = {
   bomb: "bomb",
   zap: "zap",
   split: "split",
+  gemtoy: "coin",
 };
 
 export class Game {
@@ -156,6 +168,7 @@ export class Game {
     this.timeLeft = timeLimit(this.run.round);
     this.lastTick = -1;
     this.objCd.clear();
+    this.run.gemDropsThisRound = 0;
     this.phase = "play";
     this.listener.hud();
   }
@@ -174,6 +187,11 @@ export class Game {
     openShop(this.run, this.rng);
     this.phase = "shop";
     this.listener.hud();
+  }
+
+  /** UI からマスコットに一言しゃべらせる（CR-015 の宝石購入など） */
+  say(mood: Mood, line: string): void {
+    this.listener.mascot(mood, line);
   }
 
   onBought(kind: ObjectKind): void {
@@ -557,10 +575,13 @@ export class Game {
     const cdKey = ball && depth === 0 && perBallCooldown(o.kind) ? `${o.id}:${ball.id}` : `${o.id}`;
     if ((this.objCd.get(cdKey) ?? -1) > this.time) return;
     const cdMul = o.kind === "split" && this.run.character === "kuro" ? 0.5 : 1;
-    this.objCd.set(cdKey, this.time + cooldown(o.kind, o.level) * cdMul);
+    // CR-015: アメジストで待ち時間が短くなる
+    this.objCd.set(cdKey, this.time + cooldown(o.kind, o.level) * cdMul * gemCooldownMul(o.sockets));
     const pos = SLOTS[o.slot];
     const def = CATALOG[o.kind];
     const out = computeHit(o.kind, o.level, this.rng);
+    // CR-015 / FNC-015: 嵌まった宝石の追加効果
+    const gem = applyGems(out, o.sockets, ball !== null, this.rng);
     this.pulse.set(o.id, 1);
     if (o.kind === "coin" && this.run.character === "mike") out.money += 1;
     if (this.run.character === "shiro" && this.skillTime > 0) out.money += 1;
@@ -606,7 +627,17 @@ export class Game {
       this.fx.burst(pos.x, pos.y, "#fde047", 80, 520, 4);
       this.listener.mascot("wow", "じゃ、じゃっくぽっとにゃーー！！");
     }
+    if (gem.sparkle.length && !lite) {
+      for (const c of gem.sparkle) this.fx.burst(pos.x, pos.y, c, 6, 160, 2, 400);
+    }
+    if (out.special === "gem") this.dropGem(o, pos.x, pos.y);
     if (depth >= MAX_CHAIN_DEPTH) return;
+    if (gem.again) {
+      // エメラルド: 同じオブジェクトをもう一度（連鎖の深さ制限あり）
+      this.fx.text(pos.x, pos.y - 40, "AGAIN!", GEMS.emerald.color, 22);
+      this.objCd.delete(`${o.id}`);
+      this.activate(o.id, ball, depth + 1);
+    }
     switch (out.special) {
       case "bomb":
         this.explode(o, depth);
@@ -619,6 +650,25 @@ export class Game {
         break;
       default:
         break;
+    }
+  }
+
+  /** CR-015: 宝石トイ。低確率で宝石を宝石袋へ（1 ラウンド上限あり） */
+  private dropGem(toy: ObjectInstance, x: number, y: number): void {
+    if (this.run.gemDropsThisRound >= GEMTOY_MAX_DROPS_PER_ROUND) return;
+    if (this.rng() >= gemtoyDropChance(toy.level)) return;
+    const g = addDroppedGem(this.run, rollGemKind(this.rng), rollGemRank(this.rng));
+    this.run.gemDropsThisRound++;
+    const color = GEMS[g.gem].color;
+    this.fx.text(x, y - 56, "GEM!", color, 34);
+    this.fx.burst(x, y, color, 50, 420, 3);
+    for (let i = 0; i < 2; i++) this.fx.ring(x, y, color, 60 + i * 30, 5, 0.4 + i * 0.1);
+    sound.play("jackpot");
+    if (g.rank >= 4) {
+      this.fx.doFlash(0.5, "#fde047");
+      this.listener.mascot("wow", `${gemName(g)}！？至宝にゃーー！！`);
+    } else {
+      this.listener.mascot("happy", `${gemName(g)}が落ちたにゃ！`);
     }
   }
 

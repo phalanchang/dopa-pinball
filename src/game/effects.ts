@@ -8,7 +8,7 @@ export interface HitOutcome {
   money: number;
   multAdd: number;
   jackpot: boolean;
-  special: "bomb" | "zap" | "split" | null;
+  special: "bomb" | "zap" | "split" | "gem" | null;
 }
 
 /** 発動後、同じオブジェクトが再発動できるまでの秒数 */
@@ -18,6 +18,8 @@ export function cooldown(kind: ObjectKind, level: number): number {
       return 1.5;
     case "split":
       return 4 / level;
+    case "gemtoy":
+      return 2;
     case "zap":
       return 0.5;
     case "coin":
@@ -74,6 +76,10 @@ export function computeHit(kind: ObjectKind, level: number, rng: Rng): HitOutcom
     case "split":
       o.base = 10;
       o.special = "split";
+      break;
+    case "gemtoy":
+      o.base = 20 * level;
+      o.special = "gem";
       break;
   }
   return o;

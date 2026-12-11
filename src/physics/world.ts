@@ -78,6 +78,7 @@ const BOUNCE: Record<ObjectKind, { e: number; kick: number }> = {
   bomb: { e: 0.7, kick: 420 },
   zap: { e: 0.7, kick: 300 },
   split: { e: 0.7, kick: 300 },
+  gemtoy: { e: 0.8, kick: 420 },
 };
 
 export class World {

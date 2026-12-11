@@ -404,7 +404,7 @@ export class PlacementEditor {
         c.restore();
       }
       // Lv はエディタ側で大きく描く（drawObject の小さな印は使わない。CR-012）
-      drawObject(c, o.kind, 1, x, p.y, this.pulse.get(o.id) ?? 0, 0);
+      drawObject(c, o.kind, 1, x, p.y, this.pulse.get(o.id) ?? 0, 0, o.sockets);
       this.levelTag(o, x, p.y);
       this.badge(o, x, p.y);
     }

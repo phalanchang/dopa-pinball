@@ -4,6 +4,17 @@ import { CATALOG, MAX_LEVEL, type ObjectInstance, type ObjectKind } from "../gam
 import { CHARACTERS, CHARACTER_IDS, type CharacterId } from "../game/characters";
 import { FACILITIES, FACILITY_KINDS, FACILITY_MAX_LEVEL, type FacilityKind } from "../game/facilities";
 import type { Game, RoundResult } from "../game/game";
+import {
+  GEMS,
+  type GemInstance,
+  type GemKind,
+  type GemRank,
+  OBJ_RANKS,
+  RANKS,
+  describeGem,
+  gemName,
+  rankOf,
+} from "../game/gems";
 import { loadBest } from "../game/records";
 import {
   TIME_LIMIT_FROM_ROUND,
@@ -23,33 +34,42 @@ import {
   buyAutoSkill,
   buyExtraBall,
   buyFacility,
+  buyGem,
   buyItem,
   buySkillSlot,
   buySubSkill,
   extraBallPrice,
   facilityPrice,
+  gemSellValue,
   itemPrice,
   objectUpgradeCost,
   reroll,
+  sellGem,
   sellObject,
   sellValue,
+  shopGemPrice,
   skillSlotPrice,
+  socketGem,
   subSkillPrice,
   subSkillUpgradeCost,
   target,
+  unsocketGem,
   upgradeObject,
   upgradeSubSkill,
 } from "../game/state";
 import { skillTipSeen } from "../game/tips";
 import { CLASSIC_PATH, VERSION, VERSION_LABEL } from "../game/version";
-import { drawObject } from "../render/renderer";
+import { drawGem, drawObject } from "../render/renderer";
 import { diffDescribe } from "./describe";
 import { PlacementEditor } from "./editor";
 import { drawCat } from "./mascot";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-type ShopTab = "shop" | "facility" | "skill";
+type ShopTab = "shop" | "facility" | "gem" | "skill";
+
+const diamonds = (rank: GemRank) => "◆".repeat(rank);
+const socketDots = (n: number) => "●".repeat(n);
 
 const HINT =
   '<div class="oi-hint"><span class="up-mark">▲</span>＝今のお金で強化できる　タップ＝強化／長押し＝連続強化<br>ドラッグ＝付け替え（倉庫へ＝外す／売却箱へ＝ 7 割で売却）</div>';
@@ -81,6 +101,8 @@ export class Screens {
   private tab: ShopTab = "shop";
   /** CR-016: スロット満杯で追加スキルを買うとき、入れ替え相手を選んでいる最中 */
   private replacing = false;
+  /** CR-015: 宝石タブで選んでいる宝石袋の宝石 */
+  private selGem: number | null = null;
   /** ショップ表示中に画面サイズが変わったら盤面を合わせ直す */
   private refit: (() => void) | null = null;
 
@@ -267,10 +289,17 @@ export class Screens {
       <div class="tabs">
         <button class="tab ${this.tab === "shop" ? "on" : ""}" data-tab="shop" type="button">強化</button>
         <button class="tab ${this.tab === "facility" ? "on" : ""}" data-tab="facility" type="button">施設</button>
+        <button class="tab ${this.tab === "gem" ? "on" : ""}" data-tab="gem" type="button">宝石${run.gems.length ? `<span class="tab-n">${run.gems.length}</span>` : ""}</button>
         <button class="tab ${this.tab === "skill" ? "on" : ""}" data-tab="skill" type="button">スキル</button>
       </div>`;
     const body =
-      this.tab === "shop" ? this.shopTab() : this.tab === "facility" ? this.facilityTab() : this.skillTab();
+      this.tab === "shop"
+        ? this.shopTab()
+        : this.tab === "facility"
+          ? this.facilityTab()
+          : this.tab === "gem"
+            ? this.gemTab()
+            : this.skillTab();
     const nextLimit =
       run.round + 1 >= TIME_LIMIT_FROM_ROUND ? ` ／ <span class="bad">⏱ ${TIME_LIMIT_SEC} 秒</span>` : "";
     const el = this.show(`
@@ -296,6 +325,7 @@ export class Screens {
     el.querySelector("#btn-next")?.addEventListener("click", () => {
       this.tab = "shop";
       this.replacing = false;
+      this.selGem = null;
       onDone();
     });
     const act = (res: ActionResult, after?: () => void) => {
@@ -314,9 +344,62 @@ export class Screens {
     for (const c of el.querySelectorAll<HTMLCanvasElement>("canvas[data-kind]")) {
       const ctx = c.getContext("2d");
       if (!ctx) continue;
-      ctx.scale(2, 2);
-      drawObject(ctx, c.dataset.kind as ObjectKind, 1, 20, 20, 0, 0);
+      // CR-015: ソケットが下にはみ出さないよう少し縮めて描く
+      ctx.scale(1.5, 1.5);
+      const n = Number(c.dataset.sockets ?? 0);
+      const lv = Number(c.dataset.level ?? 1);
+      const obj = c.dataset.obj ? run.objects.find((o) => o.id === Number(c.dataset.obj)) : undefined;
+      const sockets = obj?.sockets ?? Array.from({ length: n }, () => null);
+      drawObject(ctx, c.dataset.kind as ObjectKind, lv, 26.7, 24, 0, 0, sockets);
     }
+    // CR-015: 宝石アイコン
+    for (const c of el.querySelectorAll<HTMLCanvasElement>("canvas[data-gem]")) {
+      const ctx = c.getContext("2d");
+      if (!ctx) continue;
+      ctx.scale(2, 2);
+      const half = c.width / 4;
+      drawGem(ctx, c.dataset.gem as GemKind, Number(c.dataset.rank) as GemRank, half, half, half - 4);
+    }
+    el.querySelector("#btn-gem-buy")?.addEventListener("click", () => {
+      const res = buyGem(run);
+      if (res.ok) {
+        const got = run.gems[run.gems.length - 1];
+        this.selGem = got.id;
+        g.say(got.rank >= 3 ? "wow" : "happy", `${gemName(got)}を手に入れたにゃ！`);
+      }
+      act(res);
+    });
+    for (const b of el.querySelectorAll<HTMLButtonElement>("[data-bag]")) {
+      b.addEventListener("click", () => {
+        const id = Number(b.dataset.bag);
+        this.selGem = this.selGem === id ? null : id;
+        sound.play("peg");
+        this.shop(onDone);
+      });
+    }
+    for (const b of el.querySelectorAll<HTMLButtonElement>("[data-socket]")) {
+      b.addEventListener("click", () => {
+        const [objId, idx] = (b.dataset.socket ?? "").split(":").map(Number);
+        const o = run.objects.find((x) => x.id === objId);
+        const cur = o?.sockets?.[idx];
+        if (cur) {
+          act(unsocketGem(run, objId, idx));
+        } else if (this.selGem !== null) {
+          const res = socketGem(run, this.selGem, objId);
+          if (res.ok) this.selGem = null;
+          act(res);
+        } else {
+          sound.play("deny");
+          this.toast("先に宝石袋から宝石を選ぶ");
+        }
+      });
+    }
+    el.querySelector("#btn-gem-sell")?.addEventListener("click", () => {
+      if (this.selGem === null) return;
+      const res = sellGem(run, this.selGem);
+      if (res.ok) this.selGem = null;
+      act(res);
+    });
     for (const b of el.querySelectorAll<HTMLButtonElement>("[data-buy]")) {
       b.addEventListener("click", () => {
         const kind = run.shop.items[Number(b.dataset.buy)]?.kind;
@@ -449,7 +532,10 @@ export class Screens {
     const where = o.slot === STORAGE ? '<span class="tag-store">倉庫</span>' : "";
     const head = `<b class="oi-name">${def.name}</b> <span class="lv">Lv${o.level}</span>${where}`;
     // CR-014: 売却額（売却箱へドラッグで売れる）
-    const sell = `<span class="oi-sell">売却 $${sellValue(o).toLocaleString()}</span>`;
+    const gems = o.sockets?.length
+      ? ` <span class="gem-line">${o.sockets.map((g) => (g ? `<b style="color:${GEMS[g.gem].color}">${GEMS[g.gem].name}${diamonds(g.rank)}</b>` : "○")).join(" ")}</span>`
+      : "";
+    const sell = `${gems}<span class="oi-sell">売却 $${sellValue(o).toLocaleString()}</span>`;
     if (o.level >= MAX_LEVEL)
       return `<div class="oi-top">${head}<span class="oi-cost max">MAX</span></div><div class="oi-row"><div class="oi-eff">${def.describe(o.level)}</div>${sell}</div>`;
     const cost = objectUpgradeCost(run, o);
@@ -485,10 +571,14 @@ export class Screens {
     const items = run.shop.items
       .map((it, i) => {
         const p = itemPrice(run, it);
+        const n = it.sockets ?? 0;
+        const rank = rankOf(it.kind, n);
+        const rk = OBJ_RANKS[rank];
+        const legend = rank === "legend" ? " legend" : "";
         return `
-        <div class="item ${it.sold ? "sold" : ""}" title="${CATALOG[it.kind].describe(1)}">
-          <div class="item-head"><canvas data-kind="${it.kind}" width="80" height="80"></canvas>
-          <div class="name ${CATALOG[it.kind].name.length > 5 ? "long" : ""}">${CATALOG[it.kind].name}</div></div>
+        <div class="item ${it.sold ? "sold" : ""}${legend}" style="border-color:${rk.color}" title="${rk.name} ${CATALOG[it.kind].describe(1)}">
+          <div class="item-head"><canvas data-kind="${it.kind}" data-sockets="${n}" width="80" height="80"></canvas>
+          <div class="name ${CATALOG[it.kind].name.length > 5 ? "long" : ""}">${CATALOG[it.kind].name}${n ? `<span class="sockets" style="color:${rk.color}">${socketDots(n)}</span>` : ""}</div></div>
           <div class="desc">${CATALOG[it.kind].describe(1)}</div>
           <button class="btn price" data-buy="${i}" type="button" ${it.sold || run.money < p ? "disabled" : ""}>
             ${it.sold ? "SOLD" : `$${p}`}
@@ -612,6 +702,72 @@ export class Screens {
         ${slots.join("")}
       </div>
       <div class="shop-foot">${slotBtn || "<span></span>"}<button class="btn" id="btn-next" type="button">次のラウンドへ ▶</button></div>`;
+  }
+
+  /** CR-015 / FNC-015: 宝石タブ（宝石枠・ソケット付きオブジェクト・宝石袋） */
+  private gemTab(): string {
+    const run = this.game.run;
+    const sg = run.shop.gem;
+    let offer = "";
+    if (sg) {
+      const p = shopGemPrice(run);
+      offer = `
+      <div class="owned-row gem-offer ${sg.sold ? "sold" : ""}">
+        <canvas data-gem="${sg.gem}" data-rank="${sg.rank}" width="72" height="72" class="gem-ic"></canvas>
+        <span class="grow"><b style="color:${GEMS[sg.gem].color}">${gemName(sg)}</b> <span class="rank">${diamonds(sg.rank)}</span><br>
+          <small style="color:var(--muted)">${describeGem(sg)}（リロールで引き直し）</small></span>
+        <button class="btn sub" id="btn-gem-buy" type="button" ${sg.sold || run.money < p ? "disabled" : ""}>${sg.sold ? "SOLD" : `$${p}`}</button>
+      </div>`;
+    }
+    const holders = run.objects.filter((o) => o.sockets?.length);
+    const sel = run.gems.find((g) => g.id === this.selGem) ?? null;
+    const rows = holders.length
+      ? holders
+          .map((o) => {
+            const rk = OBJ_RANKS[rankOf(o.kind, o.sockets?.length ?? 0)];
+            const slots = (o.sockets ?? [])
+              .map((g, i) => {
+                const label = g
+                  ? `<canvas data-gem="${g.gem}" data-rank="${g.rank}" width="48" height="48"></canvas>`
+                  : `<span class="empty">${sel ? "＋" : "○"}</span>`;
+                const tip = g ? `${gemName(g)}: ${describeGem(g)}（タップで外す）` : "空き";
+                return `<button class="socket ${g ? "full" : sel ? "ready" : ""}" data-socket="${o.id}:${i}" type="button" title="${tip}">${label}</button>`;
+              })
+              .join("");
+            const where = o.slot === STORAGE ? '<span class="tag-store">倉庫</span>' : "";
+            return `
+            <div class="owned-row" style="border-color:${rk.color}">
+              <canvas data-kind="${o.kind}" data-level="${o.level}" data-obj="${o.id}" width="80" height="80" class="obj-ic"></canvas>
+              <span class="grow"><b>${CATALOG[o.kind].name}</b> <span class="lv">Lv${o.level}</span>${where}<br>
+                <small style="color:${rk.color}">${rk.name}</small></span>
+              <span class="sockets-row">${slots}</span>
+            </div>`;
+          })
+          .join("")
+      : '<p class="hint">ソケット（●）付きのオブジェクトはまだない。強化タブの商品で ● の付いた物を探そう。</p>';
+    const bag = run.gems.length
+      ? run.gems
+          .map(
+            (g: GemInstance) =>
+              `<button class="bag-gem ${g.id === this.selGem ? "on" : ""}" data-bag="${g.id}" type="button" title="${gemName(g)}">
+                <canvas data-gem="${g.gem}" data-rank="${g.rank}" width="56" height="56"></canvas>
+                <span class="rank">${diamonds(g.rank)}</span></button>`,
+          )
+          .join("")
+      : '<span class="hint">宝石袋は空っぽ。上の宝石枠で買うか、宝石トイで拾おう。</span>';
+    const canPut = holders.some((o) => o.sockets?.includes(null));
+    const legend = ([1, 2, 3, 4] as GemRank[]).map((r) => `${diamonds(r)}${RANKS[r].name}`).join(" ");
+    const info = sel
+      ? `<div class="obj-info gem-info"><b style="color:${GEMS[sel.gem].color}">${gemName(sel)}</b> ${describeGem(sel)}
+          → ${canPut ? "空きソケット（＋）をタップで嵌める" : "空きソケットがない"}
+          <button class="btn sub" id="btn-gem-sell" type="button">売る $${gemSellValue(sel)}</button></div>`
+      : `<div class="obj-info gem-info">宝石を選んで ＋ をタップで嵌める ／ 嵌まった宝石をタップで外す（無料）／ ${legend}</div>`;
+    return `
+      ${offer}
+      <div class="owned gem-holders" style="max-height:none">${rows}</div>
+      <div class="gem-bag">${bag}</div>
+      ${info}
+      <div class="shop-foot"><span></span><button class="btn" id="btn-next" type="button">次のラウンドへ ▶</button></div>`;
   }
 
   private toast(msg: string): void {
