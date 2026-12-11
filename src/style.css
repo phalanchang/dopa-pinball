@@ -1581,3 +1581,94 @@ kbd {
 .gem-line {
   font-size: 11px;
 }
+
+/* ---- CR-018 SCR-004 ランキング・ゲームオーバーの統計 ---- */
+.lb-tabs {
+  flex-wrap: wrap;
+}
+
+.lb-tabs .tab {
+  flex: 1 0 22%;
+  font-size: 12px;
+  padding: 6px 2px;
+}
+
+table.lb {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+table.lb td,
+table.lb th {
+  padding: 5px 4px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+table.lb th {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+table.lb .rk {
+  width: 2em;
+  text-align: center;
+}
+
+table.lb .val {
+  font-weight: 900;
+  text-align: right;
+}
+
+table.lb .who {
+  font-weight: 700;
+}
+
+table.lb .sub {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+table.lb tr.me {
+  background: rgba(250, 204, 21, 0.15);
+}
+
+.run-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.run-stats div {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+}
+
+.run-stats span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.run-stats b {
+  font-size: 16px;
+}
+
+.rank-ins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+}
+
+.rank-in {
+  color: var(--money);
+  font-weight: 900;
+  font-size: 13px;
+}

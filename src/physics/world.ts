@@ -43,6 +43,8 @@ export interface Ball extends Body {
   liftTime: number;
   /** ファンの再発動までの秒数 */
   fanCd: number;
+  /** CR-018 分身（分裂・スキルで増えたボール）。プランジャーから出た球は false */
+  clone: boolean;
 }
 
 export interface Flipper extends FlipperDef {
@@ -102,6 +104,7 @@ export class World {
   spawnAt(x: number, y: number, vx: number, vy: number, mult = 1): Ball {
     const b = this.makeBall(x, y, vx, vy);
     b.mult = mult;
+    b.clone = true;
     this.balls.push(b);
     return b;
   }
@@ -121,6 +124,7 @@ export class World {
       stillTime: 0,
       liftTime: 0,
       fanCd: 0,
+      clone: false,
     };
   }
 
