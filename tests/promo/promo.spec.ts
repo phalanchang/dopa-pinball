@@ -111,7 +111,7 @@ test("promo video", async ({ page }) => {
     run.round = 6;
     run.objects = layout
       .slice(0, window.__slots.length)
-      .map(([kind, level], i) => ({ id: run.nextId++, kind, level, slot: i }));
+      .map(([kind, level], i) => ({ id: run.nextId++, kind, level, slot: i, spent: 0 }));
     run.facilities = { lift: 2, fan: 2, kicker: 3 };
     run.autoFlipperOwned = true;
     g.autoOn = true;
