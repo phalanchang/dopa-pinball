@@ -40,7 +40,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 type ShopTab = "shop" | "facility";
 
 const HINT =
-  'タップ＝強化 ／ 長押し＝連続強化 ／ ドラッグ＝付け替え（倉庫へ落とすと外す）／ <b style="color:#22c55e">▲</b>＝今のお金で強化できる';
+  'タップ＝強化 ／ 長押し＝連続強化 ／ ドラッグ＝付け替え（倉庫へ落とすと外す・売却箱へ落とすと 7 割で売却）／ <b style="color:#22c55e">▲</b>＝今のお金で強化できる';
 
 /** いちばん安く強化できるオブジェクト（買えなければ null） */
 function cheapestUpgrade(run: RunState): ObjectInstance | null {
