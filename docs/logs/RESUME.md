@@ -10,6 +10,7 @@
 - 2026-10-01: 「強化のたびにスクロールが面倒」→ CR-008（盤面タップ強化・スクロールなしのショップ）を案 A で実装済み（TST-003 pass）
 - 2026-10-01: review2（CR-008 前の版の感想）→ RVW-003。CR-009（大量時の倍率・スロー）/ CR-010（倍率・得点で音が派手に）を実装（TST-004 pass）
 - 2026-12-11: 設計書を Cloudflare Pages の /docs/ で公開（CR-011、PR #1）。RRQ-004 で CR-001〜010 の ID 連鎖を点検 → RVW-004 で承認・補修（双方向リンク 10 か所、CR-009/010 の TSK-049〜056 起票、RRQ-003 を 10 件に改題）
+- 2026-12-11: 「買い物フェーズが見づらい」→ CR-012（Issue #2）。画面キャプチャ集（`pnpm captures` → /docs/assets/captures/）を作成。見た目の案は SCR-002 に追記、RRQ-005 で確認する
 - ★今ここ: **RRQ-003（追加機能 10 件の試遊レビュー）open — ユーザーの試遊待ち**。OK で CR-001〜010 を done に（https://dopa-pinball.pages.dev/ で遊べる）
 
 ## 遊び方
@@ -49,6 +50,7 @@ wsl bash -lc 'source ~/.nvm/nvm.sh && cd /mnt/c/code/20261001_pinball_game && co
 | CR-009 | ボール大量時も倍率が乗る・見分けられる・スロー解消 | S | REQ-016 | verify |
 | CR-010 | 倍率・獲得ポイントで音が派手に | S | REQ-017 | verify |
 | CR-011 | 設計書を Cloudflare Pages の /docs/ で公開 | S | （運用） | verify（PR プレビュー確認待ち） |
+| CR-012 | 買い物フェーズを見やすくする＋画面キャプチャ集 | M | REQ-018 | doing（見た目の案を RRQ-005 で確認） |
 
 ## 参考（環境の既知事実のみ）
 - 前身 PJ `C:/code/20260626_pingball` は空（流用なし）
