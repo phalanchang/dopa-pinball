@@ -50,6 +50,7 @@ import {
   unsocketGem,
   upgradeObject,
 } from "../game/state";
+import { type RunRecord, STATS, type StatKey, formatSec, loadRuns, loadTotals, ranking } from "../game/stats";
 import { skillTipSeen } from "../game/tips";
 import { CLASSIC_PATH, VERSION, VERSION_LABEL } from "../game/version";
 import { drawGem, drawObject } from "../render/renderer";
@@ -86,6 +87,26 @@ function bestLine(): string {
   const b = loadBest();
   if (!b) return "";
   return `<p class="best">ベスト記録（${VERSION_LABEL[VERSION]}）: ラウンド ${b.round}（${CHARACTERS[b.character].name}・累計 ${b.totalScore.toLocaleString()}）</p>`;
+}
+
+/** CR-018 SCR-004 ゲームオーバーのこのプレイの統計＋ランクイン */
+function statsBlock(r: RoundResult): string {
+  const rec = r.record;
+  if (!rec) return "";
+  const show: StatKey[] = ["totalScore", "moneyEarned", "cloneScore", "playSec"];
+  const cells = show
+    .map((k) => {
+      const d = STATS.find((s) => s.key === k);
+      return d ? `<div><span>${d.name}</span><b>${d.format(rec[k])}</b></div>` : "";
+    })
+    .join("");
+  const ranked = STATS.filter((s) => r.ranks?.[s.key])
+    .map((s) => {
+      const n = r.ranks?.[s.key] ?? 0;
+      return `<span class="rank-in">${n === 1 ? "🏆" : "🏅"} ${s.name} ${n} 位！</span>`;
+    })
+    .join("");
+  return `<div class="run-stats">${cells}</div>${ranked ? `<p class="rank-ins">${ranked}</p>` : ""}`;
 }
 
 export class Screens {
@@ -206,10 +227,64 @@ export class Screens {
       <p style="font-size:12px">ラウンド ${TIME_LIMIT_FROM_ROUND} から制限時間 ${TIME_LIMIT_SEC} 秒。どこまで進める？</p>
       ${bestLine()}
       <button class="btn" id="btn-start" type="button">START</button>
+      <button class="btn sub" id="btn-ranking" type="button">🏆 ランキング</button>
       <p class="version-pick">いまは<b>${VERSION_LABEL[VERSION]}</b>。今までの版で遊ぶなら<br>
         <a class="btn sub" id="btn-classic" href="${CLASSIC_PATH}">クラシック（今までの版）で遊ぶ</a></p>
     `);
     el.querySelector("#btn-start")?.addEventListener("click", onStart);
+    el.querySelector("#btn-ranking")?.addEventListener("click", () =>
+      this.leaderboard(() => this.title(onStart)),
+    );
+  }
+
+  /** CR-018 SCR-004 ランキング（この端末の記録・統計ごとの上位 10 件＋通算） */
+  leaderboard(onBack: () => void, highlight?: RunRecord, tab: StatKey | "totals" = "round"): void {
+    const tabs = [...STATS.map((s) => [s.key, s.tab] as const), ["totals", "通算"] as const]
+      .map(
+        ([k, label]) =>
+          `<button class="tab ${k === tab ? "on" : ""}" data-lb="${k}" type="button">${label}</button>`,
+      )
+      .join("");
+    let body: string;
+    if (tab === "totals") {
+      const t = loadTotals();
+      body = `<table class="lb"><tbody>
+        <tr><th>プレイ回数</th><td>${t.plays.toLocaleString()} 回</td></tr>
+        <tr><th>通算ポイント</th><td>${Math.floor(t.totalScore).toLocaleString()}</td></tr>
+        <tr><th>通算で稼いだお金</th><td class="money-txt">$${Math.floor(t.moneyEarned).toLocaleString()}</td></tr>
+        <tr><th>通算分身ポイント</th><td>${Math.floor(t.cloneScore).toLocaleString()}</td></tr>
+        <tr><th>通算プレイ時間</th><td>${formatSec(t.playSec)}</td></tr>
+      </tbody></table>`;
+    } else {
+      const def = STATS.find((s) => s.key === tab) ?? STATS[0];
+      const rows = ranking(loadRuns(), def.key);
+      body = rows.length
+        ? `<table class="lb"><tbody>${rows
+            .map((r, i) => {
+              const c = CHARACTERS[r.character];
+              const d = new Date(r.endedAt);
+              const me = highlight && r.endedAt === highlight.endedAt ? "me" : "";
+              return `<tr class="${me}"><td class="rk">${i < 3 ? ["🏆", "🥈", "🥉"][i] : i + 1}</td>
+                <td class="val">${def.format(r[def.key])}</td>
+                <td class="who" style="color:${c?.color ?? "#fff"}">${c?.name ?? r.character}</td>
+                <td class="sub">R${r.round}・${d.getMonth() + 1}/${d.getDate()}</td></tr>`;
+            })
+            .join("")}</tbody></table>`
+        : '<p class="sub">まだ記録がありません。遊ぶとここに載ります</p>';
+    }
+    const el = this.show(`
+      <h2>🏆 ランキング</h2>
+      <p class="sub" style="font-size:12px">この端末での記録（新バージョン）</p>
+      <div class="tabs lb-tabs">${tabs}</div>
+      ${body}
+      <button class="btn sub" id="btn-lb-back" type="button">もどる</button>
+    `);
+    for (const b of el.querySelectorAll<HTMLButtonElement>("[data-lb]")) {
+      b.addEventListener("click", () =>
+        this.leaderboard(onBack, highlight, b.dataset.lb as StatKey | "totals"),
+      );
+    }
+    el.querySelector("#btn-lb-back")?.addEventListener("click", onBack);
   }
 
   /** SCR-003 キャラ選択 */
@@ -260,10 +335,14 @@ export class Screens {
         <div class="big-num">到達ラウンド ${run.round}</div>
         ${r.newRecord ? '<p class="best">🏆 ベスト記録更新！</p>' : bestLine()}
         <p>スコア ${r.score.toLocaleString()} ／ 目標 ${r.target.toLocaleString()}</p>
-        <p>累計 ${run.totalScore.toLocaleString()}</p>
+        ${statsBlock(r)}
         <button class="btn" id="btn-retry" type="button">もう一回</button>
+        <button class="btn sub" id="btn-ranking" type="button">🏆 ランキングを見る</button>
       `);
       el.querySelector("#btn-retry")?.addEventListener("click", onRetry);
+      el.querySelector("#btn-ranking")?.addEventListener("click", () =>
+        this.leaderboard(() => this.roundEnd(r, onNext, onRetry), r.record),
+      );
     }
   }
 
