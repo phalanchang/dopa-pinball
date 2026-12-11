@@ -1,4 +1,4 @@
-// SCR-001 HUD / SCR-002 ショップ / SCR-003 キャラ選択 / タイトル・結果・ゲームオーバーのオーバーレイ（DOM）
+// SCR-001 HUD / SCR-002 ショップ（CR-016 スキル欄）/ SCR-003 キャラ選択 / タイトル・結果・ゲームオーバーのオーバーレイ（DOM）
 import { sound } from "../audio/audio";
 import { CATALOG, MAX_LEVEL, type ObjectInstance, type ObjectKind } from "../game/catalog";
 import { CHARACTERS, CHARACTER_IDS, type CharacterId } from "../game/characters";
@@ -23,6 +23,7 @@ import {
   rerollCost,
   targetScore,
 } from "../game/rules";
+import { SUB_SKILLS, SUB_SKILL_MAX_LEVEL } from "../game/skills";
 import {
   type ActionResult,
   type RunState,
@@ -35,6 +36,8 @@ import {
   buyFacility,
   buyGem,
   buyItem,
+  buySkillSlot,
+  buySubSkill,
   extraBallPrice,
   facilityPrice,
   gemSellValue,
@@ -45,10 +48,14 @@ import {
   sellObject,
   sellValue,
   shopGemPrice,
+  skillSlotPrice,
   socketGem,
+  subSkillPrice,
+  subSkillUpgradeCost,
   target,
   unsocketGem,
   upgradeObject,
+  upgradeSubSkill,
 } from "../game/state";
 import { type RunRecord, STATS, type StatKey, formatSec, loadRuns, loadTotals, ranking } from "../game/stats";
 import { skillTipSeen } from "../game/tips";
@@ -60,7 +67,7 @@ import { drawCat } from "./mascot";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-type ShopTab = "shop" | "facility" | "gem";
+type ShopTab = "shop" | "facility" | "gem" | "skill";
 
 const diamonds = (rank: GemRank) => "◆".repeat(rank);
 const socketDots = (n: number) => "●".repeat(n);
@@ -113,6 +120,8 @@ export class Screens {
   private overlay = $("overlay");
   private last = { score: -1, money: -1, combo: -1 };
   private tab: ShopTab = "shop";
+  /** CR-016: スロット満杯で追加スキルを買うとき、入れ替え相手を選んでいる最中 */
+  private replacing = false;
   /** CR-015: 宝石タブで選んでいる宝石袋の宝石 */
   private selGem: number | null = null;
   /** ショップ表示中に画面サイズが変わったら盤面を合わせ直す */
@@ -173,6 +182,12 @@ export class Screens {
     $("skill-fill").style.width = `${Math.round((g.skillTime > 0 ? 1 : g.skillCharge) * 100)}%`;
     btn.classList.toggle("ready", g.skillReady);
     btn.classList.toggle("active", g.skillTime > 0);
+    // CR-016: スロットの追加スキル（アイコン＋Lv、空き枠は □）
+    const subs = g.run.subSkills.map((x) => `${SUB_SKILLS[x.kind].icon}${x.level}`);
+    for (let i = subs.length; i < g.run.skillSlots; i++) subs.push("□");
+    const subTxt = subs.join(" ");
+    const subEl = $("skill-subs");
+    if (subEl.textContent !== subTxt) subEl.textContent = subTxt;
     const timer = $("timer");
     const show = g.timeLeft !== null && (g.phase === "play" || g.phase === "gameover");
     timer.classList.toggle("hidden", !show);
@@ -354,9 +369,16 @@ export class Screens {
         <button class="tab ${this.tab === "shop" ? "on" : ""}" data-tab="shop" type="button">強化</button>
         <button class="tab ${this.tab === "facility" ? "on" : ""}" data-tab="facility" type="button">施設</button>
         <button class="tab ${this.tab === "gem" ? "on" : ""}" data-tab="gem" type="button">宝石${run.gems.length ? `<span class="tab-n">${run.gems.length}</span>` : ""}</button>
+        <button class="tab ${this.tab === "skill" ? "on" : ""}" data-tab="skill" type="button">スキル</button>
       </div>`;
     const body =
-      this.tab === "shop" ? this.shopTab() : this.tab === "facility" ? this.facilityTab() : this.gemTab();
+      this.tab === "shop"
+        ? this.shopTab()
+        : this.tab === "facility"
+          ? this.facilityTab()
+          : this.tab === "gem"
+            ? this.gemTab()
+            : this.skillTab();
     const nextLimit =
       run.round + 1 >= TIME_LIMIT_FROM_ROUND ? ` ／ <span class="bad">⏱ ${TIME_LIMIT_SEC} 秒</span>` : "";
     const el = this.show(`
@@ -381,6 +403,7 @@ export class Screens {
     }
     el.querySelector("#btn-next")?.addEventListener("click", () => {
       this.tab = "shop";
+      this.replacing = false;
       this.selGem = null;
       onDone();
     });
@@ -471,6 +494,25 @@ export class Screens {
     for (const b of el.querySelectorAll<HTMLButtonElement>("[data-fac]")) {
       b.addEventListener("click", () => act(buyFacility(run, b.dataset.fac as FacilityKind)));
     }
+    // CR-016 スキルスロット
+    el.querySelector("#btn-skillbuy")?.addEventListener("click", () => {
+      if (run.subSkills.length >= run.skillSlots) {
+        this.replacing = !this.replacing;
+        this.shop(onDone);
+        return;
+      }
+      act(buySubSkill(run), () => g.onSkillLearned(false));
+    });
+    for (const b of el.querySelectorAll<HTMLButtonElement>("[data-subskill]")) {
+      b.addEventListener("click", () => {
+        const i = Number(b.dataset.subskill);
+        if (this.replacing) {
+          this.replacing = false;
+          act(buySubSkill(run, i), () => g.onSkillLearned(true));
+        } else act(upgradeSubSkill(run, i));
+      });
+    }
+    el.querySelector("#btn-skillslot")?.addEventListener("click", () => act(buySkillSlot(run)));
     el.querySelector("#btn-autobuy")?.addEventListener("click", () =>
       act(buyAutoFlipper(run), () => {
         g.autoOn = true;
@@ -684,6 +726,61 @@ export class Screens {
     return `<div class="sec-label"><b>施設</b>盤面の決まった場所に建ち、もたつくボールを上へ戻す</div>
       <div class="owned" style="max-height:none">${rows}${auto}${autoSkill}</div>
       <div class="shop-foot"><span></span><button class="btn" id="btn-next" type="button">次のラウンドへ ▶</button></div>`;
+  }
+
+  /** CR-016 / FNC-016: 追加スキルの購入・スロット（タップで強化 / 入れ替え）・枠の追加 */
+  private skillTab(): string {
+    const run = this.game.run;
+    const offer = run.shop.skillOffer;
+    const full = run.subSkills.length >= run.skillSlots;
+    let offerRow =
+      '<small style="color:var(--muted)">今回の追加スキルはありません（リロールで入れ替わります）</small>';
+    if (offer) {
+      const d = SUB_SKILLS[offer];
+      const cost = subSkillPrice(run, offer);
+      const label = this.replacing ? "やめる" : `<span>${full ? "入れ替え" : "買う"}</span><b>$${cost}</b>`;
+      offerRow = `
+        <span class="dot" style="background:${d.color}"></span>
+        <span class="grow"><b>${d.icon} ${d.name}</b> <span class="lv">NEW</span><br>
+          <small style="color:var(--muted)">Lv1: ${d.describe(1)}</small></span>
+        <button class="btn ${this.replacing ? "sub" : "price"}" id="btn-skillbuy" type="button" ${!this.replacing && run.money < cost ? "disabled" : ""}>${label}</button>`;
+    }
+    const slots: string[] = run.subSkills.map((sk, i) => {
+      const d = SUB_SKILLS[sk.kind];
+      const max = sk.level >= SUB_SKILL_MAX_LEVEL;
+      const cost = subSkillUpgradeCost(run, sk);
+      const next = max ? "" : ` → ${d.describe(sk.level + 1)}`;
+      const btn = this.replacing
+        ? "ここと<br>入れ替え"
+        : max
+          ? "MAX"
+          : `<span>強化</span><b>$${cost.toLocaleString()}</b>`;
+      const off = !this.replacing && (max || run.money < cost);
+      return `
+        <div class="owned-row skill-slot${this.replacing ? " replacing" : ""}">
+          <span class="dot" style="background:${d.color}"></span>
+          <span class="grow"><b>${d.icon} ${d.name}</b> <span class="lv">Lv${sk.level}</span><br>
+            <small style="color:var(--muted)">${d.describe(sk.level)}${next}</small></span>
+          <button class="btn price ${max && !this.replacing ? "done" : ""}" data-subskill="${i}" type="button" ${off ? "disabled" : ""}>${btn}</button>
+        </div>`;
+    });
+    for (let i = run.subSkills.length; i < run.skillSlots; i++)
+      slots.push(
+        '<div class="owned-row skill-slot empty"><span class="grow"><small>空きスロット</small></span></div>',
+      );
+    const sp = skillSlotPrice(run);
+    const slotBtn =
+      sp === null
+        ? ""
+        : `<button class="btn price" id="btn-skillslot" type="button" ${run.money < sp ? "disabled" : ""}><span>枠を増やす</span><b>$${sp}</b></button>`;
+    const c = this.game.character;
+    return `
+      <div class="sec-label skill-label"><b>スキル ${run.subSkills.length}/${run.skillSlots}</b>${this.replacing ? "入れ替える相手を選ぶ（外したスキルは消える）" : `「${c.skillName}」と一緒に発動`}</div>
+      <div class="owned" style="max-height:none">
+        <div class="owned-row skill-offer">${offerRow}</div>
+        ${slots.join("")}
+      </div>
+      <div class="shop-foot">${slotBtn || "<span></span>"}<button class="btn" id="btn-next" type="button">次のラウンドへ ▶</button></div>`;
   }
 
   /** CR-015 / FNC-015: 宝石タブ（宝石枠・ソケット付きオブジェクト・宝石袋） */

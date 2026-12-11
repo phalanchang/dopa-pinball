@@ -938,6 +938,25 @@ kbd {
   }
 }
 
+/* CR-016 スキルスロット */
+.skill-subs {
+  margin-left: 4px;
+  letter-spacing: 1px;
+  opacity: 0.9;
+}
+
+.owned-row.skill-slot.empty {
+  border: 1px dashed rgba(167, 139, 250, 0.45);
+  border-radius: 8px;
+  color: var(--muted);
+  min-height: 30px;
+  padding-left: 10px;
+}
+
+.owned-row.skill-slot.replacing {
+  background: rgba(244, 114, 182, 0.12);
+}
+
 /* ---- ショップの見た目（CR-012 / REQ-018: 一目で読める。操作と並び順は CR-008 のまま） ---- */
 /* 色の役割: 金＝お金・払える値段 ／ 緑＝強化 ／ 紫＝進む・選択中 ／ 灰＝今は押せない */
 .overlay.shop-mode {
@@ -1390,6 +1409,16 @@ kbd {
     width: auto;
     padding: 6px 10px;
   }
+}
+
+/* CR-016: スキルタブ */
+.skill-label {
+  margin-top: 2px;
+}
+
+.shop-card .owned-row.skill-slot.empty {
+  border-style: dashed;
+  min-height: 40px;
 }
 
 /* ---- CR-017 版の選択（タイトル） ---- */

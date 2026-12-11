@@ -1,4 +1,4 @@
-// DAT-002 ラン状態と FNC-004 ショップ操作（購入・強化・売却） / FNC-008 配置 / FNC-009 施設 / FNC-010 オートフリッパー
+// DAT-002 ラン状態と FNC-004 ショップ操作（購入・強化・売却） / FNC-008 配置 / FNC-009 施設 / FNC-010 オートフリッパー / FNC-016 スキルスロット
 import { CATALOG, KINDS, MAX_LEVEL, type ObjectInstance, type ObjectKind } from "./catalog";
 import type { CharacterId } from "./characters";
 import {
@@ -29,6 +29,15 @@ import {
   targetScore,
   upgradeCost,
 } from "./rules";
+import {
+  MAX_SKILL_SLOTS,
+  SKILL_SLOT_PRICES,
+  SUB_SKILLS,
+  SUB_SKILL_KINDS,
+  SUB_SKILL_MAX_LEVEL,
+  type SubSkill,
+  type SubSkillKind,
+} from "./skills";
 import { type RunStats, emptyStats } from "./stats";
 
 /** 倉庫（盤面から外した状態）のスロット値 */
@@ -52,6 +61,8 @@ export interface ShopState {
   items: ShopItem[];
   rerolls: number;
   extraBallsBought: number;
+  /** CR-016: このショップに並んでいる追加スキル（買ったら / 全部持っていたら null） */
+  skillOffer: SubSkillKind | null;
   /** CR-015: 宝石枠（宝石タブの上端） */
   gem?: ShopGem | null;
 }
@@ -73,6 +84,10 @@ export interface RunState {
   shop: ShopState;
   nextId: number;
   slotCount: number;
+  /** CR-016: スキルスロットの枠数（1〜3） */
+  skillSlots: number;
+  /** CR-016: スロットに入っている追加スキル（長さ ≤ skillSlots） */
+  subSkills: SubSkill[];
   /** CR-018 プレイ中の統計（FNC-020） */
   stats: RunStats;
   /** CR-015: 宝石袋（ソケットに嵌まっていない宝石） */
@@ -96,9 +111,11 @@ export function newRun(slotCount: number, character: CharacterId = "mike"): RunS
     facilities: noFacilities(),
     autoFlipperOwned: false,
     autoSkillOwned: false,
-    shop: { items: [], rerolls: 0, extraBallsBought: 0 },
+    shop: { items: [], rerolls: 0, extraBallsBought: 0, skillOffer: null },
     nextId: 1,
     slotCount,
+    skillSlots: 1,
+    subSkills: [],
     stats: emptyStats(),
     gems: [],
     gemDropsThisRound: 0,
@@ -187,6 +204,7 @@ export function rollShop(s: RunState, rng: Rng): void {
 export function openShop(s: RunState, rng: Rng): void {
   s.shop.rerolls = 0;
   rollShop(s, rng);
+  rollSkillOffer(s, rng);
 }
 
 export type ActionResult = { ok: true } | { ok: false; reason: string };
@@ -241,6 +259,7 @@ export function reroll(s: RunState, rng: Rng): ActionResult {
   s.money -= cost;
   s.shop.rerolls++;
   rollShop(s, rng);
+  rollSkillOffer(s, rng);
   return { ok: true };
 }
 
@@ -302,6 +321,69 @@ export function startNextRound(s: RunState): void {
   s.round++;
   s.score = 0;
   s.ballsLeft = s.ballsPerRound;
+}
+
+// ---- CR-016 / FNC-016 スキルスロット ----
+
+/** 持っていない追加スキルから等確率で 1 個並べる。全部持っていたら null */
+export function rollSkillOffer(s: RunState, rng: Rng): void {
+  const pool = SUB_SKILL_KINDS.filter((k) => !s.subSkills.some((x) => x.kind === k));
+  s.shop.skillOffer = pool.length ? pool[Math.floor(rng() * pool.length)] : null;
+}
+
+export function subSkillPrice(s: RunState, kind: SubSkillKind): number {
+  return price(s, SUB_SKILLS[kind].price);
+}
+
+/**
+ * 並んでいる追加スキルを買う。空きがあれば末尾へ Lv1 で入れる。
+ * 満杯なら replaceIndex の位置を置き換える（外したスキルは消える・返金なし: QST-035）
+ */
+export function buySubSkill(s: RunState, replaceIndex?: number): ActionResult {
+  const kind = s.shop.skillOffer;
+  if (!kind) return { ok: false, reason: "売り切れ" };
+  const full = s.subSkills.length >= s.skillSlots;
+  if (full && (replaceIndex === undefined || !s.subSkills[replaceIndex]))
+    return { ok: false, reason: "スロットが満杯" };
+  const cost = subSkillPrice(s, kind);
+  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  s.money -= cost;
+  const sk: SubSkill = { kind, level: 1, spent: cost };
+  if (full && replaceIndex !== undefined) s.subSkills[replaceIndex] = sk;
+  else s.subSkills.push(sk);
+  s.shop.skillOffer = null;
+  return { ok: true };
+}
+
+export function subSkillUpgradeCost(s: RunState, sk: SubSkill): number {
+  return price(s, Math.ceil(SUB_SKILLS[sk.kind].price * sk.level * 1.35 ** (sk.level - 1)));
+}
+
+export function upgradeSubSkill(s: RunState, index: number): ActionResult {
+  const sk = s.subSkills[index];
+  if (!sk) return { ok: false, reason: "対象なし" };
+  if (sk.level >= SUB_SKILL_MAX_LEVEL) return { ok: false, reason: "最大レベル" };
+  const cost = subSkillUpgradeCost(s, sk);
+  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  s.money -= cost;
+  sk.level++;
+  sk.spent += cost;
+  return { ok: true };
+}
+
+/** 次の枠の価格。最大なら null */
+export function skillSlotPrice(s: RunState): number | null {
+  if (s.skillSlots >= MAX_SKILL_SLOTS) return null;
+  return price(s, SKILL_SLOT_PRICES[s.skillSlots - 1]);
+}
+
+export function buySkillSlot(s: RunState): ActionResult {
+  const cost = skillSlotPrice(s);
+  if (cost === null) return { ok: false, reason: "最大" };
+  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  s.money -= cost;
+  s.skillSlots++;
+  return { ok: true };
 }
 
 // ---- CR-015 / FNC-015 宝石 ----
