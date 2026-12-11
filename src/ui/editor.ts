@@ -403,7 +403,7 @@ export class PlacementEditor {
         c.stroke();
         c.restore();
       }
-      drawObject(c, o.kind, o.level, x, p.y, this.pulse.get(o.id) ?? 0, 0);
+      drawObject(c, o.kind, o.level, x, p.y, this.pulse.get(o.id) ?? 0, 0, o.sockets);
       this.badge(o, x, p.y);
     }
     if (dragging) {

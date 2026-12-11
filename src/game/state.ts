@@ -8,6 +8,16 @@ import {
   facilityCost,
   noFacilities,
 } from "./facilities";
+import {
+  type GemInstance,
+  type GemKind,
+  type GemRank,
+  gemBasePrice,
+  rollGemKind,
+  rollGemRank,
+  rollSockets,
+  socketPriceMul,
+} from "./gems";
 import type { Rng } from "./rng";
 import {
   AUTO_FLIPPER_PRICE,
@@ -25,12 +35,23 @@ export const STORAGE = -1;
 export interface ShopItem {
   kind: ObjectKind;
   sold: boolean;
+  /** CR-015: 宝石ソケットの数（0〜3、省略は 0） */
+  sockets?: number;
+}
+
+/** CR-015: ショップの宝石枠 */
+export interface ShopGem {
+  gem: GemKind;
+  rank: GemRank;
+  sold: boolean;
 }
 
 export interface ShopState {
   items: ShopItem[];
   rerolls: number;
   extraBallsBought: number;
+  /** CR-015: 宝石枠（宝石タブの上端） */
+  gem?: ShopGem | null;
 }
 
 export interface RunState {
@@ -48,6 +69,10 @@ export interface RunState {
   shop: ShopState;
   nextId: number;
   slotCount: number;
+  /** CR-015: 宝石袋（ソケットに嵌まっていない宝石） */
+  gems: GemInstance[];
+  /** CR-015: このラウンドに宝石トイが落とした数（上限 GEMTOY_MAX_DROPS_PER_ROUND） */
+  gemDropsThisRound: number;
 }
 
 const START_LAYOUT: ObjectKind[] = ["bumper", "bumper", "bumper", "coin", "peg", "peg", "peg"];
@@ -67,6 +92,8 @@ export function newRun(slotCount: number, character: CharacterId = "mike"): RunS
     shop: { items: [], rerolls: 0, extraBallsBought: 0 },
     nextId: 1,
     slotCount,
+    gems: [],
+    gemDropsThisRound: 0,
   };
   // CR-014: 開始時の物は定価で買った扱い（売れば定価の 7 割）
   for (const k of START_LAYOUT) place(s, k, CATALOG[k].price);
@@ -97,9 +124,10 @@ export function freeSlot(s: RunState): number {
 }
 
 /** 空きスロットに置く。満杯なら倉庫へ */
-export function place(s: RunState, kind: ObjectKind, spent = 0): ObjectInstance {
+export function place(s: RunState, kind: ObjectKind, spent = 0, sockets = 0): ObjectInstance {
   const slot = freeSlot(s);
   const o: ObjectInstance = { id: s.nextId++, kind, level: 1, slot: slot < 0 ? STORAGE : slot, spent };
+  if (sockets > 0) o.sockets = Array.from({ length: sockets }, () => null);
   s.objects.push(o);
   return o;
 }
@@ -126,8 +154,9 @@ export function target(s: RunState): number {
   return targetScore(s.round);
 }
 
+/** CR-015: ソケットが多いほど高い（FNC-014） */
 export function itemPrice(s: RunState, item: ShopItem): number {
-  return price(s, CATALOG[item.kind].price);
+  return price(s, Math.ceil(CATALOG[item.kind].price * socketPriceMul(item.sockets ?? 0)));
 }
 
 export function rollShop(s: RunState, rng: Rng): void {
@@ -142,8 +171,9 @@ export function rollShop(s: RunState, rng: Rng): void {
         break;
       }
     }
-    return { kind, sold: false };
+    return { kind, sold: false, sockets: rollSockets(rng) };
   });
+  s.shop.gem = { gem: rollGemKind(rng), rank: rollGemRank(rng), sold: false };
 }
 
 export function openShop(s: RunState, rng: Rng): void {
@@ -159,7 +189,7 @@ export function buyItem(s: RunState, index: number): ActionResult {
   const cost = itemPrice(s, item);
   if (s.money < cost) return { ok: false, reason: "お金が足りない" };
   s.money -= cost;
-  place(s, item.kind, cost);
+  place(s, item.kind, cost, item.sockets ?? 0);
   item.sold = true;
   return { ok: true };
 }
@@ -189,7 +219,10 @@ export function sellValue(o: ObjectInstance): number {
 export function sellObject(s: RunState, id: number): ActionResult {
   const i = s.objects.findIndex((x) => x.id === id);
   if (i < 0) return { ok: false, reason: "対象なし" };
-  s.money += sellValue(s.objects[i]);
+  const o = s.objects[i];
+  // CR-015: 嵌まっていた宝石は宝石袋へ戻す（宝石の値段は売却額に含めない）
+  for (const g of o.sockets ?? []) if (g) s.gems.push(g);
+  s.money += sellValue(o);
   s.objects.splice(i, 1);
   return { ok: true };
 }
@@ -247,4 +280,64 @@ export function startNextRound(s: RunState): void {
   s.round++;
   s.score = 0;
   s.ballsLeft = s.ballsPerRound;
+}
+
+// ---- CR-015 / FNC-015 宝石 ----
+
+export function shopGemPrice(s: RunState): number {
+  const g = s.shop.gem;
+  return g ? price(s, gemBasePrice(g.gem, g.rank)) : 0;
+}
+
+export function buyGem(s: RunState): ActionResult {
+  const g = s.shop.gem;
+  if (!g || g.sold) return { ok: false, reason: "売り切れ" };
+  const cost = shopGemPrice(s);
+  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  s.money -= cost;
+  s.gems.push({ id: s.nextId++, gem: g.gem, rank: g.rank, spent: cost });
+  g.sold = true;
+  return { ok: true };
+}
+
+/** 宝石トイから落ちた宝石を宝石袋へ（spent = 定価） */
+export function addDroppedGem(s: RunState, gem: GemKind, rank: GemRank): GemInstance {
+  const g: GemInstance = { id: s.nextId++, gem, rank, spent: gemBasePrice(gem, rank) };
+  s.gems.push(g);
+  return g;
+}
+
+export function gemSellValue(g: GemInstance): number {
+  return Math.floor(g.spent * SELL_RATE);
+}
+
+export function sellGem(s: RunState, gemId: number): ActionResult {
+  const i = s.gems.findIndex((g) => g.id === gemId);
+  if (i < 0) return { ok: false, reason: "宝石袋にない" };
+  s.money += gemSellValue(s.gems[i]);
+  s.gems.splice(i, 1);
+  return { ok: true };
+}
+
+/** 宝石袋の宝石を、オブジェクトの先頭の空きソケットへ嵌める */
+export function socketGem(s: RunState, gemId: number, objId: number): ActionResult {
+  const o = s.objects.find((x) => x.id === objId);
+  if (!o) return { ok: false, reason: "対象なし" };
+  const at = o.sockets?.indexOf(null) ?? -1;
+  if (!o.sockets || at < 0) return { ok: false, reason: "空きソケットがない" };
+  const i = s.gems.findIndex((g) => g.id === gemId);
+  if (i < 0) return { ok: false, reason: "宝石袋にない" };
+  o.sockets[at] = s.gems[i];
+  s.gems.splice(i, 1);
+  return { ok: true };
+}
+
+/** ソケットの宝石を外して宝石袋へ（無料・何度でも） */
+export function unsocketGem(s: RunState, objId: number, index: number): ActionResult {
+  const o = s.objects.find((x) => x.id === objId);
+  const g = o?.sockets?.[index];
+  if (!o?.sockets || !g) return { ok: false, reason: "宝石がない" };
+  o.sockets[index] = null;
+  s.gems.push(g);
+  return { ok: true };
 }
