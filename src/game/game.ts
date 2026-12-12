@@ -6,6 +6,7 @@ import { Fx } from "../render/fx";
 import { CATALOG, type ObjectInstance, type ObjectKind } from "./catalog";
 import { CHARACTERS, type CharacterId } from "./characters";
 import { BOMB_RADIUS, computeHit, cooldown, perBallCooldown, zapTargets } from "./effects";
+import { ballCapOf } from "./facilities";
 import {
   GEMS,
   GEMTOY_MAX_DROPS_PER_ROUND,
@@ -194,6 +195,11 @@ export class Game {
   }
 
   /** UI からマスコットに一言しゃべらせる（CR-015 の宝石購入など） */
+  /** CR-030 / FNC-009: 盤上のボール上限（施設「ボール上限アップ」の Lv で 200〜700。安全弁 SAFETY_MAX_BALLS を超えない） */
+  ballCap(): number {
+    return Math.min(SAFETY_MAX_BALLS, ballCapOf(this.run.facilities.ballcap ?? 0));
+  }
+
   say(mood: Mood, line: string): void {
     this.listener.mascot(mood, line);
   }
@@ -303,7 +309,7 @@ export class Game {
     switch (c.id) {
       case "kuro":
         for (let i = 0; i < 8; i++) {
-          if (this.world.balls.length >= SAFETY_MAX_BALLS) break;
+          if (this.world.balls.length >= this.ballCap()) break;
           const x = 50 + this.rng() * 340;
           this.world.spawnAt(x, 110 + this.rng() * 60, (this.rng() - 0.5) * 400, this.rng() * 200);
           this.fx.burst(x, 130, c.color, 12, 200);
@@ -343,7 +349,7 @@ export class Game {
           break;
         case "shower":
           for (let n = 0; n < showerBalls(sk.level); n++) {
-            if (this.world.balls.length >= SAFETY_MAX_BALLS) break;
+            if (this.world.balls.length >= this.ballCap()) break;
             const x = 50 + this.rng() * 340;
             this.world.spawnAt(x, 110 + this.rng() * 60, (this.rng() - 0.5) * 400, this.rng() * 200);
             this.fx.burst(x, 130, def.color, 10, 200);
@@ -728,8 +734,8 @@ export class Game {
   }
 
   private split(o: ObjectInstance, ball: Ball | null): void {
-    // CR-001: ゲーム上の上限なし（安全弁のみ）
-    if (this.world.balls.length >= SAFETY_MAX_BALLS) return;
+    // CR-001 / CR-030: 上限は施設「ボール上限アップ」の Lv で決まる
+    if (this.world.balls.length >= this.ballCap()) return;
     const p = SLOTS[o.slot];
     const a = -Math.PI / 2 + (this.rng() - 0.5) * 1.6;
     const r = CATALOG[o.kind].radius + 12;

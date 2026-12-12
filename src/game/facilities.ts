@@ -1,5 +1,6 @@
 // CR-004 / FNC-009 施設（盤面の決まった場所に建つ常設設備）
-export type FacilityKind = "lift" | "fan" | "kicker";
+// CR-030: ボール上限アップは盤面に物を置かず、盤上のボール上限を上げるだけ
+export type FacilityKind = "lift" | "fan" | "kicker" | "ballcap";
 
 export interface FacilityDef {
   kind: FacilityKind;
@@ -33,6 +34,13 @@ export const FACILITIES: Record<FacilityKind, FacilityDef> = {
     color: "#fbbf24",
     describe: (l) => `フリッパー間のボールを跳ね上げる（${kickerCooldown(l).toFixed(1)} 秒ごと）`,
   },
+  ballcap: {
+    kind: "ballcap",
+    name: "ボール上限アップ",
+    price: 20,
+    color: "#f472b6",
+    describe: (l) => `盤上に同時に出せるボールの上限 ${ballCapOf(l)} 個（建設前は ${BASE_BALL_CAP} 個）`,
+  },
 };
 
 export const FACILITY_KINDS = Object.keys(FACILITIES) as FacilityKind[];
@@ -41,7 +49,7 @@ export const FACILITY_KINDS = Object.keys(FACILITIES) as FacilityKind[];
 export type FacilityLevels = Record<FacilityKind, number>;
 
 export function noFacilities(): FacilityLevels {
-  return { lift: 0, fan: 0, kicker: 0 };
+  return { lift: 0, fan: 0, kicker: 0, ballcap: 0 };
 }
 
 /** 購入（Lv0→1）も強化も同じ式: 基本価格 × 1.8^Lv */
@@ -56,6 +64,13 @@ export function liftWait(level: number): number {
 
 export function fanForce(level: number): number {
   return 900 + 150 * level;
+}
+
+/** CR-030: 施設なしで盤上 200 個。Lv ごとに +100、Lv5 で 700 個 */
+export const BASE_BALL_CAP = 200;
+export const BALL_CAP_STEP = 100;
+export function ballCapOf(level: number): number {
+  return BASE_BALL_CAP + BALL_CAP_STEP * level;
 }
 
 export function kickerCooldown(level: number): number {

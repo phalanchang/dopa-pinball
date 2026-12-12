@@ -8,8 +8,11 @@ export const COMBO_WINDOW = 1.2;
 export const LEFTOVER_BALL_BONUS = 2;
 /** CR-003: 倍率ピンを育てる意味を残すため ×20 まで */
 export const MAX_BALL_MULT = 20;
-/** CR-001: ゲーム上のボール上限はない。これはブラウザが固まらないための安全弁（QST-001） */
-export const SAFETY_MAX_BALLS = 300;
+/**
+ * CR-001: ブラウザが固まらないための安全弁（QST-001）。
+ * CR-030: 実際の上限は施設「ボール上限アップ」で決まり（200〜700 個）、これはその最大値
+ */
+export const SAFETY_MAX_BALLS = 700;
 /** CR-007: このラウンドから制限時間あり */
 export const TIME_LIMIT_FROM_ROUND = 10;
 export const TIME_LIMIT_SEC = 60;

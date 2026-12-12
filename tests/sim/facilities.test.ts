@@ -25,7 +25,7 @@ it("facilities sim", () => {
     for (let n = 0; n < RUNS; n++) {
       const g = new Game({ hud() {}, roundEnd() {}, mascot() {} });
       g.newGame("mike");
-      g.run.facilities = { ...fac };
+      g.run.facilities = { ballcap: 0, ...fac };
       g.run.autoFlipperOwned = true;
       g.autoOn = true;
       g.startRound();

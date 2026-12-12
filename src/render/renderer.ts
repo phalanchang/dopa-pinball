@@ -325,6 +325,12 @@ export class Renderer {
   private balls(g: Game): void {
     const ctx = this.ctx;
     const many = g.world.balls.length > 40;
+    // CR-030: 300 個を超えたら、描き置きの玉の絵を貼るだけにする（軌跡・発光・倍率の文字なし）
+    if (g.world.balls.length > LIGHT_DRAW_BALLS) {
+      for (const b of g.world.balls)
+        ctx.drawImage(ballSprite(b.mult), b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+      return;
+    }
     for (const b of g.world.balls) {
       const hot = b.mult > 1;
       const col = hot ? multColor(b.mult) : "#e0f2fe";
@@ -368,6 +374,39 @@ export class Renderer {
       ctx.restore();
     }
   }
+}
+
+/** CR-030 / FNC-009: これを超えたら軽量描画 */
+export const LIGHT_DRAW_BALLS = 300;
+const SPRITE_PX = 64;
+const sprites = new Map<number, HTMLCanvasElement>();
+
+/** 倍率ごと（0.5 刻み）の玉の絵。倍率つきは CR-009 と同じく白い縁で見分ける */
+function ballSprite(mult: number): HTMLCanvasElement {
+  const key = mult > 1 ? Math.round(mult * 2) / 2 : 1;
+  let spr = sprites.get(key);
+  if (spr) return spr;
+  spr = document.createElement("canvas");
+  spr.width = spr.height = SPRITE_PX;
+  const c = spr.getContext("2d") as CanvasRenderingContext2D;
+  const h = SPRITE_PX / 2;
+  const hot = key > 1;
+  const col = hot ? multColor(key) : "#e0f2fe";
+  const grad = c.createRadialGradient(h * 0.75, h * 0.75, 1, h, h, h);
+  grad.addColorStop(0, "#ffffff");
+  grad.addColorStop(0.5, hot ? col : "#cbd5e1");
+  grad.addColorStop(1, hot ? multDark(key) : "#475569");
+  c.fillStyle = grad;
+  c.beginPath();
+  c.arc(h, h, hot ? h - 3 : h, 0, TAU);
+  c.fill();
+  if (hot) {
+    c.strokeStyle = "#fff";
+    c.lineWidth = 5;
+    c.stroke();
+  }
+  sprites.set(key, spr);
+  return spr;
 }
 
 /** 倍率が高いほど濃く・派手な色（×20 で頂点） */
