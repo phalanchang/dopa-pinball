@@ -256,6 +256,37 @@ test("画面キャプチャ集", async ({ page }, info) => {
   await page.evaluate(() => window.__pinball.debugForceEnd(false));
   await shot(page, P, "gameover", "ゲームオーバー");
 
+  // ---- ショップ: ドラッグ中（CR-021）。番号がずれないよう最後に撮る ----
+  await boot(page);
+  await openShop(page, { money: 85, round: 4, objects: MID });
+  await page.waitForTimeout(450);
+  const eb = await page.locator("#editor").boundingBox();
+  const pts = await page.evaluate(() => {
+    const run = window.__pinball.run;
+    const used = new Set(run.objects.map((o) => o.slot));
+    const free = window.__slots.findIndex((_, i) => !used.has(i));
+    return { from: window.__slots[run.objects[0].slot], to: window.__slots[free] };
+  });
+  if (eb) {
+    const sc = eb.width / 480;
+    const at = (p: { x: number; y: number }) => [eb.x + p.x * sc, eb.y + (p.y - 70) * sc] as const;
+    await page.mouse.move(...at(pts.from));
+    await page.mouse.down();
+    await page.mouse.move(...at({ x: (pts.from.x + pts.to.x) / 2, y: (pts.from.y + pts.to.y) / 2 }), {
+      steps: 4,
+    });
+    await page.mouse.move(...at(pts.to), { steps: 4 });
+    await shot(
+      page,
+      P,
+      "shop-drag",
+      "ショップ・ドラッグ中（空きスロットの上）",
+      "置ける先が光り、上端に「ここに置く」",
+    );
+    await page.mouse.move(...at(pts.from), { steps: 4 });
+    await page.mouse.up();
+  }
+
   // ---- 一覧ページ ----
   writeFileSync(join(OUT, P, "shots.json"), `${JSON.stringify(shots, null, 1)}\n`);
   writeIndex();

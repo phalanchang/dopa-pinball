@@ -343,9 +343,13 @@ export class PlacementEditor {
     c.clearRect(0, 0, W, this.height);
     // 盤面
     c.save();
-    c.fillStyle = "#0a1022";
+    // CR-021: ほぼ黒だと暗い色の物が沈むので、一段明るい紺のグラデーションにする
+    const bg = c.createLinearGradient(0, 0, 0, BOARD_H);
+    bg.addColorStop(0, "#1e2a50");
+    bg.addColorStop(1, "#121a36");
+    c.fillStyle = bg;
     c.fillRect(0, 0, W, BOARD_H);
-    c.strokeStyle = "rgba(103, 232, 249, 0.45)";
+    c.strokeStyle = "rgba(103, 232, 249, 0.8)";
     c.lineWidth = 3;
     c.beginPath();
     c.arc(ARC.cx, ARC.cy - TOP, ARC.r, Math.PI, Math.PI * 2);
@@ -356,33 +360,61 @@ export class PlacementEditor {
     c.stroke();
     c.restore();
     const dragging = this.press?.dragging ? this.press : null;
-    // スロット
+    const blink = 0.5 + 0.5 * Math.sin(performance.now() / 160);
+    // スロット（CR-021: 空きは明るい点線。ドラッグ中は置ける先を全部光らせる）
     const used = new Set(this.run.objects.filter((o) => o.slot !== STORAGE).map((o) => o.slot));
     SLOTS.forEach((_, i) => {
       const p = this.slotPos(i);
       c.save();
       const hover = dragging && this.hoverSlot === i;
-      c.strokeStyle = hover ? "#fde047" : used.has(i) ? "rgba(148,163,184,0.12)" : "rgba(148,163,184,0.32)";
-      c.lineWidth = hover ? 3 : 1.5;
-      c.setLineDash(hover ? [] : [3, 4]);
-      c.beginPath();
-      c.arc(p.x, p.y, hover ? 26 : 16, 0, Math.PI * 2);
-      c.stroke();
+      const own = dragging?.obj.slot === i;
+      if (hover) {
+        c.fillStyle = "rgba(253, 224, 71, 0.25)";
+        c.strokeStyle = "#fde047";
+        c.lineWidth = 4;
+        c.beginPath();
+        c.arc(p.x, p.y, 28, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+      } else if (dragging && !own) {
+        // 空き＝水色（ここに置ける）、物がある＝紫（入れ替え）
+        const swap = used.has(i);
+        c.strokeStyle = swap
+          ? `rgba(196, 181, 253, ${0.55 + 0.35 * blink})`
+          : `rgba(103, 232, 249, ${0.6 + 0.4 * blink})`;
+        c.fillStyle = swap ? "rgba(167, 139, 250, 0.12)" : "rgba(103, 232, 249, 0.14)";
+        c.lineWidth = 2.5;
+        c.beginPath();
+        c.arc(p.x, p.y, swap ? 24 : 18, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+      } else if (!used.has(i) || own) {
+        c.strokeStyle = "rgba(226, 232, 240, 0.55)";
+        c.lineWidth = 1.5;
+        c.setLineDash([3, 4]);
+        c.beginPath();
+        c.arc(p.x, p.y, 16, 0, Math.PI * 2);
+        c.stroke();
+      }
       c.restore();
     });
     // 倉庫
     const tt = this.trayTop();
     c.save();
     const trayHover = dragging && this.hoverSlot === STORAGE;
-    c.fillStyle = trayHover ? "rgba(253, 224, 71, 0.15)" : "#1c1638";
-    c.strokeStyle = trayHover ? "#fde047" : "rgba(167, 139, 250, 0.5)";
-    c.lineWidth = 2;
+    c.fillStyle = trayHover ? "rgba(253, 224, 71, 0.2)" : "#241c48";
+    c.strokeStyle = trayHover
+      ? "#fde047"
+      : dragging && dragging.obj.slot !== STORAGE
+        ? `rgba(103, 232, 249, ${0.6 + 0.4 * blink})`
+        : "rgba(167, 139, 250, 0.75)";
+    c.lineWidth = trayHover ? 4 : 2;
     c.beginPath();
     c.roundRect(4, tt, W - 8, this.height - tt - 4, 12);
     c.fill();
     c.stroke();
-    c.fillStyle = "#ddd6fe";
-    c.font = "700 15px system-ui, sans-serif";
+    c.fillStyle = "#ede9fe";
+    c.font = "800 20px system-ui, sans-serif";
     c.textBaseline = "middle";
     c.fillText(`倉庫（ドロップで外す）… ${stored(this.run).length} 個`, 16, tt + TRAY_PAD / 2 + 1);
     c.restore();
@@ -393,6 +425,13 @@ export class PlacementEditor {
       const p = this.posOf(o);
       const sh = this.shake.get(o.id) ?? 0;
       const x = p.x + (sh > 0 ? Math.sin(sh * 80) * 4 : 0);
+      // CR-021: 台座の円で背景から浮かせる
+      c.save();
+      c.fillStyle = "rgba(255, 255, 255, 0.10)";
+      c.beginPath();
+      c.arc(x, p.y, CATALOG[o.kind].radius + 6, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
       if (o === this.selected) {
         c.save();
         c.strokeStyle = "#fff";
@@ -408,12 +447,7 @@ export class PlacementEditor {
       this.levelTag(o, x, p.y);
       this.badge(o, x, p.y);
     }
-    if (dragging) {
-      c.save();
-      c.globalAlpha = 0.9;
-      drawObject(c, dragging.obj.kind, dragging.obj.level, dragging.x, dragging.y, 0.4, 0);
-      c.restore();
-    }
+    if (dragging) this.drawDragging(dragging, blink);
     // ポップ
     c.save();
     c.textAlign = "center";
@@ -427,6 +461,71 @@ export class PlacementEditor {
       c.fillStyle = p.color;
       c.fillText(p.text, p.x, p.y);
     }
+    c.restore();
+  }
+
+  /** CR-021: ドラッグ中の物（元の場所の残像・1.3 倍＋光の輪）と、上端の「どうなるか」の帯 */
+  private drawDragging(d: Press, blink: number): void {
+    const c = this.ctx;
+    const o = d.obj;
+    const r = CATALOG[o.kind].radius;
+    const from = this.posOf(o);
+    c.save();
+    c.globalAlpha = 0.3;
+    drawObject(c, o.kind, 1, from.x, from.y, 0, 0, o.sockets);
+    c.globalAlpha = 1;
+    c.strokeStyle = "rgba(255, 255, 255, 0.6)";
+    c.lineWidth = 1.5;
+    c.setLineDash([4, 4]);
+    c.beginPath();
+    c.arc(from.x, from.y, r + 8, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+    c.save();
+    c.shadowColor = "rgba(255, 255, 255, 0.9)";
+    c.shadowBlur = 18;
+    c.fillStyle = "rgba(255, 255, 255, 0.22)";
+    c.strokeStyle = `rgba(255, 255, 255, ${0.75 + 0.25 * blink})`;
+    c.lineWidth = 3;
+    c.beginPath();
+    c.arc(d.x, d.y, r * 1.3 + 10, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    c.restore();
+    c.save();
+    c.translate(d.x, d.y);
+    c.scale(1.3, 1.3);
+    drawObject(c, o.kind, 1, 0, 0, 0.3, 0, o.sockets);
+    c.restore();
+    // 結果の帯（指で隠れない盤面の上端）
+    const t = this.hoverSlot;
+    const used = new Set(this.run.objects.filter((x) => x.slot !== STORAGE).map((x) => x.slot));
+    let label = "元に戻す";
+    let color = "#e2e8f0";
+    if (t === SELL) {
+      label = `💰 売却 +$${sellValue(o).toLocaleString()}`;
+      color = "#fca5a5";
+    } else if (t === STORAGE && o.slot !== STORAGE) {
+      label = "📦 倉庫へ外す";
+      color = "#67e8f9";
+    } else if (t >= 0 && t !== o.slot) {
+      label = used.has(t) ? "⇄ 入れ替え" : "ここに置く";
+      color = used.has(t) ? "#c4b5fd" : "#fde047";
+    }
+    c.save();
+    c.font = "900 24px system-ui, sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    const w = c.measureText(label).width + 36;
+    c.fillStyle = "rgba(2, 6, 23, 0.85)";
+    c.strokeStyle = color;
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.roundRect(W / 2 - w / 2, 8, w, 40, 20);
+    c.fill();
+    c.stroke();
+    c.fillStyle = color;
+    c.fillText(label, W / 2, 29);
     c.restore();
   }
 
@@ -464,13 +563,13 @@ export class PlacementEditor {
     const on = dragObj !== null && this.hoverSlot === SELL;
     c.save();
     c.fillStyle = on
-      ? "rgba(239, 68, 68, 0.45)"
+      ? "rgba(239, 68, 68, 0.55)"
       : dragObj
-        ? "rgba(239, 68, 68, 0.2)"
-        : "rgba(239, 68, 68, 0.1)";
-    c.strokeStyle = on ? "#fca5a5" : "rgba(248, 113, 113, 0.7)";
-    c.lineWidth = on ? 3 : 1.5;
-    c.setLineDash(on ? [] : [4, 3]);
+        ? "rgba(239, 68, 68, 0.3)"
+        : "rgba(239, 68, 68, 0.18)";
+    c.strokeStyle = on ? "#fecaca" : dragObj ? "#f87171" : "rgba(248, 113, 113, 0.85)";
+    c.lineWidth = on ? 4 : dragObj ? 3 : 2;
+    c.setLineDash(on || dragObj ? [] : [4, 3]);
     c.beginPath();
     c.roundRect(b.x, b.y, b.w, b.h, 8);
     c.fill();
@@ -478,12 +577,19 @@ export class PlacementEditor {
     c.textAlign = "center";
     c.textBaseline = "middle";
     const cx = b.x + b.w / 2;
-    c.fillStyle = "#fecaca";
-    c.font = "900 13px system-ui, sans-serif";
-    c.fillText("💰売却", cx, b.y + b.h * 0.34);
-    c.font = "800 12px system-ui, sans-serif";
-    c.fillStyle = on ? "#bbf7d0" : "#fca5a5";
-    c.fillText(dragObj ? `+$${sellValue(dragObj).toLocaleString()}` : "70%", cx, b.y + b.h * 0.72);
+    // CR-021: スマホで読める大きさに（幅に収まらなければ縮める）
+    const fitText = (text: string, px: number) => {
+      c.font = `900 ${px}px system-ui, sans-serif`;
+      const tw = c.measureText(text).width;
+      if (tw > b.w - 6) c.font = `900 ${Math.floor((px * (b.w - 6)) / tw)}px system-ui, sans-serif`;
+    };
+    c.fillStyle = "#fee2e2";
+    fitText("💰売却", 18);
+    c.fillText("💰売却", cx, b.y + b.h * 0.32);
+    const sub = dragObj ? `+$${sellValue(dragObj).toLocaleString()}` : "70%";
+    fitText(sub, 16);
+    c.fillStyle = on ? "#bbf7d0" : "#fecaca";
+    c.fillText(sub, cx, b.y + b.h * 0.74);
     c.restore();
   }
 
