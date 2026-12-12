@@ -1219,7 +1219,8 @@ kbd {
 }
 
 #editor-box {
-  background: #0a1022;
+  /* CR-021: 盤面エディタの下端の色に合わせる */
+  background: #121a36;
   border-radius: 12px;
   overflow: hidden;
 }
