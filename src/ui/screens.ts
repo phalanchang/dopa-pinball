@@ -628,10 +628,8 @@ export class Screens {
     const run = this.game.run;
     const m = document.getElementById("shop-money");
     if (m) {
+      // CR-025: ショップでは数字を跳ねさせない（bump なし）
       m.textContent = `$${run.money.toLocaleString()}`;
-      m.classList.remove("bump");
-      void m.offsetWidth;
-      m.classList.add("bump");
     }
     run.shop.items.forEach((it, i) => {
       const b = this.overlay.querySelector<HTMLButtonElement>(`[data-buy='${i}']`);

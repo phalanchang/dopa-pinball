@@ -734,6 +734,11 @@ kbd {
 }
 
 /* ---- ショップ（CR-008: スクロールなしで強化） ---- */
+/* CR-025: ショップは操作のたびに作り直すので、出現の pop（縮んで弾む）を出さない */
+.card.shop-card {
+  animation: none;
+}
+
 .shop-card {
   padding: 12px 14px;
 }
