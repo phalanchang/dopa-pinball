@@ -399,3 +399,46 @@ test("REQ-021: ソケット付き商品・宝石を買って嵌める・外す�
   await evidence.capture("宝石タブ（スマホ幅）");
   expect(errors).toEqual([]);
 });
+
+test("CR-024: ショップの枠はどのタブでも同じ大きさで、リロールはどのタブでも同じ場所から押せる", async ({
+  page,
+  evidence,
+}) => {
+  const errors: string[] = [];
+  await start(page, errors);
+  await pickChar(page);
+  await openShop(page, 5000);
+  for (const vp of [
+    { width: 1100, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(vp);
+    await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+    const boxes: { tab: string; card: number[]; reroll: number[]; next: number[] }[] = [];
+    for (const tab of ["shop", "facility", "gem", "skill"]) {
+      await page.click(`[data-tab='${tab}']`);
+      await page.waitForTimeout(450); // 出現アニメーション（拡大）が終わってから測る
+      const r = await page.evaluate(() => {
+        const rect = (sel: string) => {
+          const b = (document.querySelector(sel) as HTMLElement).getBoundingClientRect();
+          return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)];
+        };
+        return { card: rect(".shop-card"), reroll: rect("#btn-reroll"), next: rect("#btn-next") };
+      });
+      boxes.push({ tab, ...r });
+      // 枠の中に収まっている（下端の「次へ」が枠からはみ出さない）
+      expect(r.next[1] + r.next[3]).toBeLessThanOrEqual(r.card[1] + r.card[3] + 1);
+    }
+    for (const b of boxes.slice(1)) {
+      expect(b.card, `${vp.width}: ${b.tab} タブで枠の大きさが変わった`).toEqual(boxes[0].card);
+      expect(b.reroll, `${vp.width}: ${b.tab} タブでリロールの位置が変わった`).toEqual(boxes[0].reroll);
+    }
+    await evidence.capture(`CR-024 ショップ枠 ${vp.width}x${vp.height}（スキルタブ）`);
+  }
+  // スキルタブのままリロールできる（タブはそのまま・商品は引き直される）
+  const before = await page.evaluate(() => window.__pinball.run.shop.rerolls);
+  await page.click("#btn-reroll");
+  expect(await page.evaluate(() => window.__pinball.run.shop.rerolls)).toBe(before + 1);
+  await expect(page.locator("[data-tab='skill']")).toHaveClass(/on/);
+  expect(errors).toEqual([]);
+});
