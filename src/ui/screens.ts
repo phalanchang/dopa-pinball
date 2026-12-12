@@ -57,7 +57,16 @@ import {
   upgradeObject,
   upgradeSubSkill,
 } from "../game/state";
-import { type RunRecord, STATS, type StatKey, formatSec, loadRuns, loadTotals, ranking } from "../game/stats";
+import {
+  type RunRecord,
+  STATS,
+  type StatKey,
+  formatSec,
+  loadRuns,
+  loadTotals,
+  objectRanking,
+  ranking,
+} from "../game/stats";
 import { skillTipSeen } from "../game/tips";
 import { CLASSIC_PATH, VERSION, VERSION_LABEL } from "../game/version";
 import { drawGem, drawObject } from "../render/renderer";
@@ -118,6 +127,31 @@ function statsBlock(r: RoundResult): string {
     })
     .join("");
   return `<div class="run-stats">${cells}</div>${ranked ? `<p class="rank-ins">${ranked}</p>` : ""}`;
+}
+
+/** CR-026 SCR-004 ゲームオーバーのオブジェクト別成績（獲得ポイント順） */
+function objectBlock(run: RunState): string {
+  const rows = objectRanking(run.objStats);
+  if (!rows.length) return "";
+  const top = Math.max(1, rows[0].points);
+  // お金を稼いだ種類が 1 つでもあれば、列をそろえるため全行にお金の欄を置く
+  const anyMoney = rows.some((r) => r.money > 0);
+  const lines = rows
+    .map((r, i) => {
+      const def = CATALOG[r.kind];
+      const w = Math.max(2, Math.round((r.points / top) * 100));
+      const money = anyMoney
+        ? `<span class="os-money">${r.money > 0 ? `$${r.money.toLocaleString()}` : ""}</span>`
+        : "";
+      return `<li class="os-row" data-kind="${r.kind}" style="--os-color:${def.color};--os-w:${w}%">
+        <canvas data-os-kind="${r.kind}" width="44" height="44"></canvas>
+        <span class="os-name">${i === 0 ? "👑 " : ""}${def.name}</span>
+        <b class="os-pts">${Math.floor(r.points).toLocaleString()}</b>
+        <span class="os-hits">×${r.hits.toLocaleString()}回</span>${money}
+      </li>`;
+    })
+    .join("");
+  return `<div class="obj-stats"><p class="os-title">どのオブジェクトが強かった？</p><ul>${lines}</ul></div>`;
 }
 
 export class Screens {
@@ -355,9 +389,18 @@ export class Screens {
         ${r.newRecord ? '<p class="best">🏆 ベスト記録更新！</p>' : bestLine()}
         <p>スコア ${r.score.toLocaleString()} ／ 目標 ${r.target.toLocaleString()}</p>
         ${statsBlock(r)}
+        ${objectBlock(run)}
         <button class="btn" id="btn-retry" type="button">もう一回</button>
         <button class="btn sub" id="btn-ranking" type="button">🏆 ランキングを見る</button>
       `);
+      for (const c of el.querySelectorAll<HTMLCanvasElement>("canvas[data-os-kind]")) {
+        const ctx = c.getContext("2d");
+        if (!ctx) continue;
+        const kind = c.dataset.osKind as ObjectKind;
+        // 一番大きいバンパー（半径 22）でも 44px に収まるよう縮める
+        ctx.scale(0.8, 0.8);
+        drawObject(ctx, kind, 1, 27.5, 27.5, 0, 0);
+      }
       el.querySelector("#btn-retry")?.addEventListener("click", onRetry);
       el.querySelector("#btn-ranking")?.addEventListener("click", () =>
         this.leaderboard(() => this.roundEnd(r, onNext, onRetry), r.record),

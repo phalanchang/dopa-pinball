@@ -38,7 +38,7 @@ import {
   type SubSkill,
   type SubSkillKind,
 } from "./skills";
-import { type RunStats, emptyStats } from "./stats";
+import { type ObjectStats, type RunStats, emptyStats } from "./stats";
 
 /** 倉庫（盤面から外した状態）のスロット値 */
 export const STORAGE = -1;
@@ -90,6 +90,8 @@ export interface RunState {
   subSkills: SubSkill[];
   /** CR-018 プレイ中の統計（FNC-020） */
   stats: RunStats;
+  /** CR-026 オブジェクト別成績（DAT-007。保存しない） */
+  objStats: ObjectStats;
   /** CR-015: 宝石袋（ソケットに嵌まっていない宝石） */
   gems: GemInstance[];
   /** CR-015: このラウンドに宝石トイが落とした数（上限 GEMTOY_MAX_DROPS_PER_ROUND） */
@@ -117,6 +119,7 @@ export function newRun(slotCount: number, character: CharacterId = "mike"): RunS
     skillSlots: 1,
     subSkills: [],
     stats: emptyStats(),
+    objStats: {},
     gems: [],
     gemDropsThisRound: 0,
   };
