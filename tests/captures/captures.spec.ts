@@ -18,7 +18,7 @@ interface Setup {
   facilities?: { lift: number; fan: number; kicker: number };
   auto?: boolean;
   /** 商品 3 枠 */
-  items?: { kind: ObjectKind; sold: boolean }[];
+  items?: { kind: ObjectKind; sold: boolean; sockets?: number }[];
 }
 
 const MID: [ObjectKind, number, boolean?][] = [
@@ -171,12 +171,18 @@ test("画面キャプチャ集", async ({ page }, info) => {
     round: 4,
     objects: MID,
     items: [
-      { kind: "zap", sold: false },
+      { kind: "coin", sold: false, sockets: 1 },
       { kind: "mult", sold: true },
-      { kind: "split", sold: false },
+      { kind: "bumper", sold: false, sockets: 2 },
     ],
   });
-  await shot(page, P, "shop-mid", "ショップ R4・所持金 $85", "商品 1 つ売り切れ・オブジェクト 10 個");
+  await shot(
+    page,
+    P,
+    "shop-mid",
+    "ショップ R4・所持金 $85",
+    "商品 1 つ売り切れ・ソケット付き（●×n・ランク名）・オブジェクト 10 個",
+  );
   // オブジェクトをタップして強化（情報行が出る）
   const box = await page.locator("#editor").boundingBox();
   const pos = await page.evaluate(() => {

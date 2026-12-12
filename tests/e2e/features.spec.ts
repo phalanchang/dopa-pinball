@@ -353,8 +353,12 @@ test("REQ-021: ソケット付き商品・宝石を買って嵌める・外す�
   await page.click("[data-tab='facility']");
   await page.click("[data-tab='shop']");
   await expect(page.locator(".item.legend")).toHaveCount(1);
-  await expect(page.locator(".item .sockets").first()).toHaveText("●●");
-  await evidence.capture("ソケット付きの商品（枠色・●）");
+  // CR-022: ソケット数とランクは名前と別のタグ行に出す（名前と一緒に「…」で切れない）
+  await expect(page.locator(".item .sock-tag").first()).toHaveText("●×2");
+  await expect(page.locator(".item .rank-tag").first()).toHaveText("レア");
+  await expect(page.locator(".item .name").first()).toHaveText("バンパー");
+  await expect(page.locator(".item").nth(2).locator(".sock-tag")).toHaveCount(0);
+  await evidence.capture("ソケット付きの商品（枠色・ランク・●×n）");
   await page.click("[data-buy='0']");
   const objId = await page.evaluate(() => {
     const run = window.__pinball.run;
