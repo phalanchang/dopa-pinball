@@ -72,6 +72,17 @@ import { CLASSIC_PATH, VERSION, VERSION_LABEL } from "../game/version";
 import { drawGem, drawObject } from "../render/renderer";
 import { diffDescribe } from "./describe";
 import { PlacementEditor } from "./editor";
+import {
+  type ShopFilter,
+  effectiveKind,
+  emptyFilter,
+  filterBag,
+  filterHolders,
+  gemKindCounts,
+  hasFreeSocket,
+  matchUpgrade,
+  objectKindCounts,
+} from "./filter";
 import { drawCat } from "./mascot";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -91,11 +102,13 @@ const HINT =
   '<div class="oi-hint"><span class="up-mark">▲</span>＝今のお金で強化できる　タップ＝強化／長押し＝連続強化<br>ドラッグ＝付け替え（倉庫へ＝外す／売却箱へ＝ 7 割で売却）</div>';
 
 /** いちばん安く強化できるオブジェクト（買えなければ null） */
-function cheapestUpgrade(run: RunState): ObjectInstance | null {
+function cheapestUpgrade(run: RunState, only?: (o: ObjectInstance) => boolean): ObjectInstance | null {
   let best: ObjectInstance | null = null;
   let bestCost = Number.POSITIVE_INFINITY;
   for (const o of run.objects) {
     if (o.level >= MAX_LEVEL) continue;
+    // CR-031: 絞り込み中は合う物だけ
+    if (only && !only(o)) continue;
     const c = objectUpgradeCost(run, o);
     if (c <= run.money && c < bestCost) {
       best = o;
@@ -164,6 +177,9 @@ export class Screens {
   private replacing = false;
   /** CR-015: 宝石タブで選んでいる宝石袋の宝石 */
   private selGem: number | null = null;
+  /** CR-031: ショップの絞り込み（ランの間だけ覚える） */
+  private filter: ShopFilter = emptyFilter();
+  private filterRun: RunState | null = null;
   /** ショップ表示中に画面サイズが変わったら盤面を合わせ直す */
   private refit: (() => void) | null = null;
 
@@ -441,6 +457,10 @@ export class Screens {
   shop(onDone: () => void): void {
     const g = this.game;
     const run = g.run;
+    if (this.filterRun !== run) {
+      this.filterRun = run;
+      this.filter = emptyFilter();
+    }
     const tabs = `
       <div class="tabs">
         <button class="tab ${this.tab === "shop" ? "on" : ""}" data-tab="shop" type="button" title="強化（1 キー）"><kbd class="key-only tab-key">1</kbd>強化</button>
@@ -466,6 +486,13 @@ export class Screens {
     const kept = sameTab
       ? scrollers.map((s) => this.overlay.querySelector<HTMLElement>(s)?.scrollTop ?? 0)
       : [];
+    // CR-031: 札の列の横スクロールも保つ
+    const keptLeft = new Map<string, number>();
+    if (sameTab) {
+      for (const r of this.overlay.querySelectorAll<HTMLElement>(".filter-row[data-row]")) {
+        keptLeft.set(r.dataset.row ?? "", r.scrollLeft);
+      }
+    }
     const el = this.show(`
       <div class="shop-title"><h2>SHOP</h2>
         <p class="shop-sub">次 R${run.round + 1} ／ 目標 <b>${targetScore(run.round + 1).toLocaleString()}</b>${nextLimit}</p>
@@ -485,6 +512,48 @@ export class Screens {
       const box = el.querySelector<HTMLElement>(s);
       if (box && kept[i]) box.scrollTop = kept[i];
     });
+    for (const r of el.querySelectorAll<HTMLElement>(".filter-row[data-row]")) {
+      const left = keptLeft.get(r.dataset.row ?? "");
+      if (left) r.scrollLeft = left;
+    }
+    // CR-031: 絞り込みの札
+    const refilter = (change: (f: ShopFilter) => void) => {
+      change(this.filter);
+      sound.play("peg");
+      this.shop(onDone);
+    };
+    for (const b of el.querySelectorAll<HTMLButtonElement>("[data-fkind]")) {
+      b.addEventListener("click", () =>
+        refilter((f) => {
+          const k = (b.dataset.fkind || null) as ObjectKind | null;
+          f.kind = k && f.kind === k ? null : k;
+        }),
+      );
+    }
+    for (const b of el.querySelectorAll<HTMLButtonElement>("[data-fgem]")) {
+      b.addEventListener("click", () =>
+        refilter((f) => {
+          const k = (b.dataset.fgem || null) as GemKind | null;
+          f.gem = k && f.gem === k ? null : k;
+        }),
+      );
+    }
+    el.querySelector("[data-ffree]")?.addEventListener("click", () =>
+      refilter((f) => {
+        f.free = !f.free;
+      }),
+    );
+    el.querySelector("[data-fcanup]")?.addEventListener("click", () =>
+      refilter((f) => {
+        f.canUp = !f.canUp;
+      }),
+    );
+    el.querySelector("[data-fclear]")?.addEventListener("click", () =>
+      refilter((f) => {
+        f.kind = null;
+        f.free = false;
+      }),
+    );
     for (const t of el.querySelectorAll<HTMLButtonElement>("[data-tab]")) {
       t.addEventListener("click", () => {
         this.tab = t.dataset.tab as ShopTab;
@@ -660,6 +729,8 @@ export class Screens {
         info.innerHTML = o ? this.objInfo(o) : HINT;
       },
     });
+    // CR-031: 絞り込みに合わない物は薄く描く
+    editor.dimmed = (o) => !matchUpgrade(run, o, this.filter);
     // 1 画面に収まる大きさに盤面を合わせる（スクロールさせない）。
     // CR-024: 枠はどのタブでも画面の高さいっぱいに固定。盤面の箱（#editor-box）が残りの高さを受け持つので、その大きさに合わせる
     const fit = () => {
@@ -676,7 +747,7 @@ export class Screens {
       auto.disabled = true;
       const stepUp = () => {
         if (!cv.isConnected) return;
-        const next = cheapestUpgrade(run);
+        const next = cheapestUpgrade(run, this.autoOnly());
         if (!next) {
           this.refreshShopMoney();
           return;
@@ -687,6 +758,12 @@ export class Screens {
       stepUp();
     });
     this.refreshShopMoney();
+  }
+
+  /** CR-031: おまかせ強化の対象（種類で絞り込み中ならその種類だけ） */
+  private autoOnly(): ((o: ObjectInstance) => boolean) | undefined {
+    const kind = effectiveKind(this.filter.kind, objectKindCounts(this.game.run.objects));
+    return kind ? (o) => o.kind === kind : undefined;
   }
 
   private objInfo(o: ObjectInstance): string {
@@ -723,7 +800,7 @@ export class Screens {
     const bb = this.overlay.querySelector<HTMLButtonElement>("#btn-ball");
     if (bb) bb.disabled = run.money < extraBallPrice(run);
     const au = this.overlay.querySelector<HTMLButtonElement>("#btn-auto-up");
-    if (au) au.disabled = !cheapestUpgrade(run);
+    if (au) au.disabled = !cheapestUpgrade(run, this.autoOnly());
     this.hud();
   }
 
@@ -749,13 +826,19 @@ export class Screens {
       })
       .join("");
     const ballCost = extraBallPrice(run);
+    const counts = objectKindCounts(run.objects);
+    const kind = effectiveKind(this.filter.kind, counts);
+    const autoLabel = kind
+      ? `<span>おまかせ強化</span><b class="auto-kind">${CATALOG[kind].name}</b>`
+      : "<span>おまかせ</span><b>強化</b>";
     return `
       <div class="shop-grid">${items}</div>
       <div class="shop-tools">
         <button class="btn sub tool" id="btn-ball" type="button" ${run.money < ballCost ? "disabled" : ""}><span>ボール+1</span><b>$${ballCost}</b></button>
-        <button class="btn sub up tool" id="btn-auto-up" type="button"><span>おまかせ</span><b>強化</b></button>
+        <button class="btn sub up tool" id="btn-auto-up" type="button">${autoLabel}</button>
         <button class="btn next" id="btn-next" type="button">次へ ▶</button>
       </div>
+      ${this.kindChips("up", counts, kind, `<button class="chip toggle ${this.filter.canUp ? "on" : ""}" data-fcanup type="button" title="今のお金で強化できる物だけ">▲ 強化できる</button>`)}
       <div id="editor-box"><canvas id="editor"></canvas></div>
       <div id="obj-info" class="obj-info">${HINT}</div>`;
   }
@@ -864,6 +947,22 @@ export class Screens {
       <div class="shop-foot">${slotBtn || "<span></span>"}<button class="btn" id="btn-next" type="button">次のラウンドへ ▶</button></div>`;
   }
 
+  /** CR-031: オブジェクトの種類の札の列（「全部」＋持っている種類）＋右端のオン/オフ */
+  private kindChips(
+    row: string,
+    counts: readonly { kind: ObjectKind; n: number }[],
+    on: ObjectKind | null,
+    toggle: string,
+  ): string {
+    const chips = counts
+      .map(
+        (c) =>
+          `<button class="chip ${on === c.kind ? "on" : ""}" data-fkind="${c.kind}" type="button"><i class="chip-dot" style="background:${CATALOG[c.kind].color}"></i>${CATALOG[c.kind].name} ${c.n}</button>`,
+      )
+      .join("");
+    return `<div class="filter-row" data-row="${row}"><button class="chip ${on ? "" : "on"}" data-fkind="" type="button">全部</button>${chips}<span class="chip-gap"></span>${toggle}</div>`;
+  }
+
   /** CR-015 / FNC-015: 宝石タブ（宝石枠・ソケット付きオブジェクト・宝石袋） */
   private gemTab(): string {
     const run = this.game.run;
@@ -881,32 +980,54 @@ export class Screens {
     }
     const holders = run.objects.filter((o) => o.sockets?.length);
     const sel = run.gems.find((g) => g.id === this.selGem) ?? null;
-    const rows = holders.length
-      ? holders
-          .map((o) => {
-            const rk = OBJ_RANKS[rankOf(o.kind, o.sockets?.length ?? 0)];
-            const slots = (o.sockets ?? [])
-              .map((g, i) => {
-                const label = g
-                  ? `<canvas data-gem="${g.gem}" data-rank="${g.rank}" width="48" height="48"></canvas>`
-                  : `<span class="empty">${sel ? "＋" : "○"}</span>`;
-                const tip = g ? `${gemName(g)}: ${describeGem(g)}（タップで外す）` : "空き";
-                return `<button class="socket ${g ? "full" : sel ? "ready" : ""}" data-socket="${o.id}:${i}" type="button" title="${tip}">${label}</button>`;
-              })
-              .join("");
-            const where = o.slot === STORAGE ? '<span class="tag-store">倉庫</span>' : "";
-            return `
-            <div class="owned-row" style="border-color:${rk.color}">
+    // CR-031: 種類・空きありで絞る
+    const counts = objectKindCounts(holders);
+    const shown = filterHolders(run.objects, this.filter);
+    const objChips = holders.length
+      ? this.kindChips(
+          "gem",
+          counts,
+          effectiveKind(this.filter.kind, counts),
+          `<button class="chip toggle ${this.filter.free ? "on" : ""}" data-ffree type="button" title="空きソケットがある物だけ">○ 空きあり</button>`,
+        )
+      : "";
+    const rows = !holders.length
+      ? '<p class="hint">ソケット（●）付きのオブジェクトはまだない。強化タブの商品で ● の付いた物を探そう。</p>'
+      : !shown.length
+        ? '<p class="hint">条件に合うオブジェクトはない <button class="chip" data-fclear type="button">全部に戻す</button></p>'
+        : shown
+            .map((o) => {
+              const rk = OBJ_RANKS[rankOf(o.kind, o.sockets?.length ?? 0)];
+              const slots = (o.sockets ?? [])
+                .map((g, i) => {
+                  const label = g
+                    ? `<canvas data-gem="${g.gem}" data-rank="${g.rank}" width="48" height="48"></canvas>`
+                    : `<span class="empty">${sel ? "＋" : "○"}</span>`;
+                  const tip = g ? `${gemName(g)}: ${describeGem(g)}（タップで外す）` : "空き";
+                  return `<button class="socket ${g ? "full" : sel ? "ready" : ""}" data-socket="${o.id}:${i}" type="button" title="${tip}">${label}</button>`;
+                })
+                .join("");
+              const where = o.slot === STORAGE ? '<span class="tag-store">倉庫</span>' : "";
+              const dim = sel && !hasFreeSocket(o) ? " dim" : "";
+              return `
+            <div class="owned-row${dim}" data-holder="${o.kind}" style="border-color:${rk.color}">
               <canvas data-kind="${o.kind}" data-level="${o.level}" data-obj="${o.id}" width="80" height="80" class="obj-ic"></canvas>
               <span class="grow"><b>${CATALOG[o.kind].name}</b> <span class="lv">Lv${o.level}</span>${where}<br>
                 <small style="color:${rk.color}">${rk.name}</small></span>
               <span class="sockets-row">${slots}</span>
             </div>`;
-          })
-          .join("")
-      : '<p class="hint">ソケット（●）付きのオブジェクトはまだない。強化タブの商品で ● の付いた物を探そう。</p>';
+            })
+            .join("");
+    const gCounts = gemKindCounts(run.gems);
+    const gKind = effectiveKind(this.filter.gem, gCounts);
+    const gemChips = run.gems.length
+      ? `<div class="filter-row" data-row="bag">
+          <button class="chip ${gKind ? "" : "on"}" data-fgem="" type="button">全部</button>
+          ${gCounts.map((c) => `<button class="chip ${gKind === c.kind ? "on" : ""}" data-fgem="${c.kind}" type="button"><i class="chip-dot" style="background:${GEMS[c.kind].color}"></i>${GEMS[c.kind].name} ${c.n}</button>`).join("")}
+        </div>`
+      : "";
     const bag = run.gems.length
-      ? run.gems
+      ? filterBag(run.gems, this.filter)
           .map(
             (g: GemInstance) =>
               `<button class="bag-gem ${g.id === this.selGem ? "on" : ""}" data-bag="${g.id}" type="button" title="${gemName(g)}">
@@ -924,7 +1045,9 @@ export class Screens {
       : `<div class="obj-info gem-info">宝石を選んで ＋ をタップで嵌める ／ 嵌まった宝石をタップで外す（無料）／ ${legend}</div>`;
     return `
       ${offer}
+      ${objChips}
       <div class="owned gem-holders" style="max-height:none">${rows}</div>
+      ${gemChips}
       <div class="gem-bag">${bag}</div>
       ${info}
       <div class="shop-foot"><span></span><button class="btn" id="btn-next" type="button">次のラウンドへ ▶</button></div>`;

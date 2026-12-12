@@ -72,6 +72,8 @@ export class PlacementEditor {
   private repeatTimer = 0;
   private animating = false;
   private last = 0;
+  /** CR-031: true を返す物は薄く描く（絞り込み）。操作はそのまま */
+  dimmed: ((o: ObjectInstance) => boolean) | null = null;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -425,6 +427,9 @@ export class PlacementEditor {
       const p = this.posOf(o);
       const sh = this.shake.get(o.id) ?? 0;
       const x = p.x + (sh > 0 ? Math.sin(sh * 80) * 4 : 0);
+      const dim = this.dimmed?.(o) ?? false;
+      c.save();
+      if (dim) c.globalAlpha = 0.25;
       // CR-021: 台座の円で背景から浮かせる
       c.save();
       c.fillStyle = "rgba(255, 255, 255, 0.10)";
@@ -446,6 +451,7 @@ export class PlacementEditor {
       drawObject(c, o.kind, 1, x, p.y, this.pulse.get(o.id) ?? 0, 0, o.sockets);
       this.levelTag(o, x, p.y);
       this.badge(o, x, p.y);
+      c.restore();
     }
     if (dragging) this.drawDragging(dragging, blink);
     // ポップ
