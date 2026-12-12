@@ -77,6 +77,8 @@ import { drawCat } from "./mascot";
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 type ShopTab = "shop" | "facility" | "gem" | "skill";
+/** ショップのタブの並び（CR-029: 1〜4 キーはこの順） */
+const SHOP_TABS: readonly ShopTab[] = ["shop", "facility", "gem", "skill"];
 
 const diamonds = (rank: GemRank) => "◆".repeat(rank);
 /** CR-022: 商品名は省略しない。6 文字以上は 3 文字目の後で折り返す（コイン／バンパー） */
@@ -408,10 +410,32 @@ export class Screens {
     }
   }
 
-  /** CR-027: R キーのリロール。ボタンが出ていて押せるときだけ、押したのと同じ処理を通す */
-  shortcutReroll(): void {
-    const b = this.overlay.querySelector<HTMLButtonElement>("#btn-reroll");
-    if (b && !b.disabled) b.click();
+  /** CR-027 / CR-029: ショップのキーボードショートカットに使うキーか */
+  isShopKey(code: string): boolean {
+    return code === "KeyR" || code === "KeyQ" || code === "KeyE" || /^(Digit|Numpad)[1-4]$/.test(code);
+  }
+
+  /**
+   * CR-027: R キーでリロール / CR-029: 1〜4 でタブへ直接・Q / E で左右のタブへ（端で折り返す）。
+   * どれも画面のボタンを押したのと同じ処理を通す（押せないボタン・今のタブなら何もしない）
+   */
+  shopShortcut(code: string): void {
+    let target: HTMLButtonElement | null = null;
+    if (code === "KeyR") {
+      target = this.overlay.querySelector<HTMLButtonElement>("#btn-reroll");
+    } else {
+      const i = SHOP_TABS.indexOf(this.tab);
+      const n = SHOP_TABS.length;
+      const next =
+        code === "KeyQ"
+          ? SHOP_TABS[(i + n - 1) % n]
+          : code === "KeyE"
+            ? SHOP_TABS[(i + 1) % n]
+            : SHOP_TABS[Number(code.slice(-1)) - 1];
+      if (!next || next === this.tab) return;
+      target = this.overlay.querySelector<HTMLButtonElement>(`[data-tab='${next}']`);
+    }
+    if (target && !target.disabled) target.click();
   }
 
   shop(onDone: () => void): void {
@@ -419,10 +443,10 @@ export class Screens {
     const run = g.run;
     const tabs = `
       <div class="tabs">
-        <button class="tab ${this.tab === "shop" ? "on" : ""}" data-tab="shop" type="button">強化</button>
-        <button class="tab ${this.tab === "facility" ? "on" : ""}" data-tab="facility" type="button">施設</button>
-        <button class="tab ${this.tab === "gem" ? "on" : ""}" data-tab="gem" type="button">宝石${run.gems.length ? `<span class="tab-n">${run.gems.length}</span>` : ""}</button>
-        <button class="tab ${this.tab === "skill" ? "on" : ""}" data-tab="skill" type="button">スキル</button>
+        <button class="tab ${this.tab === "shop" ? "on" : ""}" data-tab="shop" type="button" title="強化（1 キー）"><kbd class="key-only tab-key">1</kbd>強化</button>
+        <button class="tab ${this.tab === "facility" ? "on" : ""}" data-tab="facility" type="button" title="施設（2 キー）"><kbd class="key-only tab-key">2</kbd>施設</button>
+        <button class="tab ${this.tab === "gem" ? "on" : ""}" data-tab="gem" type="button" title="宝石（3 キー）"><kbd class="key-only tab-key">3</kbd>宝石${run.gems.length ? `<span class="tab-n">${run.gems.length}</span>` : ""}</button>
+        <button class="tab ${this.tab === "skill" ? "on" : ""}" data-tab="skill" type="button" title="スキル（4 キー）"><kbd class="key-only tab-key">4</kbd>スキル</button>
       </div>`;
     const body =
       this.tab === "shop"

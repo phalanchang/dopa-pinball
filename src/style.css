@@ -1450,6 +1450,26 @@ kbd {
   max-width: 200px;
 }
 
+/* CR-029: タブの数字キー表示（タッチ端末では .key-only で消える） */
+.tab .tab-key {
+  margin-right: 4px;
+  padding: 0 3px;
+  border: 1px solid rgba(199, 210, 254, 0.45);
+  border-radius: 3px;
+  font-size: 10px;
+  line-height: 1.3;
+  vertical-align: 1px;
+  color: #c7d2fe;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+/* 幅の狭い画面ではタブが詰まって所持金と重なるので数字は出さない（キーは効く） */
+@media (max-width: 819px) {
+  .tab .tab-key {
+    display: none;
+  }
+}
+
 .tab-n {
   display: inline-block;
   margin-left: 3px;
