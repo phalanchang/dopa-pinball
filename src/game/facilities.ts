@@ -73,6 +73,19 @@ export function ballCapOf(level: number): number {
   return BASE_BALL_CAP + BALL_CAP_STEP * level;
 }
 
+/** CR-030 オーバードライブ（自己責任）: ボール上限アップ Lv5 のあと、さらに +100 個ずつ最大 OD5 = 1200 個 */
+export const OVERDRIVE_MAX_LEVEL = 5;
+export const OVERDRIVE_PRICE = 300;
+export function overdriveCost(owned: number): number {
+  return Math.ceil(OVERDRIVE_PRICE * 1.5 ** owned);
+}
+
+/** 盤上のボール上限。OD は上限アップが Lv5 のときだけ効く */
+export function ballCapWith(ballcapLevel: number, overdrive: number): number {
+  const base = ballCapOf(ballcapLevel);
+  return ballcapLevel >= FACILITY_MAX_LEVEL ? base + BALL_CAP_STEP * overdrive : base;
+}
+
 export function kickerCooldown(level: number): number {
   return Math.max(1.5, 8 - 1.5 * (level - 1));
 }

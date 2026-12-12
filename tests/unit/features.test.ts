@@ -7,7 +7,9 @@ import {
   KICKER_POS,
   LIFT_EXIT,
   ballCapOf,
+  ballCapWith,
   facilityCost,
+  overdriveCost,
 } from "../../src/game/facilities";
 import { Game } from "../../src/game/game";
 import { makeRng } from "../../src/game/rng";
@@ -17,12 +19,14 @@ import {
   buyAutoFlipper,
   buyAutoSkill,
   buyFacility,
+  buyOverdrive,
   facilityPrice,
   itemPrice,
   moveObject,
   newRun,
   openShop,
   placed,
+  setOverdrive,
   stored,
 } from "../../src/game/state";
 import { World } from "../../src/physics/world";
@@ -323,9 +327,9 @@ describe("CR-001 ボール上限の撤廃（REQ-008）", () => {
     expect(g.world.balls.length).toBe(BASE_BALL_CAP);
   });
 
-  it("CR-030: ボール上限アップ Lv で 100 個ずつ増え、Lv5 で 700 個（安全弁）", () => {
+  it("CR-030: ボール上限アップ Lv で 100 個ずつ増え、Lv5 で 700 個（OD なし）", () => {
     expect([0, 1, 2, 3, 4, 5].map(ballCapOf)).toEqual([200, 300, 400, 500, 600, 700]);
-    expect(ballCapOf(FACILITY_MAX_LEVEL)).toBe(SAFETY_MAX_BALLS);
+    expect(ballCapOf(FACILITY_MAX_LEVEL)).toBe(700);
     const g = quiet();
     g.newGame("kuro");
     g.run.facilities.ballcap = 5;
@@ -346,6 +350,37 @@ describe("CR-001 ボール上限の撤廃（REQ-008）", () => {
     expect(facilityCost("ballcap", 0)).toBe(20);
     expect(buyFacility(s, "ballcap").ok).toBe(true);
     expect(s.facilities.ballcap).toBe(1);
+  });
+
+  it("CR-030 オーバードライブ: 上限アップ Lv5 が条件、OD1〜5 で 800〜1200 個（$300 × 1.5^Lv）", () => {
+    const s = newRun(20);
+    s.money = 1e6;
+    expect(buyOverdrive(s)).toEqual({ ok: false, reason: "ボール上限アップ Lv5 が必要" });
+    s.facilities.ballcap = 5;
+    expect([0, 1, 2, 3, 4].map(overdriveCost)).toEqual([300, 450, 675, 1013, 1519]);
+    for (let i = 0; i < 5; i++) expect(buyOverdrive(s).ok).toBe(true);
+    expect(buyOverdrive(s).ok).toBe(false);
+    expect(s.overdrive).toEqual({ owned: 5, active: 5 });
+    expect([0, 1, 2, 3, 4, 5].map((od) => ballCapWith(5, od))).toEqual([700, 800, 900, 1000, 1100, 1200]);
+    expect(ballCapWith(4, 5)).toBe(600);
+    expect(ballCapWith(5, 5)).toBe(SAFETY_MAX_BALLS);
+  });
+
+  it("CR-030 オーバードライブは自分で下げ・上げできる（0〜買った Lv、無料）", () => {
+    const g = quiet();
+    g.newGame("kuro");
+    g.run.facilities.ballcap = 5;
+    g.run.overdrive = { owned: 3, active: 3 };
+    expect(g.ballCap()).toBe(1000);
+    const money = g.run.money;
+    setOverdrive(g.run, 1);
+    expect(g.ballCap()).toBe(800);
+    setOverdrive(g.run, -2);
+    expect(g.run.overdrive.active).toBe(0);
+    expect(g.ballCap()).toBe(700);
+    setOverdrive(g.run, 9);
+    expect(g.run.overdrive.active).toBe(3);
+    expect(g.run.money).toBe(money);
   });
 
   it("300 個でも 1 フレームの物理計算が軽い（目安 < 16ms）", () => {

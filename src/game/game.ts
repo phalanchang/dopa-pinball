@@ -6,7 +6,7 @@ import { Fx } from "../render/fx";
 import { CATALOG, type ObjectInstance, type ObjectKind } from "./catalog";
 import { CHARACTERS, type CharacterId } from "./characters";
 import { BOMB_RADIUS, computeHit, cooldown, perBallCooldown, zapTargets } from "./effects";
-import { ballCapOf } from "./facilities";
+import { ballCapWith } from "./facilities";
 import {
   GEMS,
   GEMTOY_MAX_DROPS_PER_ROUND,
@@ -194,12 +194,12 @@ export class Game {
     this.listener.hud();
   }
 
-  /** UI からマスコットに一言しゃべらせる（CR-015 の宝石購入など） */
-  /** CR-030 / FNC-009: 盤上のボール上限（施設「ボール上限アップ」の Lv で 200〜700。安全弁 SAFETY_MAX_BALLS を超えない） */
+  /** CR-030 / FNC-009: 盤上のボール上限（ボール上限アップの Lv で 200〜700、オーバードライブで〜1200。安全弁 SAFETY_MAX_BALLS を超えない） */
   ballCap(): number {
-    return Math.min(SAFETY_MAX_BALLS, ballCapOf(this.run.facilities.ballcap ?? 0));
+    return Math.min(SAFETY_MAX_BALLS, ballCapWith(this.run.facilities.ballcap, this.run.overdrive.active));
   }
 
+  /** UI からマスコットに一言しゃべらせる（CR-015 の宝石購入など） */
   say(mood: Mood, line: string): void {
     this.listener.mascot(mood, line);
   }

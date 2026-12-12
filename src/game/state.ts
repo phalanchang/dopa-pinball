@@ -5,8 +5,10 @@ import {
   FACILITY_MAX_LEVEL,
   type FacilityKind,
   type FacilityLevels,
+  OVERDRIVE_MAX_LEVEL,
   facilityCost,
   noFacilities,
+  overdriveCost,
 } from "./facilities";
 import {
   type GemInstance,
@@ -79,6 +81,8 @@ export interface RunState {
   objects: ObjectInstance[];
   facilities: FacilityLevels;
   autoFlipperOwned: boolean;
+  /** CR-030 オーバードライブ: owned = 買った Lv、active = 使っている Lv（0〜owned。プレイヤーが下げられる） */
+  overdrive: { owned: number; active: number };
   /** CR-013 / FNC-012 オートスキル解放済み */
   autoSkillOwned: boolean;
   shop: ShopState;
@@ -112,6 +116,7 @@ export function newRun(slotCount: number, character: CharacterId = "mike"): RunS
     objects: [],
     facilities: noFacilities(),
     autoFlipperOwned: false,
+    overdrive: { owned: 0, active: 0 },
     autoSkillOwned: false,
     shop: { items: [], rerolls: 0, extraBallsBought: 0, skillOffer: null },
     nextId: 1,
@@ -291,6 +296,27 @@ export function buyFacility(s: RunState, kind: FacilityKind): ActionResult {
   s.money -= cost;
   s.facilities[kind]++;
   return { ok: true };
+}
+
+export function overdrivePrice(s: RunState): number {
+  return price(s, overdriveCost(s.overdrive.owned));
+}
+
+/** CR-030: オーバードライブの購入。上限アップ Lv5 が条件。買ったら使う段階も最大へ */
+export function buyOverdrive(s: RunState): ActionResult {
+  if (s.facilities.ballcap < FACILITY_MAX_LEVEL) return { ok: false, reason: "ボール上限アップ Lv5 が必要" };
+  if (s.overdrive.owned >= OVERDRIVE_MAX_LEVEL) return { ok: false, reason: "最大レベル" };
+  const cost = overdrivePrice(s);
+  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  s.money -= cost;
+  s.overdrive.owned++;
+  s.overdrive.active = s.overdrive.owned;
+  return { ok: true };
+}
+
+/** CR-030: 使うオーバードライブの段階を変える（無料。0〜買った Lv） */
+export function setOverdrive(s: RunState, level: number): void {
+  s.overdrive.active = Math.max(0, Math.min(s.overdrive.owned, level));
 }
 
 export function autoFlipperPrice(s: RunState): number {

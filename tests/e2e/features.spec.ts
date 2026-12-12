@@ -698,3 +698,31 @@ test("CR-031: 宝石タブ・強化タブの絞り込み（種類・空きあり
   expect(changed.every((v: string) => v.startsWith("bomb:"))).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test("CR-030: オーバードライブを解放し、−／＋で下げ・上げできる", async ({ page, evidence }) => {
+  const errors: string[] = [];
+  await start(page, errors);
+  await pickChar(page);
+  await openShop(page, 5000);
+  await page.click("[data-tab='facility']");
+  await expect(page.locator(".od-row")).toHaveCount(0);
+  await page.evaluate(() => {
+    window.__pinball.run.facilities.ballcap = 5;
+  });
+  await page.click("[data-tab='shop']");
+  await page.click("[data-tab='facility']");
+  await expect(page.locator(".od-row")).toContainText("自己責任");
+  await page.click("#btn-odbuy");
+  await page.click("#btn-odbuy");
+  await expect(page.locator(".od-row")).toContainText("OD 2 / 2（上限 900 個）");
+  await page.click("[data-od='down']");
+  await expect(page.locator(".od-row")).toContainText("OD 1 / 2（上限 800 個）");
+  await page.click("[data-od='down']");
+  await expect(page.locator(".od-row")).toContainText("OD 0 / 2（上限 700 個）");
+  await expect(page.locator("[data-od='down']")).toBeDisabled();
+  await page.click("[data-od='up']");
+  await expect(page.locator(".od-row")).toContainText("OD 1 / 2（上限 800 個）");
+  expect(await page.evaluate(() => window.__pinball.ballCap())).toBe(800);
+  await evidence.capture("オーバードライブ（OD 1 / 2）");
+  expect(errors).toEqual([]);
+});

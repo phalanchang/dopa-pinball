@@ -10,9 +10,9 @@ export const LEFTOVER_BALL_BONUS = 2;
 export const MAX_BALL_MULT = 20;
 /**
  * CR-001: ブラウザが固まらないための安全弁（QST-001）。
- * CR-030: 実際の上限は施設「ボール上限アップ」で決まり（200〜700 個）、これはその最大値
+ * CR-030: 実際の上限は施設「ボール上限アップ」（200〜700 個）とオーバードライブ（〜1200 個）で決まり、これはその最大値
  */
-export const SAFETY_MAX_BALLS = 700;
+export const SAFETY_MAX_BALLS = 1200;
 /** CR-007: このラウンドから制限時間あり */
 export const TIME_LIMIT_FROM_ROUND = 10;
 export const TIME_LIMIT_SEC = 60;
