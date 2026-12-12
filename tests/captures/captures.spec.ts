@@ -15,7 +15,7 @@ interface Setup {
   round?: number;
   /** [種類, Lv, 倉庫か] を並べた盤面（省略時は初期配置） */
   objects?: [ObjectKind, number, boolean?][];
-  facilities?: { lift: number; fan: number; kicker: number };
+  facilities?: { lift: number; fan: number; kicker: number; ballcap?: number };
   auto?: boolean;
   /** 商品 3 枠 */
   items?: { kind: ObjectKind; sold: boolean; sockets?: number }[];
@@ -92,7 +92,7 @@ async function arrange(page: Page, s: Setup): Promise<void> {
       }));
       run.nextId = run.objects.length + 1;
     }
-    if (s.facilities) run.facilities = s.facilities;
+    if (s.facilities) run.facilities = { ballcap: 0, ...s.facilities };
     if (s.auto) run.autoFlipperOwned = true;
     g.syncColliders();
   }, s);

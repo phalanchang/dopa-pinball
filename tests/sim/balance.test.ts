@@ -17,7 +17,7 @@ interface RoundStat {
 function playRound(g: Game, useFacilities: boolean): RoundStat {
   g.run.autoFlipperOwned = true;
   g.autoOn = true;
-  if (!useFacilities) g.world.facilities = { lift: 0, fan: 0, kicker: 0 };
+  if (!useFacilities) g.world.facilities = { lift: 0, fan: 0, kicker: 0, ballcap: 0 };
   let t = 0;
   let ballTime = 0;
   let bottomTime = 0;

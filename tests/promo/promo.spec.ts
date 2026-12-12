@@ -112,7 +112,7 @@ test("promo video", async ({ page }) => {
     run.objects = layout
       .slice(0, window.__slots.length)
       .map(([kind, level], i) => ({ id: run.nextId++, kind, level, slot: i, spent: 0 }));
-    run.facilities = { lift: 2, fan: 2, kicker: 3 };
+    run.facilities = { lift: 2, fan: 2, kicker: 3, ballcap: 0 };
     run.autoFlipperOwned = true;
     g.autoOn = true;
     g.syncColliders();
