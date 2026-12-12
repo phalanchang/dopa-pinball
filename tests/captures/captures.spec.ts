@@ -259,7 +259,6 @@ test("画面キャプチャ集", async ({ page }, info) => {
   // ---- ショップ: ドラッグ中（CR-021）。番号がずれないよう最後に撮る ----
   await boot(page);
   await openShop(page, { money: 85, round: 4, objects: MID });
-  await page.waitForTimeout(450);
   const eb = await page.locator("#editor").boundingBox();
   const pts = await page.evaluate(() => {
     const run = window.__pinball.run;

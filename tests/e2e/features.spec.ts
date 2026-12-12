@@ -11,8 +11,8 @@ async function openShop(page: Page, money: number): Promise<void> {
   }, money);
   await page.click("#btn-shop");
   await expect(page.locator(".tabs")).toBeVisible();
-  // カードの出現アニメーション（拡大）が終わってから座標を測る
-  await page.waitForTimeout(450);
+  // CR-025: ショップの枠は縮んで弾む（pop）演出をしないので、開いてすぐ座標を測れる
+  await expect(page.locator(".shop-card")).toHaveCSS("animation-name", "none");
 }
 
 async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
@@ -241,7 +241,6 @@ test("REQ-015: ショップはスクロールなしで、タップ・長押し�
       return { scroll: o.scrollHeight, client: o.clientHeight };
     });
     expect(sc.scroll, `${vp.width}x${vp.height} でスクロールが出ている`).toBeLessThanOrEqual(sc.client + 1);
-    await page.waitForTimeout(450); // カードの出現アニメーションが終わってから撮る
     await evidence.capture(`ショップ ${vp.width}x${vp.height}（スクロールなし）`);
   }
   await page.setViewportSize({ width: 1100, height: 900 });
@@ -417,7 +416,8 @@ test("CR-024: ショップの枠はどのタブでも同じ大きさで、リロ
     const boxes: { tab: string; card: number[]; reroll: number[]; next: number[] }[] = [];
     for (const tab of ["shop", "facility", "gem", "skill"]) {
       await page.click(`[data-tab='${tab}']`);
-      await page.waitForTimeout(450); // 出現アニメーション（拡大）が終わってから測る
+      // CR-025: タブを切り替えても枠は縮んで弾まない
+      await expect(page.locator(".shop-card")).toHaveCSS("animation-name", "none");
       const r = await page.evaluate(() => {
         const rect = (sel: string) => {
           const b = (document.querySelector(sel) as HTMLElement).getBoundingClientRect();
