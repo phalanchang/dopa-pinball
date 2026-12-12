@@ -14,6 +14,9 @@
   box-sizing: border-box;
   /* CR-019 / FNC-022: iOS Safari は user-scalable=no を無視するので、全要素でダブルタップ拡大・ピンチを止める */
   touch-action: manipulation;
+  /* CR-023: 長押しのメニュー・タップの灰色ハイライトを出さない */
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -27,6 +30,7 @@ body {
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
+  overscroll-behavior: none;
 }
 
 #app {

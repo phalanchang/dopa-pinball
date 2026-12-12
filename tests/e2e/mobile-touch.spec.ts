@@ -67,3 +67,45 @@ test("REQ-025: スキルボタンにたまり具合とタップの案内が出�
   await expect(page.locator("#skill-tip")).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+test("REQ-025 / CR-023: 盤面の左右の余白（canvas の外）を押してもフリッパーが動き、連打しても拡大されない", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 }); // Safari のアドレスバー・ツールバー込みの iPhone の高さ
+  const errors: string[] = [];
+  await start(page, errors);
+  await pickChar(page, "kuro");
+  await page.evaluate(() => {
+    window.__pinball.world.spawnAt(240, 300, 0, 0); // ボールを 2 個にして発射待ちを外し、フリッパー操作にする
+  });
+  await page.waitForTimeout(300);
+  const board = await page.locator("#board").boundingBox();
+  const game = await page.locator("#game").boundingBox();
+  if (!board || !game) throw new Error("盤面が無い");
+  expect(game.x - board.x).toBeGreaterThan(10); // 縦長画面では canvas の左右に余白がある
+  const cdp = await page.context().newCDPSession(page);
+  const touch = async (type: "touchStart" | "touchEnd", x: number, y: number) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  const manual = () =>
+    page.evaluate(() => ({
+      ...(window.__pinball as unknown as { manual: { L: boolean; R: boolean } }).manual,
+    }));
+  const y = game.y + game.height - 40;
+  // 左の余白
+  await touch("touchStart", board.x + 4, y);
+  expect((await manual()).L).toBe(true);
+  await touch("touchEnd", board.x + 4, y);
+  expect((await manual()).L).toBe(false);
+  // 右の余白
+  await touch("touchStart", board.x + board.width - 4, y);
+  expect((await manual()).R).toBe(true);
+  await touch("touchEnd", board.x + board.width - 4, y);
+  // 余白を素早く連打
+  for (let i = 0; i < 4; i++) {
+    await touch("touchStart", board.x + 4, y);
+    await touch("touchEnd", board.x + 4, y);
+  }
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => window.visualViewport?.scale ?? 1)).toBe(1);
+  expect(errors).toEqual([]);
+});
