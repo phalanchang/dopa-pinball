@@ -1,5 +1,6 @@
 // CR-018 プレイ記録と統計ごとのランキング（DAT-007 / FNC-020 / FNC-021）。新版（v2）専用
 // ブラウザ保存。使えない環境では記録なしで動く（CR-007 と同じ）
+import type { ObjectKind } from "./catalog";
 import type { CharacterId } from "./characters";
 import { storageKey } from "./version";
 
@@ -15,6 +16,32 @@ export interface RunStats {
 
 export function emptyStats(): RunStats {
   return { moneyEarned: 0, cloneScore: 0, playSec: 0, bestRoundScore: 0, maxCombo: 0, maxBalls: 0 };
+}
+
+/** CR-026 オブジェクトの種類ごとの成績（DAT-007。保存しない） */
+export interface ObjectStat {
+  points: number;
+  hits: number;
+  money: number;
+}
+
+export type ObjectStats = Partial<Record<ObjectKind, ObjectStat>>;
+
+/** CR-026 / FNC-020: 1 回の発動を足す */
+export function addObjectStat(s: ObjectStats, kind: ObjectKind, points: number, money: number): void {
+  const st = s[kind] ?? { points: 0, hits: 0, money: 0 };
+  st.points += points;
+  st.hits += 1;
+  st.money += money;
+  s[kind] = st;
+}
+
+/** CR-026: 獲得ポイント → 発動回数 → お金の多い順 */
+export function objectRanking(s: ObjectStats): (ObjectStat & { kind: ObjectKind })[] {
+  return (Object.entries(s) as [ObjectKind, ObjectStat][])
+    .filter(([, v]) => v.hits > 0)
+    .map(([kind, v]) => ({ kind, ...v }))
+    .sort((a, b) => b.points - a.points || b.hits - a.hits || b.money - a.money);
 }
 
 export interface RunRecord extends RunStats {

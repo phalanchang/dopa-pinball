@@ -132,6 +132,32 @@ test("REQ-024: ゲームオーバーで記録 → ランキングに載る（CR-
   expect(errors).toEqual([]);
 });
 
+test("CR-026: ゲームオーバーにオブジェクト別の獲得ポイント・発動回数が出る", async ({ page, evidence }) => {
+  const errors: string[] = [];
+  await page.setViewportSize({ width: 390, height: 844 });
+  await start(page, errors);
+  await pickChar(page);
+  await page.evaluate(() => {
+    const g = window.__pinball;
+    const bumper = g.run.objects.find((o) => o.kind === "bumper");
+    const coin = g.run.objects.find((o) => o.kind === "coin");
+    if (bumper) g.activate(bumper.id, null, 0);
+    if (coin) g.activate(coin.id, null, 0);
+    g.debugForceEnd(false);
+  });
+  await expect(page.locator(".card h2")).toContainText("GAME OVER");
+  const rows = page.locator(".obj-stats .os-row");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toHaveAttribute("data-kind", "bumper");
+  await expect(rows.first()).toContainText("👑");
+  await expect(rows.first()).toContainText("×1回");
+  await expect(page.locator(".os-row[data-kind='coin'] .os-money")).toBeVisible();
+  // 1 位の割合バーは 100%
+  await expect(rows.first()).toHaveAttribute("style", /--os-w:100%/);
+  await evidence.capture("ゲームオーバーのオブジェクト別成績（スマホ）");
+  expect(errors).toEqual([]);
+});
+
 test("CR-017 タイトルからクラシック（今までの版）を選べる", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#btn-start")).toBeVisible();
