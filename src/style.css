@@ -1811,6 +1811,18 @@ table.lb tr.me {
   color: var(--money);
 }
 
+/* CR-027: R キーの表示（タッチ端末では .key-only で消える） */
+.shop-card .btn.reroll-top kbd {
+  align-self: center;
+  padding: 0 4px;
+  border: 1px solid rgba(167, 139, 250, 0.6);
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: #c4b5fd;
+  background: rgba(0, 0, 0, 0.25);
+}
+
 .shop-card .btn.reroll-top:disabled,
 .shop-card .btn.reroll-top:disabled b {
   color: #8e89ab;

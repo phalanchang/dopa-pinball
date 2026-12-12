@@ -365,6 +365,12 @@ export class Screens {
     }
   }
 
+  /** CR-027: R キーのリロール。ボタンが出ていて押せるときだけ、押したのと同じ処理を通す */
+  shortcutReroll(): void {
+    const b = this.overlay.querySelector<HTMLButtonElement>("#btn-reroll");
+    if (b && !b.disabled) b.click();
+  }
+
   shop(onDone: () => void): void {
     const g = this.game;
     const run = g.run;
@@ -390,7 +396,7 @@ export class Screens {
     const el = this.show(`
       <div class="shop-title"><h2>SHOP</h2>
         <p class="shop-sub">次 R${run.round + 1} ／ 目標 <b>${targetScore(run.round + 1).toLocaleString()}</b>${nextLimit}</p>
-        <button class="btn reroll-top" id="btn-reroll" type="button" title="商品・宝石枠・追加スキルを引き直す" ${run.money < rCost ? "disabled" : ""}><span>🔄 リロール</span><b>$${rCost}</b></button></div>
+        <button class="btn reroll-top" id="btn-reroll" type="button" title="商品・宝石枠・追加スキルを引き直す（R キー）" ${run.money < rCost ? "disabled" : ""}><span>🔄 リロール</span><b>$${rCost}</b><kbd class="key-only">R</kbd></button></div>
       <div class="shop-head">
         ${tabs}
         <div class="wallet"><small>所持金</small><span class="money-txt" id="shop-money">$${run.money.toLocaleString()}</span></div>

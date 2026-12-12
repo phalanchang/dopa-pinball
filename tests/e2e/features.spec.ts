@@ -442,3 +442,44 @@ test("CR-024: ショップの枠はどのタブでも同じ大きさで、リロ
   await expect(page.locator("[data-tab='skill']")).toHaveClass(/on/);
   expect(errors).toEqual([]);
 });
+
+test("CR-027: ショップ表示中は R キーでリロールできる（リピート・修飾キー・お金不足・ショップ外では無反応）", async ({
+  page,
+  evidence,
+}) => {
+  const errors: string[] = [];
+  await start(page, errors);
+  await pickChar(page);
+  // プレイ中の R は何もしない
+  await page.keyboard.press("KeyR");
+  expect(await page.evaluate(() => window.__pinball.phase)).toBe("play");
+  await openShop(page, 5000);
+  const rerolls = () => page.evaluate(() => window.__pinball.run.shop.rerolls);
+  const before = await rerolls();
+  await expect(page.locator("#btn-reroll kbd")).toHaveText("R");
+  await page.keyboard.press("KeyR");
+  expect(await rerolls()).toBe(before + 1);
+  // 押しっぱなし（オートリピート）では増えない
+  await page.evaluate(() =>
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyR", key: "r", repeat: true })),
+  );
+  // Ctrl+R 相当（再読み込み）は横取りしない
+  await page.evaluate(() =>
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyR", key: "r", ctrlKey: true })),
+  );
+  expect(await rerolls()).toBe(before + 1);
+  // 別のタブでも効く
+  await page.click("[data-tab='gem']");
+  await page.keyboard.press("KeyR");
+  expect(await rerolls()).toBe(before + 2);
+  await evidence.capture("CR-027 R キーでリロール後（宝石タブ）");
+  // お金が足りないときは何もしない
+  await page.evaluate(() => {
+    window.__pinball.run.money = 0;
+  });
+  await page.click("[data-tab='shop']");
+  await expect(page.locator("#btn-reroll")).toBeDisabled();
+  await page.keyboard.press("KeyR");
+  expect(await rerolls()).toBe(before + 2);
+  expect(errors).toEqual([]);
+});
