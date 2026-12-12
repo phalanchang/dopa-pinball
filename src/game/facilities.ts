@@ -1,5 +1,6 @@
 // CR-004 / FNC-009 施設（盤面の決まった場所に建つ常設設備）
 // CR-030: ボール上限アップは盤面に物を置かず、盤上のボール上限を上げるだけ
+import { t } from "../i18n";
 export type FacilityKind = "lift" | "fan" | "kicker" | "ballcap";
 
 export interface FacilityDef {
@@ -15,31 +16,39 @@ export const FACILITY_MAX_LEVEL = 5;
 export const FACILITIES: Record<FacilityKind, FacilityDef> = {
   lift: {
     kind: "lift",
-    name: "ボールリフト",
+    get name() {
+      return t("fac.lift.name");
+    },
     price: 12,
     color: "#34d399",
-    describe: (l) => `${liftWait(l).toFixed(1)} 秒オブジェクトに当たらず下の方にいるボールを上部へワープ`,
+    describe: (l) => t("fac.lift.desc", { s: liftWait(l).toFixed(1) }),
   },
   fan: {
     kind: "fan",
-    name: "上昇気流ファン",
+    get name() {
+      return t("fac.fan.name");
+    },
     price: 10,
     color: "#93c5fd",
-    describe: (l) => `壁際を落ちてくるボールを内側・上へ吹き返す（速さ ${fanForce(l)}）`,
+    describe: (l) => t("fac.fan.desc", { f: fanForce(l) }),
   },
   kicker: {
     kind: "kicker",
-    name: "センターキッカー",
+    get name() {
+      return t("fac.kicker.name");
+    },
     price: 15,
     color: "#fbbf24",
-    describe: (l) => `フリッパー間のボールを跳ね上げる（${kickerCooldown(l).toFixed(1)} 秒ごと）`,
+    describe: (l) => t("fac.kicker.desc", { s: kickerCooldown(l).toFixed(1) }),
   },
   ballcap: {
     kind: "ballcap",
-    name: "ボール上限アップ",
+    get name() {
+      return t("fac.ballcap.name");
+    },
     price: 20,
     color: "#f472b6",
-    describe: (l) => `盤上に同時に出せるボールの上限 ${ballCapOf(l)} 個（建設前は ${BASE_BALL_CAP} 個）`,
+    describe: (l) => t("fac.ballcap.desc", { cap: ballCapOf(l), base: BASE_BALL_CAP }),
   },
 };
 

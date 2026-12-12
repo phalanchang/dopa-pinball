@@ -1,3 +1,5 @@
+import { t } from "../i18n";
+import { loadJson, saveJson } from "../storage";
 // CR-018 プレイ記録と統計ごとのランキング（DAT-007 / FNC-020 / FNC-021）。新版（v2）専用
 // ブラウザ保存。使えない環境では記録なしで動く（CR-007 と同じ）
 import type { ObjectKind } from "./catalog";
@@ -84,21 +86,93 @@ export function formatSec(v: number): string {
 }
 
 export const STATS: StatDef[] = [
-  { key: "round", tab: "到達R", name: "到達ラウンド", format: (v) => `R${v}` },
-  { key: "totalScore", tab: "ポイント", name: "総合ポイント", format: num },
-  { key: "moneyEarned", tab: "お金", name: "稼いだお金", format: (v) => `$${num(v)}` },
-  { key: "cloneScore", tab: "分身", name: "分身ポイント", format: num },
-  { key: "playSec", tab: "時間", name: "プレイ時間", format: formatSec },
-  { key: "bestRoundScore", tab: "1R最高", name: "1ラウンド最高得点", format: num },
-  { key: "maxCombo", tab: "コンボ", name: "最大コンボ", format: num },
-  { key: "maxBalls", tab: "ボール数", name: "最大同時ボール数", format: num },
+  {
+    key: "round",
+    get tab() {
+      return t("stat.round.tab");
+    },
+    get name() {
+      return t("stat.round.name");
+    },
+    format: (v) => `R${v}`,
+  },
+  {
+    key: "totalScore",
+    get tab() {
+      return t("stat.totalScore.tab");
+    },
+    get name() {
+      return t("stat.totalScore.name");
+    },
+    format: num,
+  },
+  {
+    key: "moneyEarned",
+    get tab() {
+      return t("stat.moneyEarned.tab");
+    },
+    get name() {
+      return t("stat.moneyEarned.name");
+    },
+    format: (v) => `$${num(v)}`,
+  },
+  {
+    key: "cloneScore",
+    get tab() {
+      return t("stat.cloneScore.tab");
+    },
+    get name() {
+      return t("stat.cloneScore.name");
+    },
+    format: num,
+  },
+  {
+    key: "playSec",
+    get tab() {
+      return t("stat.playSec.tab");
+    },
+    get name() {
+      return t("stat.playSec.name");
+    },
+    format: formatSec,
+  },
+  {
+    key: "bestRoundScore",
+    get tab() {
+      return t("stat.bestRoundScore.tab");
+    },
+    get name() {
+      return t("stat.bestRoundScore.name");
+    },
+    format: num,
+  },
+  {
+    key: "maxCombo",
+    get tab() {
+      return t("stat.maxCombo.tab");
+    },
+    get name() {
+      return t("stat.maxCombo.name");
+    },
+    format: num,
+  },
+  {
+    key: "maxBalls",
+    get tab() {
+      return t("stat.maxBalls.tab");
+    },
+    get name() {
+      return t("stat.maxBalls.name");
+    },
+    format: num,
+  },
 ];
 
 export const RANK_SIZE = 10;
 export const MAX_RUNS = 200;
 /** CR-017 版ごとのキー（`dopa-pinball-runs:v2` / `dopa-pinball-totals:v2`） */
-const RUNS_KEY = storageKey("runs");
-const TOTALS_KEY = storageKey("totals");
+export const RUNS_KEY = storageKey("runs");
+export const TOTALS_KEY = storageKey("totals");
 
 export interface Totals {
   plays: number;
@@ -161,32 +235,19 @@ export function addTotals(t: Totals, rec: RunRecord): Totals {
 }
 
 export function loadRuns(): RunRecord[] {
-  try {
-    const raw = localStorage.getItem(RUNS_KEY);
-    const v = raw ? JSON.parse(raw) : [];
-    return Array.isArray(v) ? (v as RunRecord[]) : [];
-  } catch {
-    return [];
-  }
+  const v = loadJson<unknown>(RUNS_KEY);
+  return Array.isArray(v) ? (v as RunRecord[]) : [];
 }
 
 export function loadTotals(): Totals {
-  try {
-    const raw = localStorage.getItem(TOTALS_KEY);
-    return raw ? { ...emptyTotals(), ...(JSON.parse(raw) as Totals) } : emptyTotals();
-  } catch {
-    return emptyTotals();
-  }
+  const v = loadJson<Totals>(TOTALS_KEY);
+  return v ? { ...emptyTotals(), ...v } : emptyTotals();
 }
 
 /** 保存して、この記録が各統計で何位に入ったかを返す（保存に失敗しても順位は返す） */
 export function saveRun(rec: RunRecord): Ranks {
   const { runs, ranks } = addRun(loadRuns(), rec);
-  try {
-    localStorage.setItem(RUNS_KEY, JSON.stringify(runs));
-    localStorage.setItem(TOTALS_KEY, JSON.stringify(addTotals(loadTotals(), rec)));
-  } catch {
-    // 保存できなくてもゲームは続ける
-  }
+  saveJson(RUNS_KEY, runs);
+  saveJson(TOTALS_KEY, addTotals(loadTotals(), rec));
   return ranks;
 }

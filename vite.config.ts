@@ -69,8 +69,35 @@ function bundleClassic() {
   };
 }
 
+/**
+ * Palcade 用: 最上部の index.html は `pnpm build:palcade` が作る配信用ページなので、
+ * 開発サーバー（dev・E2E）は元のページ app.html を `/` で返す
+ */
+function devEntry() {
+  return {
+    name: "dev-entry",
+    apply: "serve" as const,
+    configureServer(server: { middlewares: { use: (fn: (req: { url?: string }, res: unknown, next: () => void) => void) => void } }) {
+      server.middlewares.use((req, _res, next) => {
+        const u = req.url ?? "/";
+        if (u === "/" || u.startsWith("/?") || u.startsWith("/index.html")) {
+          req.url = `/app.html${u.includes("?") ? u.slice(u.indexOf("?")) : ""}`;
+        }
+        next();
+      });
+    },
+  };
+}
+
+// PALCADE_BUILD=1（scripts/build-palcade.mjs）: 配信ページ用のビルド。クラシック版の同梱はしない（Palcade では動かない）
+const palcadeBuild = Boolean(process.env.PALCADE_BUILD);
+
 export default defineConfig({
   base: "./",
-  plugins: [heroines(), publishDocs(), bundleClassic()],
-  test: { include: [process.env.SIM ? "tests/sim/**/*.test.ts" : "tests/unit/**/*.test.ts"] },
+  plugins: [heroines(), devEntry(), publishDocs(), ...(palcadeBuild ? [] : [bundleClassic()])],
+  build: { target: "es2022", rollupOptions: { input: resolve(process.cwd(), "app.html") } },
+  test: {
+    include: [process.env.SIM ? "tests/sim/**/*.test.ts" : "tests/unit/**/*.test.ts"],
+    setupFiles: ["tests/setup.ts"],
+  },
 });

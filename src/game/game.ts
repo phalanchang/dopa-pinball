@@ -1,6 +1,7 @@
+import { type Sfx, sound } from "../audio/audio";
 // ゲーム進行の中枢。物理イベント → 効果（FNC-002）→ 演出（FNC-005）/ 音（FNC-006）/ ラウンド判定（FNC-003）
 // ＋ スキル（FNC-011）/ 追加スキル（FNC-017）/ オートフリッパー（FNC-010）/ 施設（FNC-009）/ 制限時間（REQ-014）
-import { type Sfx, sound } from "../audio/audio";
+import { t } from "../i18n";
 import { type Ball, type PhysEvent, World } from "../physics/world";
 import { Fx } from "../render/fx";
 import { CATALOG, type ObjectInstance, type ObjectKind } from "./catalog";
@@ -152,10 +153,7 @@ export class Game {
     this.subFeverTime = 0;
     this.kobanTime = 0;
     this.startRound();
-    this.listener.mascot(
-      "happy",
-      this.touchUi ? "左右タップでフリッパー！ゲージがたまったら上のボタンでスキルにゃ" : this.character.line,
-    );
+    this.listener.mascot("happy", this.touchUi ? t("m.touchStart") : this.character.line);
   }
 
   startRound(): void {
@@ -181,10 +179,10 @@ export class Game {
   nextRound(): void {
     startNextRound(this.run);
     this.startRound();
-    const lim = this.timeLeft !== null ? `（制限時間 ${this.timeLeft} 秒！）` : "";
+    const lim = this.timeLeft !== null ? t("m.lim", { s: this.timeLeft }) : "";
     this.listener.mascot(
       "normal",
-      `ラウンド ${this.run.round}！目標 ${target(this.run).toLocaleString()} 点${lim}`,
+      t("m.round", { n: this.run.round, target: target(this.run).toLocaleString(), lim }),
     );
   }
 
@@ -205,13 +203,13 @@ export class Game {
   }
 
   onBought(kind: ObjectKind): void {
-    const where = this.run.objects[this.run.objects.length - 1]?.slot === STORAGE ? "倉庫に入れた" : "置いた";
-    this.listener.mascot("happy", `${CATALOG[kind].name}を${where}にゃ！`);
+    const stored = this.run.objects[this.run.objects.length - 1]?.slot === STORAGE;
+    this.listener.mascot("happy", t(stored ? "m.stored" : "m.placed", { name: CATALOG[kind].name }));
   }
 
   /** CR-016: 追加スキルを買った */
   onSkillLearned(replaced: boolean): void {
-    this.listener.mascot("happy", replaced ? "スキルを入れ替えたにゃ！" : "新しいスキルを覚えたにゃ！");
+    this.listener.mascot("happy", t(replaced ? "m.skillSwap" : "m.skillNew"));
   }
 
   syncColliders(): void {
@@ -242,7 +240,7 @@ export class Game {
   toggleAutoSkill(): boolean {
     if (!this.run.autoSkillOwned) return false;
     this.autoSkillOn = !this.autoSkillOn;
-    this.listener.mascot("normal", this.autoSkillOn ? "オートスキル ON にゃ" : "オートスキル OFF にゃ");
+    this.listener.mascot("normal", t(this.autoSkillOn ? "m.autoSkillOn" : "m.autoSkillOff"));
     this.listener.hud();
     return true;
   }
@@ -263,7 +261,7 @@ export class Game {
   toggleAuto(): boolean {
     if (!this.run.autoFlipperOwned) return false;
     this.autoOn = !this.autoOn;
-    this.listener.mascot("normal", this.autoOn ? "オートフリッパー ON にゃ" : "オートフリッパー OFF にゃ");
+    this.listener.mascot("normal", t(this.autoOn ? "m.autoOn" : "m.autoOff"));
     this.listener.hud();
     return true;
   }
@@ -327,7 +325,7 @@ export class Game {
         break;
     }
     this.fireSubSkills(longer);
-    this.listener.mascot("wow", `${c.skillName}にゃーー！！`);
+    this.listener.mascot("wow", t("m.skillUse", { skill: c.skillName }));
     this.listener.hud();
     return true;
   }
@@ -444,11 +442,9 @@ export class Game {
         const name = this.character.skillName;
         let line: string;
         if (!skillTipSeen()) {
-          line = this.touchUi
-            ? "スキルがたまったにゃ！上のボタンをタップにゃ！"
-            : "スキルがたまったにゃ！S キーで発動にゃ！";
+          line = this.touchUi ? t("m.readyFirstTouch") : t("m.readyFirstKey");
         } else {
-          line = this.touchUi ? `${name}、いけるにゃ！（ボタンをタップ）` : `${name}、いけるにゃ！（S キー）`;
+          line = t(this.touchUi ? "m.readyTouch" : "m.readyKey", { name });
         }
         this.listener.mascot("happy", line);
       }
@@ -544,7 +540,7 @@ export class Game {
     if (this.run.ballsLeft > 0) {
       this.world.spawnOnPlunger();
       const left = this.run.ballsLeft;
-      this.listener.mascot("sad", left === 1 ? "ラスト 1 球…がんばるにゃ" : `あと ${left} 球にゃ`);
+      this.listener.mascot("sad", left === 1 ? t("m.lastBall") : t("m.ballsLeft", { n: left }));
     } else if (!this.targetReached) {
       this.endTimer = 1.0;
     }
@@ -577,7 +573,7 @@ export class Game {
       this.fx.text(221, 330, "TARGET CLEAR!", "#6ee7b7", 44);
       for (let i = 0; i < 5; i++) this.fx.burst(60 + i * 80, 300, "#6ee7b7", 30, 420);
       this.fx.addHitStop(0.2, true);
-      this.listener.mascot("happy", "目標達成にゃ！");
+      this.listener.mascot("happy", t("m.target"));
       // 目標到達で即クリア（演出の余韻を残して終了）
       this.endTimer = 1.6;
     }
@@ -633,7 +629,7 @@ export class Game {
     if (this.combo > 0 && this.combo % 10 === 0 && depth === 0) {
       this.fx.text(221, 420, `${this.combo} COMBO!`, "#f0abfc", 36);
       this.fx.doFlash(0.2, "#f0abfc");
-      this.listener.mascot("wow", `${this.combo} コンボ！すごいにゃ！`);
+      this.listener.mascot("wow", t("m.combo", { n: this.combo }));
     }
 
     if (out.jackpot) {
@@ -644,7 +640,7 @@ export class Game {
       this.fx.addHitStop(0.12, true);
       for (let i = 0; i < 3; i++) this.fx.ring(pos.x, pos.y, "#fde047", 80 + i * 40, 6, 0.5 + i * 0.1);
       this.fx.burst(pos.x, pos.y, "#fde047", 80, 520, 4);
-      this.listener.mascot("wow", "じゃ、じゃっくぽっとにゃーー！！");
+      this.listener.mascot("wow", t("m.jackpot"));
     }
     if (gem.sparkle.length && !lite) {
       for (const c of gem.sparkle) this.fx.burst(pos.x, pos.y, c, 6, 160, 2, 400);
@@ -685,9 +681,9 @@ export class Game {
     sound.play("jackpot");
     if (g.rank >= 4) {
       this.fx.doFlash(0.5, "#fde047");
-      this.listener.mascot("wow", `${gemName(g)}！？至宝にゃーー！！`);
+      this.listener.mascot("wow", t("m.gemTreasure", { gem: gemName(g) }));
     } else {
-      this.listener.mascot("happy", `${gemName(g)}が落ちたにゃ！`);
+      this.listener.mascot("happy", t("m.gemDrop", { gem: gemName(g) }));
     }
   }
 
@@ -750,7 +746,7 @@ export class Game {
     this.fx.ring(p.x, p.y, "#fca5a5", 70, 5);
     if (this.world.balls.length % 10 === 0) {
       this.fx.text(221, 460, `${this.world.balls.length} BALLS!!`, "#fca5a5", 38);
-      this.listener.mascot("wow", `ボールが ${this.world.balls.length} 個にゃ！！`);
+      this.listener.mascot("wow", t("m.balls", { n: this.world.balls.length }));
     }
   }
 
@@ -769,7 +765,7 @@ export class Game {
       s.stats.moneyEarned += reward;
       this.phase = "result";
       sound.play("clear");
-      this.listener.mascot("happy", `ラウンド ${s.round} クリア！お買い物にゃ`);
+      this.listener.mascot("happy", t("m.clear", { n: s.round }));
       this.listener.roundEnd({
         cleared,
         timeUp,
@@ -795,7 +791,7 @@ export class Game {
         endedAt: Date.now(),
       };
       const ranks = saveRun(record);
-      this.listener.mascot("sad", timeUp ? "時間切れにゃ…" : "ざんねん…もう一回やるにゃ？");
+      this.listener.mascot("sad", t(timeUp ? "m.timeout" : "m.fail"));
       this.listener.roundEnd({
         cleared,
         timeUp,

@@ -1,4 +1,5 @@
 // CR-016 / DAT-005 追加スキル（スキルスロット）のカタログと式（純関数）
+import { t } from "../i18n";
 export type SubSkillKind = "minifever" | "shower" | "koban" | "thunder" | "quick" | "longer";
 
 export interface SubSkillDef {
@@ -36,57 +37,69 @@ export const longerSec = (lv: number): number => lv;
 export const SUB_SKILLS: Record<SubSkillKind, SubSkillDef> = {
   minifever: {
     kind: "minifever",
-    name: "ミニフィーバー",
+    get name() {
+      return t("sub.minifever.name");
+    },
     icon: "🔥",
     color: "#fb923c",
     type: "link",
     price: 10,
-    describe: (lv) => `${SUB_SKILL_DURATION} 秒 得点 ×${subFeverMult(lv)}`,
+    describe: (lv) => t("sub.minifever.desc", { d: SUB_SKILL_DURATION, m: subFeverMult(lv) }),
   },
   shower: {
     kind: "shower",
-    name: "ボールシャワー",
+    get name() {
+      return t("sub.shower.name");
+    },
     icon: "🌧",
     color: "#a78bfa",
     type: "link",
     price: 10,
-    describe: (lv) => `ボール ${showerBalls(lv)} 個`,
+    describe: (lv) => t("sub.shower.desc", { n: showerBalls(lv) }),
   },
   koban: {
     kind: "koban",
-    name: "こばん",
+    get name() {
+      return t("sub.koban.name");
+    },
     icon: "🪙",
     color: "#facc15",
     type: "link",
     price: 12,
-    describe: (lv) => `${SUB_SKILL_DURATION} 秒 ヒット ${Math.round(kobanChance(lv) * 100)}% で +$1`,
+    describe: (lv) => t("sub.koban.desc", { d: SUB_SKILL_DURATION, p: Math.round(kobanChance(lv) * 100) }),
   },
   thunder: {
     kind: "thunder",
-    name: "いかずち",
+    get name() {
+      return t("sub.thunder.name");
+    },
     icon: "⚡",
     color: "#fca5a5",
     type: "link",
     price: 10,
-    describe: (lv) => `ランダムに ${thunderCount(lv)} 個発動`,
+    describe: (lv) => t("sub.thunder.desc", { n: thunderCount(lv) }),
   },
   quick: {
     kind: "quick",
-    name: "はやため",
+    get name() {
+      return t("sub.quick.name");
+    },
     icon: "⏩",
     color: "#67e8f9",
     type: "always",
     price: 8,
-    describe: (lv) => `ゲージ速度 +${Math.round((quickRate(lv) - 1) * 100)}%`,
+    describe: (lv) => t("sub.quick.desc", { p: Math.round((quickRate(lv) - 1) * 100) }),
   },
   longer: {
     kind: "longer",
-    name: "ながもち",
+    get name() {
+      return t("sub.longer.name");
+    },
     icon: "⏳",
     color: "#6ee7b7",
     type: "always",
     price: 8,
-    describe: (lv) => `効果時間 +${longerSec(lv)} 秒`,
+    describe: (lv) => t("sub.longer.desc", { s: longerSec(lv) }),
   },
 };
 

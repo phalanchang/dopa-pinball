@@ -1,4 +1,5 @@
 // DAT-002 ラン状態と FNC-004 ショップ操作（購入・強化・売却） / FNC-008 配置 / FNC-009 施設 / FNC-010 オートフリッパー / FNC-016 スキルスロット
+import { t } from "../i18n";
 import { CATALOG, KINDS, MAX_LEVEL, type ObjectInstance, type ObjectKind } from "./catalog";
 import type { CharacterId } from "./characters";
 import {
@@ -171,9 +172,9 @@ export function place(s: RunState, kind: ObjectKind, spent = 0, sockets = 0): Ob
  */
 export function moveObject(s: RunState, id: number, toSlot: number): ActionResult {
   const o = s.objects.find((x) => x.id === id);
-  if (!o) return { ok: false, reason: "対象なし" };
+  if (!o) return { ok: false, reason: t("err.noTarget") };
   if (toSlot !== STORAGE && (toSlot < 0 || toSlot >= s.slotCount))
-    return { ok: false, reason: "置けない場所" };
+    return { ok: false, reason: t("err.cantPlace") };
   if (toSlot === o.slot) return { ok: true };
   if (toSlot !== STORAGE) {
     const other = s.objects.find((x) => x.slot === toSlot);
@@ -219,9 +220,9 @@ export type ActionResult = { ok: true } | { ok: false; reason: string };
 
 export function buyItem(s: RunState, index: number): ActionResult {
   const item = s.shop.items[index];
-  if (!item || item.sold) return { ok: false, reason: "売り切れ" };
+  if (!item || item.sold) return { ok: false, reason: t("err.soldOut") };
   const cost = itemPrice(s, item);
-  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  if (s.money < cost) return { ok: false, reason: t("err.noMoney") };
   s.money -= cost;
   place(s, item.kind, cost, item.sockets ?? 0);
   item.sold = true;
@@ -234,10 +235,10 @@ export function objectUpgradeCost(s: RunState, o: ObjectInstance): number {
 
 export function upgradeObject(s: RunState, id: number): ActionResult {
   const o = s.objects.find((x) => x.id === id);
-  if (!o) return { ok: false, reason: "対象なし" };
-  if (o.level >= MAX_LEVEL) return { ok: false, reason: "最大レベル" };
+  if (!o) return { ok: false, reason: t("err.noTarget") };
+  if (o.level >= MAX_LEVEL) return { ok: false, reason: t("err.maxLevel") };
   const cost = objectUpgradeCost(s, o);
-  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  if (s.money < cost) return { ok: false, reason: t("err.noMoney") };
   s.money -= cost;
   o.spent += cost;
   o.level++;
@@ -252,7 +253,7 @@ export function sellValue(o: ObjectInstance): number {
 /** CR-014: オブジェクトを手放して売却額を所持金に足す（盤上・倉庫どちらでも）。呼び出し側で syncColliders() */
 export function sellObject(s: RunState, id: number): ActionResult {
   const i = s.objects.findIndex((x) => x.id === id);
-  if (i < 0) return { ok: false, reason: "対象なし" };
+  if (i < 0) return { ok: false, reason: t("err.noTarget") };
   const o = s.objects[i];
   // CR-015: 嵌まっていた宝石は宝石袋へ戻す（宝石の値段は売却額に含めない）
   for (const g of o.sockets ?? []) if (g) s.gems.push(g);
@@ -263,7 +264,7 @@ export function sellObject(s: RunState, id: number): ActionResult {
 
 export function reroll(s: RunState, rng: Rng): ActionResult {
   const cost = rerollCost(s.shop.rerolls);
-  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  if (s.money < cost) return { ok: false, reason: t("err.noMoney") };
   s.money -= cost;
   s.shop.rerolls++;
   rollShop(s, rng);
@@ -277,7 +278,7 @@ export function extraBallPrice(s: RunState): number {
 
 export function buyExtraBall(s: RunState): ActionResult {
   const cost = extraBallPrice(s);
-  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  if (s.money < cost) return { ok: false, reason: t("err.noMoney") };
   s.money -= cost;
   s.shop.extraBallsBought++;
   s.ballsPerRound++;
@@ -290,9 +291,9 @@ export function facilityPrice(s: RunState, kind: FacilityKind): number {
 
 /** 施設の購入（Lv0→1）と強化 */
 export function buyFacility(s: RunState, kind: FacilityKind): ActionResult {
-  if (s.facilities[kind] >= FACILITY_MAX_LEVEL) return { ok: false, reason: "最大レベル" };
+  if (s.facilities[kind] >= FACILITY_MAX_LEVEL) return { ok: false, reason: t("err.maxLevel") };
   const cost = facilityPrice(s, kind);
-  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  if (s.money < cost) return { ok: false, reason: t("err.noMoney") };
   s.money -= cost;
   s.facilities[kind]++;
   return { ok: true };
@@ -304,10 +305,10 @@ export function overdrivePrice(s: RunState): number {
 
 /** CR-030: オーバードライブの購入。上限アップ Lv5 が条件。買ったら使う段階も最大へ */
 export function buyOverdrive(s: RunState): ActionResult {
-  if (s.facilities.ballcap < FACILITY_MAX_LEVEL) return { ok: false, reason: "ボール上限アップ Lv5 が必要" };
-  if (s.overdrive.owned >= OVERDRIVE_MAX_LEVEL) return { ok: false, reason: "最大レベル" };
+  if (s.facilities.ballcap < FACILITY_MAX_LEVEL) return { ok: false, reason: t("err.needCap") };
+  if (s.overdrive.owned >= OVERDRIVE_MAX_LEVEL) return { ok: false, reason: t("err.maxLevel") };
   const cost = overdrivePrice(s);
-  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  if (s.money < cost) return { ok: false, reason: t("err.noMoney") };
   s.money -= cost;
   s.overdrive.owned++;
   s.overdrive.active = s.overdrive.owned;
@@ -324,9 +325,9 @@ export function autoFlipperPrice(s: RunState): number {
 }
 
 export function buyAutoFlipper(s: RunState): ActionResult {
-  if (s.autoFlipperOwned) return { ok: false, reason: "購入済み" };
+  if (s.autoFlipperOwned) return { ok: false, reason: t("err.owned") };
   const cost = autoFlipperPrice(s);
-  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  if (s.money < cost) return { ok: false, reason: t("err.noMoney") };
   s.money -= cost;
   s.autoFlipperOwned = true;
   return { ok: true };
@@ -338,9 +339,9 @@ export function autoSkillPrice(s: RunState): number {
 }
 
 export function buyAutoSkill(s: RunState): ActionResult {
-  if (s.autoSkillOwned) return { ok: false, reason: "購入済み" };
+  if (s.autoSkillOwned) return { ok: false, reason: t("err.owned") };
   const cost = autoSkillPrice(s);
-  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  if (s.money < cost) return { ok: false, reason: t("err.noMoney") };
   s.money -= cost;
   s.autoSkillOwned = true;
   return { ok: true };
@@ -370,12 +371,12 @@ export function subSkillPrice(s: RunState, kind: SubSkillKind): number {
  */
 export function buySubSkill(s: RunState, replaceIndex?: number): ActionResult {
   const kind = s.shop.skillOffer;
-  if (!kind) return { ok: false, reason: "売り切れ" };
+  if (!kind) return { ok: false, reason: t("err.soldOut") };
   const full = s.subSkills.length >= s.skillSlots;
   if (full && (replaceIndex === undefined || !s.subSkills[replaceIndex]))
-    return { ok: false, reason: "スロットが満杯" };
+    return { ok: false, reason: t("err.slotFull") };
   const cost = subSkillPrice(s, kind);
-  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  if (s.money < cost) return { ok: false, reason: t("err.noMoney") };
   s.money -= cost;
   const sk: SubSkill = { kind, level: 1, spent: cost };
   if (full && replaceIndex !== undefined) s.subSkills[replaceIndex] = sk;
@@ -390,10 +391,10 @@ export function subSkillUpgradeCost(s: RunState, sk: SubSkill): number {
 
 export function upgradeSubSkill(s: RunState, index: number): ActionResult {
   const sk = s.subSkills[index];
-  if (!sk) return { ok: false, reason: "対象なし" };
-  if (sk.level >= SUB_SKILL_MAX_LEVEL) return { ok: false, reason: "最大レベル" };
+  if (!sk) return { ok: false, reason: t("err.noTarget") };
+  if (sk.level >= SUB_SKILL_MAX_LEVEL) return { ok: false, reason: t("err.maxLevel") };
   const cost = subSkillUpgradeCost(s, sk);
-  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  if (s.money < cost) return { ok: false, reason: t("err.noMoney") };
   s.money -= cost;
   sk.level++;
   sk.spent += cost;
@@ -408,8 +409,8 @@ export function skillSlotPrice(s: RunState): number | null {
 
 export function buySkillSlot(s: RunState): ActionResult {
   const cost = skillSlotPrice(s);
-  if (cost === null) return { ok: false, reason: "最大" };
-  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  if (cost === null) return { ok: false, reason: t("err.max") };
+  if (s.money < cost) return { ok: false, reason: t("err.noMoney") };
   s.money -= cost;
   s.skillSlots++;
   return { ok: true };
@@ -424,9 +425,9 @@ export function shopGemPrice(s: RunState): number {
 
 export function buyGem(s: RunState): ActionResult {
   const g = s.shop.gem;
-  if (!g || g.sold) return { ok: false, reason: "売り切れ" };
+  if (!g || g.sold) return { ok: false, reason: t("err.soldOut") };
   const cost = shopGemPrice(s);
-  if (s.money < cost) return { ok: false, reason: "お金が足りない" };
+  if (s.money < cost) return { ok: false, reason: t("err.noMoney") };
   s.money -= cost;
   s.gems.push({ id: s.nextId++, gem: g.gem, rank: g.rank, spent: cost });
   g.sold = true;
@@ -446,7 +447,7 @@ export function gemSellValue(g: GemInstance): number {
 
 export function sellGem(s: RunState, gemId: number): ActionResult {
   const i = s.gems.findIndex((g) => g.id === gemId);
-  if (i < 0) return { ok: false, reason: "宝石袋にない" };
+  if (i < 0) return { ok: false, reason: t("err.notInBag") };
   s.money += gemSellValue(s.gems[i]);
   s.gems.splice(i, 1);
   return { ok: true };
@@ -455,11 +456,11 @@ export function sellGem(s: RunState, gemId: number): ActionResult {
 /** 宝石袋の宝石を、オブジェクトの先頭の空きソケットへ嵌める */
 export function socketGem(s: RunState, gemId: number, objId: number): ActionResult {
   const o = s.objects.find((x) => x.id === objId);
-  if (!o) return { ok: false, reason: "対象なし" };
+  if (!o) return { ok: false, reason: t("err.noTarget") };
   const at = o.sockets?.indexOf(null) ?? -1;
-  if (!o.sockets || at < 0) return { ok: false, reason: "空きソケットがない" };
+  if (!o.sockets || at < 0) return { ok: false, reason: t("err.noSocket") };
   const i = s.gems.findIndex((g) => g.id === gemId);
-  if (i < 0) return { ok: false, reason: "宝石袋にない" };
+  if (i < 0) return { ok: false, reason: t("err.notInBag") };
   o.sockets[at] = s.gems[i];
   s.gems.splice(i, 1);
   return { ok: true };
@@ -469,7 +470,7 @@ export function socketGem(s: RunState, gemId: number, objId: number): ActionResu
 export function unsocketGem(s: RunState, objId: number, index: number): ActionResult {
   const o = s.objects.find((x) => x.id === objId);
   const g = o?.sockets?.[index];
-  if (!o?.sockets || !g) return { ok: false, reason: "宝石がない" };
+  if (!o?.sockets || !g) return { ok: false, reason: t("err.noGem") };
   o.sockets[index] = null;
   s.gems.push(g);
   return { ok: true };

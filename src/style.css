@@ -2092,3 +2092,85 @@ table.lb tr.me {
   font-size: 16px;
   font-weight: 900;
 }
+/* ---- 言語切替ボタン・ランキング（Palcade 版） ---- */
+.lang-btn {
+  width: auto;
+  padding: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  display: inline-flex;
+  gap: 2px;
+}
+.lang-opt {
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--text);
+  opacity: 0.45;
+}
+.lang-opt.on {
+  opacity: 1;
+  background: linear-gradient(135deg, #c026d3, #7c3aed);
+  box-shadow: 0 0 8px rgba(192, 38, 211, 0.6);
+}
+.lang-btn:hover .lang-opt:not(.on) {
+  opacity: 0.85;
+  text-decoration: underline;
+}
+.rank {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  text-align: left;
+}
+.rank h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: #fde047;
+  text-align: center;
+  letter-spacing: 0.05em;
+}
+.rank-body {
+  font-size: 12px;
+  color: var(--muted, #94a3b8);
+  text-align: center;
+}
+.rank ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 168px;
+  overflow-y: auto;
+  text-align: left;
+}
+.rank li {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  gap: 8px;
+  padding: 3px 4px;
+  border-radius: 6px;
+  color: #e2e8f0;
+}
+.rank li .pos {
+  font-weight: 800;
+  color: #fde047;
+  text-align: center;
+}
+.rank li:nth-child(n + 4) .pos {
+  color: #94a3b8;
+}
+.rank li .nm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rank li .sc {
+  color: #a7f3d0;
+  font-variant-numeric: tabular-nums;
+}
+.rank li.me {
+  background: rgba(244, 114, 182, 0.22);
+  outline: 1px solid rgba(244, 114, 182, 0.6);
+}

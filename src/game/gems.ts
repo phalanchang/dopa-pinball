@@ -1,4 +1,5 @@
 // DAT-004 宝石カタログ・ランク・ソケット/レアリティの表（ここが正） / FNC-014 ソケット抽選 / FNC-015 宝石の追加効果
+import { t } from "../i18n";
 import type { ObjectKind } from "./catalog";
 import type { HitOutcome } from "./effects";
 import type { Rng } from "./rng";
@@ -29,51 +30,63 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 export const GEMS: Record<GemKind, GemDef> = {
   ruby: {
     kind: "ruby",
-    name: "ルビー",
+    get name() {
+      return t("gemk.ruby.name");
+    },
     color: "#ef4444",
     price: 6,
     weight: 10,
-    describe: (r) => `点 +${pct(0.3 * r)}`,
+    describe: (r) => t("gemk.ruby.desc", { p: pct(0.3 * r) }),
   },
   sapphire: {
     kind: "sapphire",
-    name: "サファイア",
+    get name() {
+      return t("gemk.sapphire.name");
+    },
     color: "#3b82f6",
     price: 8,
     weight: 6,
-    describe: (r) => `${pct(Math.min(1, 0.1 * r))} で +$1`,
+    describe: (r) => t("gemk.sapphire.desc", { p: pct(Math.min(1, 0.1 * r)) }),
   },
   topaz: {
     kind: "topaz",
-    name: "トパーズ",
+    get name() {
+      return t("gemk.topaz.name");
+    },
     color: "#eab308",
     price: 7,
     weight: 8,
-    describe: (r) => `倍率 +${(0.05 * r).toFixed(2)}`,
+    describe: (r) => t("gemk.topaz.desc", { v: (0.05 * r).toFixed(2) }),
   },
   amethyst: {
     kind: "amethyst",
-    name: "アメジスト",
+    get name() {
+      return t("gemk.amethyst.name");
+    },
     color: "#a855f7",
     price: 7,
     weight: 8,
-    describe: (r) => `待ち時間 −${pct(0.15 * r)}`,
+    describe: (r) => t("gemk.amethyst.desc", { p: pct(0.15 * r) }),
   },
   emerald: {
     kind: "emerald",
-    name: "エメラルド",
+    get name() {
+      return t("gemk.emerald.name");
+    },
     color: "#22c55e",
     price: 9,
     weight: 5,
-    describe: (r) => `${pct(Math.min(1, 0.06 * r))} でもう一度発動`,
+    describe: (r) => t("gemk.emerald.desc", { p: pct(Math.min(1, 0.06 * r)) }),
   },
   diamond: {
     kind: "diamond",
-    name: "ダイヤ",
+    get name() {
+      return t("gemk.diamond.name");
+    },
     color: "#e0f2fe",
     price: 15,
     weight: 2,
-    describe: (r) => `他の宝石 ×${(1 + 0.5 * r).toFixed(1)}`,
+    describe: (r) => t("gemk.diamond.desc", { v: (1 + 0.5 * r).toFixed(1) }),
   },
 };
 
@@ -89,14 +102,42 @@ export interface RankDef {
 }
 
 export const RANKS: Record<GemRank, RankDef> = {
-  1: { name: "欠片", chance: 0.55, effect: 1, priceMul: 1 },
-  2: { name: "原石", chance: 0.3, effect: 2, priceMul: 2 },
-  3: { name: "輝石", chance: 0.12, effect: 3, priceMul: 3.5 },
-  4: { name: "至宝", chance: 0.03, effect: 5, priceMul: 6 },
+  1: {
+    get name() {
+      return t("gemrank.1");
+    },
+    chance: 0.55,
+    effect: 1,
+    priceMul: 1,
+  },
+  2: {
+    get name() {
+      return t("gemrank.2");
+    },
+    chance: 0.3,
+    effect: 2,
+    priceMul: 2,
+  },
+  3: {
+    get name() {
+      return t("gemrank.3");
+    },
+    chance: 0.12,
+    effect: 3,
+    priceMul: 3.5,
+  },
+  4: {
+    get name() {
+      return t("gemrank.4");
+    },
+    chance: 0.03,
+    effect: 5,
+    priceMul: 6,
+  },
 };
 
 export function gemName(g: { gem: GemKind; rank: GemRank }): string {
-  return `${GEMS[g.gem].name}（${RANKS[g.rank].name}）`;
+  return t("gem.name", { gem: GEMS[g.gem].name, rank: RANKS[g.rank].name });
 }
 
 export function describeGem(g: { gem: GemKind; rank: GemRank }): string {
@@ -165,10 +206,30 @@ export function kindRarity(kind: ObjectKind): number {
 export type ObjRank = "normal" | "rare" | "epic" | "legend";
 
 export const OBJ_RANKS: Record<ObjRank, { name: string; color: string }> = {
-  normal: { name: "ノーマル", color: "#94a3b8" },
-  rare: { name: "レア", color: "#38bdf8" },
-  epic: { name: "エピック", color: "#c084fc" },
-  legend: { name: "レジェンド", color: "#fbbf24" },
+  normal: {
+    get name() {
+      return t("objrank.normal");
+    },
+    color: "#94a3b8",
+  },
+  rare: {
+    get name() {
+      return t("objrank.rare");
+    },
+    color: "#38bdf8",
+  },
+  epic: {
+    get name() {
+      return t("objrank.epic");
+    },
+    color: "#c084fc",
+  },
+  legend: {
+    get name() {
+      return t("objrank.legend");
+    },
+    color: "#fbbf24",
+  },
 };
 
 /** 総合点 = 種類の★ ＋ ソケット数 → ランク */

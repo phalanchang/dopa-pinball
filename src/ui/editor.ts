@@ -1,5 +1,3 @@
-// CR-002 / CR-008 / FNC-008 ショップの盤面エディタ。
-// タップ = 強化、長押し = 連続強化、ドラッグ = スロット・倉庫の間で付け替え、売却箱へドラッグ = 売却（CR-014）
 import { CATALOG, MAX_LEVEL, type ObjectInstance } from "../game/catalog";
 import {
   type ActionResult,
@@ -11,6 +9,9 @@ import {
   stored,
 } from "../game/state";
 import { ARC, SLOTS, W } from "../game/table";
+// CR-002 / CR-008 / FNC-008 ショップの盤面エディタ。
+// タップ = 強化、長押し = 連続強化、ドラッグ = スロット・倉庫の間で付け替え、売却箱へドラッグ = 売却（CR-014）
+import { t } from "../i18n";
 import { drawObject } from "../render/renderer";
 
 /** 盤面の切り出し範囲（スロットがある帯だけ） */
@@ -300,7 +301,7 @@ export class PlacementEditor {
       });
     } else {
       this.shake.set(o.id, 0.3);
-      const msg = o.level >= MAX_LEVEL ? "MAX" : "$不足";
+      const msg = o.level >= MAX_LEVEL ? "MAX" : t("ed.short");
       this.pops.push({ x: p.x, y: p.y - 24, text: msg, color: "#fca5a5", life: 0.6, size: 16 });
     }
     this.on.select(o);
@@ -418,7 +419,7 @@ export class PlacementEditor {
     c.fillStyle = "#ede9fe";
     c.font = "800 20px system-ui, sans-serif";
     c.textBaseline = "middle";
-    c.fillText(`倉庫（ドロップで外す）… ${stored(this.run).length} 個`, 16, tt + TRAY_PAD / 2 + 1);
+    c.fillText(t("ed.storage", { n: stored(this.run).length }), 16, tt + TRAY_PAD / 2 + 1);
     c.restore();
     this.drawSellBox(dragging ? dragging.obj : null);
     // オブジェクト
@@ -504,19 +505,19 @@ export class PlacementEditor {
     drawObject(c, o.kind, 1, 0, 0, 0.3, 0, o.sockets);
     c.restore();
     // 結果の帯（指で隠れない盤面の上端）
-    const t = this.hoverSlot;
+    const hov = this.hoverSlot;
     const used = new Set(this.run.objects.filter((x) => x.slot !== STORAGE).map((x) => x.slot));
-    let label = "元に戻す";
+    let label = t("ed.revert");
     let color = "#e2e8f0";
-    if (t === SELL) {
-      label = `💰 売却 +$${sellValue(o).toLocaleString()}`;
+    if (hov === SELL) {
+      label = t("ed.sell", { v: `$${sellValue(o).toLocaleString()}` });
       color = "#fca5a5";
-    } else if (t === STORAGE && o.slot !== STORAGE) {
-      label = "📦 倉庫へ外す";
+    } else if (hov === STORAGE && o.slot !== STORAGE) {
+      label = t("ed.toStorage");
       color = "#67e8f9";
-    } else if (t >= 0 && t !== o.slot) {
-      label = used.has(t) ? "⇄ 入れ替え" : "ここに置く";
-      color = used.has(t) ? "#c4b5fd" : "#fde047";
+    } else if (hov >= 0 && hov !== o.slot) {
+      label = used.has(hov) ? t("ed.swap") : t("ed.place");
+      color = used.has(hov) ? "#c4b5fd" : "#fde047";
     }
     c.save();
     c.font = "900 24px system-ui, sans-serif";
@@ -590,8 +591,8 @@ export class PlacementEditor {
       if (tw > b.w - 6) c.font = `900 ${Math.floor((px * (b.w - 6)) / tw)}px system-ui, sans-serif`;
     };
     c.fillStyle = "#fee2e2";
-    fitText("💰売却", 18);
-    c.fillText("💰売却", cx, b.y + b.h * 0.32);
+    fitText(t("ed.sellBox"), 18);
+    c.fillText(t("ed.sellBox"), cx, b.y + b.h * 0.32);
     const sub = dragObj ? `+$${sellValue(dragObj).toLocaleString()}` : "70%";
     fitText(sub, 16);
     c.fillStyle = on ? "#bbf7d0" : "#fecaca";

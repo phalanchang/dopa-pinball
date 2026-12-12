@@ -43,9 +43,6 @@ export class Sound {
   private sfxBus!: GainNode;
   private bgmBus!: GainNode;
   private noiseBuf!: AudioBuffer;
-  private bgmTimer = 0;
-  private nextNoteTime = 0;
-  private step = 0;
   private lastPlay = new Map<Sfx, number>();
   private lastTier = new Map<number, number>();
   muted = false;
@@ -72,7 +69,7 @@ export class Sound {
     this.sfxBus.gain.value = 0.55;
     this.sfxBus.connect(this.master);
     this.bgmBus = ctx.createGain();
-    this.bgmBus.gain.value = 0.22;
+    this.bgmBus.gain.value = 0.5;
     this.bgmBus.connect(this.master);
     this.noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = this.noiseBuf.getChannelData(0);
@@ -301,57 +298,49 @@ export class Sound {
     }
   }
 
-  // ---- BGM（先読みスケジューラ・4 小節ループ） ----
+  // ---- BGM（ラボで作った曲 assets/bgm.mp3 をループ再生。ページ（index.html）からの相対パスで読む） ----
+  private bgmBuf: AudioBuffer | null = null;
+  private bgmLoading: Promise<void> | null = null;
+  private bgmSrc: AudioBufferSourceNode | null = null;
+  private bgmWanted = false;
+
+  private loadBgm(): Promise<void> {
+    const ctx = this.ctx;
+    if (!ctx) return Promise.resolve();
+    this.bgmLoading ??= fetch("./assets/bgm.mp3")
+      .then((r) => r.arrayBuffer())
+      .then((b) => ctx.decodeAudioData(b))
+      .then((buf) => {
+        this.bgmBuf = buf;
+      })
+      .catch((e) => {
+        console.warn("bgm load failed", e);
+        this.bgmLoading = null;
+      });
+    return this.bgmLoading;
+  }
+
   startBgm(): void {
-    if (!this.ctx || this.bgmTimer) return;
-    this.nextNoteTime = this.ctx.currentTime + 0.1;
-    this.step = 0;
-    this.bgmTimer = window.setInterval(() => this.schedule(), 25);
+    if (!this.ctx) return;
+    this.bgmWanted = true;
+    void this.loadBgm().then(() => this.playBgm());
+  }
+
+  private playBgm(): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.bgmBuf || !this.bgmWanted || this.bgmSrc) return;
+    const src = ctx.createBufferSource();
+    src.buffer = this.bgmBuf;
+    src.loop = true;
+    src.connect(this.bgmBus);
+    src.start();
+    this.bgmSrc = src;
   }
 
   stopBgm(): void {
-    window.clearInterval(this.bgmTimer);
-    this.bgmTimer = 0;
-  }
-
-  private schedule(): void {
-    const ctx = this.ctx;
-    if (!ctx) return;
-    const bpm = 132;
-    const s16 = 60 / bpm / 4;
-    while (this.nextNoteTime < ctx.currentTime + 0.12) {
-      this.bgmStep(this.step, this.nextNoteTime - ctx.currentTime);
-      this.nextNoteTime += s16;
-      this.step = (this.step + 1) % 64;
-    }
-  }
-
-  private bgmStep(step: number, at: number): void {
-    // Am - F - C - G
-    const roots = [220, 174.61, 261.63, 196];
-    const chords = [
-      [0, 3, 7, 12],
-      [0, 4, 7, 12],
-      [0, 4, 7, 12],
-      [0, 4, 7, 12],
-    ];
-    const bar = Math.floor(step / 16);
-    const s = step % 16;
-    const root = roots[bar];
-    const bus = this.bgmBus;
-    // キック・ハット
-    if (s % 4 === 0) this.tone(150, 0.18, "sine", 0.9, at, 45, bus);
-    if (s % 4 === 2) this.noise(0.04, 0.25, 7000, at, "highpass", undefined, bus);
-    if (this.intensity > 0.5 && s % 2 === 1) this.noise(0.02, 0.12, 9000, at, "highpass", undefined, bus);
-    // ベース（8 分）
-    if (s % 2 === 0) this.tone(root / 2, 0.16, "sawtooth", 0.22, at, undefined, bus);
-    // アルペジオ（16 分）
-    const semi = chords[bar][s % 4] + (s >= 8 ? 12 : 0);
-    this.tone(root * 2 * 2 ** (semi / 12), 0.1, "square", 0.07 + this.intensity * 0.05, at, undefined, bus);
-    // 盛り上がってきたら（コンボ・高倍率・スキル中）1 オクターブ上のリードを重ねる
-    if (this.intensity > 0.75 && s % 2 === 0) {
-      this.tone(root * 4 * 2 ** (semi / 12), 0.08, "sawtooth", 0.035, at, undefined, bus);
-    }
+    this.bgmWanted = false;
+    this.bgmSrc?.stop();
+    this.bgmSrc = null;
   }
 }
 

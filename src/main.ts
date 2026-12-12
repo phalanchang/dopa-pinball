@@ -1,10 +1,45 @@
 import { sound } from "./audio/audio";
 import { CHARACTERS, type CharacterId } from "./game/characters";
 import { Game } from "./game/game";
+import { KEY as BEST_KEY } from "./game/records";
+import { RUNS_KEY, TOTALS_KEY } from "./game/stats";
 import { SLOTS } from "./game/table";
+import { KEY as TIP_KEY } from "./game/tips";
+import { installText, t } from "./i18n";
+import { en, ja } from "./messages";
+import { installRanking, submitRank } from "./ranking";
 import { Renderer } from "./render/renderer";
+import { initStorage } from "./storage";
 import { Mascot, loadHeroine } from "./ui/mascot";
 import { Screens } from "./ui/screens";
+
+// ---- Palcade: 起動・言語・保存 ----
+const palcade = await Palcade.init({ startScreen: true });
+const text = await palcade.i18n.create({ messages: { ja, en } });
+installText(text);
+await initStorage(palcade.gameservice.save, [BEST_KEY, RUNS_KEY, TOTALS_KEY, TIP_KEY]);
+installRanking(palcade.gameservice.scores, palcade.gameservice.save, palcade.player.id);
+const analytics = palcade.world.analytics;
+
+const langBtn = document.getElementById("lang") as HTMLButtonElement;
+/** index.html の固定文言を今の言語で入れ直す */
+function applyStatic(): void {
+  document.documentElement.lang = text.locale;
+  for (const el of document.querySelectorAll<HTMLElement>("[data-i18n]")) {
+    el.textContent = t(el.dataset.i18n as never);
+  }
+  for (const el of document.querySelectorAll<HTMLElement>("[data-i18n-aria]")) {
+    el.setAttribute("aria-label", t(el.dataset.i18nAria as never));
+  }
+  const ja = text.locale === "ja";
+  langBtn.innerHTML = `<span class="lang-opt${ja ? " on" : ""}">${t("lang.ja")}</span><span class="lang-opt${ja ? "" : " on"}">${t("lang.en")}</span>`;
+  langBtn.title = ja ? "Click: English" : "クリック: 日本語";
+}
+applyStatic();
+langBtn.addEventListener("click", () => {
+  void text.setLocale(text.locale === "ja" ? "en" : "ja");
+  langBtn.blur();
+});
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
 const board = document.getElementById("board") as HTMLElement;
@@ -18,7 +53,9 @@ const heroineFrame = document.getElementById("heroine-frame") as HTMLElement;
 const game = new Game({
   hud: () => screens.hud(),
   mascot: (mood, line) => mascot.say(mood, line),
-  roundEnd: (r) =>
+  roundEnd: (r) => {
+    if (r.cleared && game.run.round === 1) analytics.logOnboardingFunnelStep(3, "Cleared round 1");
+    if (!r.cleared) finishRun(r.record?.round ?? game.run.round, r.record?.totalScore ?? game.run.totalScore);
     screens.roundEnd(
       r,
       () => {
@@ -29,8 +66,17 @@ const game = new Game({
         });
       },
       startGame,
-    ),
+    );
+  },
 });
+
+/** ゲームオーバー: 得点を Palcade に送り、プレイ記録を閉じる（結果・もう一回の画面はゲームのまま） */
+function finishRun(round: number, totalScore: number): void {
+  analytics.logOnboardingFunnelStep(4, "Game over");
+  void submitRank(round, totalScore)
+    .then(() => palcade.gameservice.finish())
+    .catch((e) => console.error(e));
+}
 const screens = new Screens(game);
 // CR-019 / FNC-022: タッチ端末ならスキル案内などをタッチ向けにする（.touch-only と同じ判定）
 const touchMq = window.matchMedia("(hover: none)");
@@ -46,10 +92,20 @@ function startGame(): void {
   sound.startBgm();
   game.phase = "select";
   screens.select(pickCharacter);
-  mascot.say("normal", "だれで遊ぶにゃ？");
+  mascot.say("normal", t("m.pick"));
 }
 
-function pickCharacter(id: CharacterId): void {
+let starting = false;
+async function pickCharacter(id: CharacterId): Promise<void> {
+  if (starting) return;
+  starting = true;
+  try {
+    // プレイ開始（キャラを選んで盤面が始まる直前）を Palcade に知らせる
+    await palcade.gameservice.start();
+  } finally {
+    starting = false;
+  }
+  analytics.logOnboardingFunnelStep(2, "Picked a character");
   mascot.palette = CHARACTERS[id].palette;
   loadHeroine(heroineImg, heroineFrame, id);
   screens.charCard(id);
@@ -59,7 +115,11 @@ function pickCharacter(id: CharacterId): void {
 
 screens.title(startGame);
 screens.hud();
-mascot.say("normal", "にゃ！ピンボールで遊ぶにゃ？");
+mascot.say("normal", t("m.hello"));
+text.onChange(() => {
+  applyStatic();
+  screens.relocalize();
+});
 
 // ---- 入力: キーボード ----
 const LEFT = new Set(["ArrowLeft", "KeyZ", "KeyA", "ShiftLeft"]);
@@ -215,6 +275,10 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// 描画ループが回り始めてから Palcade に「準備できた」と知らせる
+await palcade.ready();
+analytics.logOnboardingFunnelStep(1, "Loaded");
 
 // ---- E2E / デバッグ用フック（?debug のときだけ） ----
 if (new URLSearchParams(location.search).has("debug")) {

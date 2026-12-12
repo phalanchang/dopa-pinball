@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 // CR-006 / DAT-003 プレイヤーキャラクター（パッシブ＋アクティブスキル）
 export type CharacterId = "mike" | "kuro" | "shiro" | "tora";
 
@@ -29,55 +30,103 @@ export interface CharacterDef {
 export const CHARACTERS: Record<CharacterId, CharacterDef> = {
   mike: {
     id: "mike",
-    name: "ミケ",
-    title: "フィーバー型",
+    get name() {
+      return t("char.mike.name");
+    },
+    get title() {
+      return t("char.mike.title");
+    },
     color: "#fb923c",
     palette: { body: "#fbbf24", face: "#fcd34d", stripe: "#d97706", ear: "#fda4af", ink: "#1e293b" },
-    passive: "コインバンパーのお金 +1",
-    skillName: "フィーバー",
-    skillDesc: "8 秒間、すべての得点 ×3",
+    get passive() {
+      return t("char.mike.passive");
+    },
+    get skillName() {
+      return t("char.mike.skillName");
+    },
+    get skillDesc() {
+      return t("char.mike.skillDesc");
+    },
     skillCharge: 25,
     skillDuration: 8,
-    line: "フィーバーで稼ぐにゃ！",
+    get line() {
+      return t("char.mike.line");
+    },
   },
   kuro: {
     id: "kuro",
-    name: "クロ",
-    title: "マルチボール型",
+    get name() {
+      return t("char.kuro.name");
+    },
+    get title() {
+      return t("char.kuro.title");
+    },
     color: "#a78bfa",
     palette: { body: "#27272a", face: "#3f3f46", stripe: "#18181b", ear: "#f9a8d4", ink: "#fde047" },
-    passive: "分裂の再発動が 2 倍速い",
-    skillName: "ねこだまし",
-    skillDesc: "上からボールを 8 個降らせる",
+    get passive() {
+      return t("char.kuro.passive");
+    },
+    get skillName() {
+      return t("char.kuro.skillName");
+    },
+    get skillDesc() {
+      return t("char.kuro.skillDesc");
+    },
     skillCharge: 22,
     skillDuration: 0,
-    line: "ボールまみれにしてやるにゃ",
+    get line() {
+      return t("char.kuro.line");
+    },
   },
   shiro: {
     id: "shiro",
-    name: "シロ",
-    title: "お金持ち型",
+    get name() {
+      return t("char.shiro.name");
+    },
+    get title() {
+      return t("char.shiro.title");
+    },
     color: "#facc15",
     palette: { body: "#f8fafc", face: "#ffffff", stripe: "#e2e8f0", ear: "#fecdd3", ink: "#1e293b" },
-    passive: "ショップ価格 20% 引き・利子の上限 +5",
-    skillName: "ゴールドラッシュ",
-    skillDesc: "8 秒間、ヒットごとに +$1",
+    get passive() {
+      return t("char.shiro.passive");
+    },
+    get skillName() {
+      return t("char.shiro.skillName");
+    },
+    get skillDesc() {
+      return t("char.shiro.skillDesc");
+    },
     skillCharge: 30,
     skillDuration: 8,
-    line: "お金はいくらあってもいいにゃ",
+    get line() {
+      return t("char.shiro.line");
+    },
   },
   tora: {
     id: "tora",
-    name: "トラ",
-    title: "爆発型",
+    get name() {
+      return t("char.tora.name");
+    },
+    get title() {
+      return t("char.tora.title");
+    },
     color: "#f87171",
     palette: { body: "#f97316", face: "#fb923c", stripe: "#7c2d12", ear: "#fda4af", ink: "#1e293b" },
-    passive: "ボムの範囲 1.5 倍",
-    skillName: "メテオ",
-    skillDesc: "盤上のオブジェクトをすべて同時に発動",
+    get passive() {
+      return t("char.tora.passive");
+    },
+    get skillName() {
+      return t("char.tora.skillName");
+    },
+    get skillDesc() {
+      return t("char.tora.skillDesc");
+    },
     skillCharge: 28,
     skillDuration: 0,
-    line: "ぜんぶ吹き飛ばすにゃ！",
+    get line() {
+      return t("char.tora.line");
+    },
   },
 };
 

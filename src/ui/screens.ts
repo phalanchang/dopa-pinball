@@ -78,7 +78,9 @@ import {
   ranking,
 } from "../game/stats";
 import { skillTipSeen } from "../game/tips";
-import { CLASSIC_PATH, VERSION, VERSION_LABEL } from "../game/version";
+import { VERSION } from "../game/version";
+import { locale, t } from "../i18n";
+import { fetchRanking } from "../ranking";
 import { drawGem, drawObject } from "../render/renderer";
 import { diffDescribe } from "./describe";
 import { PlacementEditor } from "./editor";
@@ -95,6 +97,7 @@ import {
 } from "./filter";
 import { drawCat } from "./mascot";
 
+const money = (v: string) => `<span class="money-txt">${v}</span>`;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 type ShopTab = "shop" | "facility" | "gem" | "skill";
@@ -104,12 +107,11 @@ const SHOP_TABS: readonly ShopTab[] = ["shop", "facility", "gem", "skill"];
 const diamonds = (rank: GemRank) => "◆".repeat(rank);
 /** CR-022: 商品名は省略しない。6 文字以上は 3 文字目の後で折り返す（コイン／バンパー） */
 const wrapName = (name: string) =>
-  name.length > 5
+  locale() === "ja" && name.length > 5
     ? `<span class="nm">${name.slice(0, 3)}</span><span class="nm">${name.slice(3)}</span>`
     : name;
 
-const HINT =
-  '<div class="oi-hint"><span class="up-mark">▲</span>＝今のお金で強化できる　タップ＝強化／長押し＝連続強化<br>ドラッグ＝付け替え（倉庫へ＝外す／売却箱へ＝ 7 割で売却）</div>';
+const hint = () => `<div class="oi-hint">${t("hint.editHtml")}</div>`;
 
 /** いちばん安く強化できるオブジェクト（買えなければ null） */
 function cheapestUpgrade(run: RunState, only?: (o: ObjectInstance) => boolean): ObjectInstance | null {
@@ -131,7 +133,7 @@ function cheapestUpgrade(run: RunState, only?: (o: ObjectInstance) => boolean): 
 function bestLine(): string {
   const b = loadBest();
   if (!b) return "";
-  return `<p class="best">ベスト記録（${VERSION_LABEL[VERSION]}）: ラウンド ${b.round}（${CHARACTERS[b.character].name}・累計 ${b.totalScore.toLocaleString()}）</p>`;
+  return `<p class="best">${t("best.line", { version: t(`version.${VERSION}`), round: b.round, name: CHARACTERS[b.character].name, total: b.totalScore.toLocaleString() })}</p>`;
 }
 
 /** CR-018 SCR-004 ゲームオーバーのこのプレイの統計＋ランクイン */
@@ -148,7 +150,7 @@ function statsBlock(r: RoundResult): string {
   const ranked = STATS.filter((s) => r.ranks?.[s.key])
     .map((s) => {
       const n = r.ranks?.[s.key] ?? 0;
-      return `<span class="rank-in">${n === 1 ? "🏆" : "🏅"} ${s.name} ${n} 位！</span>`;
+      return `<span class="rank-in">${n === 1 ? "🏆" : "🏅"} ${t("rank.in", { stat: s.name, n })}</span>`;
     })
     .join("");
   return `<div class="run-stats">${cells}</div>${ranked ? `<p class="rank-ins">${ranked}</p>` : ""}`;
@@ -172,11 +174,11 @@ function objectBlock(run: RunState): string {
         <canvas data-os-kind="${r.kind}" width="44" height="44"></canvas>
         <span class="os-name">${i === 0 ? "👑 " : ""}${def.name}</span>
         <b class="os-pts">${Math.floor(r.points).toLocaleString()}</b>
-        <span class="os-hits">×${r.hits.toLocaleString()}回</span>${money}
+        <span class="os-hits">${t("os.hits", { n: r.hits.toLocaleString() })}</span>${money}
       </li>`;
     })
     .join("");
-  return `<div class="obj-stats"><p class="os-title">どのオブジェクトが強かった？</p><ul>${lines}</ul></div>`;
+  return `<div class="obj-stats"><p class="os-title">${t("os.title")}</p><ul>${lines}</ul></div>`;
 }
 
 export class Screens {
@@ -192,6 +194,9 @@ export class Screens {
   private filterRun: RunState | null = null;
   /** ショップ表示中に画面サイズが変わったら盤面を合わせ直す */
   private refit: (() => void) | null = null;
+  /** 言語を切り替えたとき、いま出している画面を作り直す */
+  private redraw: (() => void) | null = null;
+  private cardId: CharacterId | null = null;
 
   constructor(private game: Game) {}
 
@@ -237,13 +242,11 @@ export class Screens {
     if (g.skillTime > 0) label = `${c.skillName} ${g.skillTime.toFixed(1)}s`;
     else if (g.touchUi)
       label = g.skillReady
-        ? `⚡${c.skillName} タップ！`
-        : `⚡${c.skillName} ${Math.floor(g.skillCharge * 100)}%`;
+        ? t("skill.tap", { name: c.skillName })
+        : t("skill.charge", { name: c.skillName, p: Math.floor(g.skillCharge * 100) });
     $("skill-name").textContent = label;
     const tip = $("skill-tip");
-    tip.textContent = g.touchUi
-      ? "ゲージ満タン！ここをタップでスキル発動"
-      : "ゲージ満タン！S キーかここをクリックでスキル発動";
+    tip.textContent = t(g.touchUi ? "tip.touch" : "tip.key");
     tip.classList.toggle("hidden", !(g.skillReady && !skillTipSeen()));
     $("skill-fill").style.width = `${Math.round((g.skillTime > 0 ? 1 : g.skillCharge) * 100)}%`;
     btn.classList.toggle("ready", g.skillReady);
@@ -266,7 +269,8 @@ export class Screens {
   charCard(id: CharacterId): void {
     const c = CHARACTERS[id];
     const el = $("char-card");
-    el.innerHTML = `<b style="color:${c.color}">${c.name}</b>（${c.title}）<br>パッシブ: ${c.passive}<br>スキル「${c.skillName}」: ${c.skillDesc}`;
+    this.cardId = id;
+    el.innerHTML = `<b style="color:${c.color}">${c.name}</b>${t("charcard.rest", { title: c.title, passive: c.passive, skill: c.skillName, desc: c.skillDesc })}`;
     el.classList.add("show");
   }
 
@@ -285,7 +289,52 @@ export class Screens {
     this.refit?.();
   }
 
+  /** みんなのランキング（タイトル・ゲームオーバー）。読み込みは非同期で、画面が変わっていたら捨てる */
+  private rankingBox(): string {
+    return `<div class="rank" id="rank-box"><h3>${t("rank.title")}</h3><div class="rank-body" id="rank-body">${t("rank.loading")}</div></div>`;
+  }
+
+  private async fillRanking(): Promise<void> {
+    const body = document.getElementById("rank-body");
+    const res = await fetchRanking(10);
+    if (!body || document.getElementById("rank-body") !== body) return;
+    body.textContent = "";
+    if (!res) {
+      body.textContent = t("rank.unavailable");
+      return;
+    }
+    if (res.entries.length === 0) {
+      body.textContent = t("rank.empty");
+      return;
+    }
+    const ol = document.createElement("ol");
+    res.entries.forEach((e, i) => {
+      const li = document.createElement("li");
+      if (e.userId === res.myId) li.className = "me";
+      const pos = document.createElement("span");
+      pos.className = "pos";
+      pos.textContent = String(i + 1);
+      const nm = document.createElement("span");
+      nm.className = "nm";
+      nm.textContent = e.userId === res.myId ? `${e.name} (${t("rank.you")})` : e.name;
+      const sc = document.createElement("span");
+      sc.className = "sc";
+      sc.textContent = t("rank.row", { round: e.round, score: e.totalScore.toLocaleString() });
+      li.append(pos, nm, sc);
+      ol.appendChild(li);
+    });
+    body.appendChild(ol);
+  }
+
+  /** 言語が変わった: 静的な文言以外（HUD・キャラカード・出ている画面）を作り直す。盤面・進行は触らない */
+  relocalize(): void {
+    this.hud();
+    if (this.cardId) this.charCard(this.cardId);
+    this.redraw?.();
+  }
+
   hide(): void {
+    this.redraw = null;
     this.overlay.classList.remove("show", "shop-mode");
     this.overlay.style.top = "";
     this.overlay.innerHTML = "";
@@ -301,17 +350,19 @@ export class Screens {
   }
 
   title(onStart: () => void): void {
+    this.redraw = () => this.title(onStart);
     const el = this.show(`
-      <p>ドーパミン系ローグライト・ピンボール</p>
+      <p>${t("title.tagline")}</p>
       <h1>DOPA PINBALL</h1>
-      <p>オブジェクトに当てて<b class="money-txt">お金</b>と点数を稼ぎ、<br>ショップで盤面を育てよう！</p>
-      <p style="font-size:12px">ラウンド ${TIME_LIMIT_FROM_ROUND} から制限時間 ${TIME_LIMIT_SEC} 秒。どこまで進める？</p>
+      <p>${t("title.descHtml")}</p>
+      <p style="font-size:12px">${t("title.limit", { round: TIME_LIMIT_FROM_ROUND, sec: TIME_LIMIT_SEC })}</p>
       ${bestLine()}
       <button class="btn" id="btn-start" type="button">START</button>
-      <button class="btn sub" id="btn-ranking" type="button">🏆 ランキング</button>
-      <p class="version-pick">いまは<b>${VERSION_LABEL[VERSION]}</b>。今までの版で遊ぶなら<br>
-        <a class="btn sub" id="btn-classic" href="${CLASSIC_PATH}">クラシック（今までの版）で遊ぶ</a></p>
+      <button class="btn sub" id="btn-ranking" type="button">${t("title.ranking")}</button>
+      <a class="btn sub" id="btn-classic" href="./play/classic/index.html">${t("title.classic")}</a>
+      ${this.rankingBox()}
     `);
+    void this.fillRanking();
     el.querySelector("#btn-start")?.addEventListener("click", onStart);
     el.querySelector("#btn-ranking")?.addEventListener("click", () =>
       this.leaderboard(() => this.title(onStart)),
@@ -320,7 +371,8 @@ export class Screens {
 
   /** CR-018 SCR-004 ランキング（この端末の記録・統計ごとの上位 10 件＋通算） */
   leaderboard(onBack: () => void, highlight?: RunRecord, tab: StatKey | "totals" = "round"): void {
-    const tabs = [...STATS.map((s) => [s.key, s.tab] as const), ["totals", "通算"] as const]
+    this.redraw = () => this.leaderboard(onBack, highlight, tab);
+    const tabs = [...STATS.map((s) => [s.key, s.tab] as const), ["totals", t("lb.totals")] as const]
       .map(
         ([k, label]) =>
           `<button class="tab ${k === tab ? "on" : ""}" data-lb="${k}" type="button">${label}</button>`,
@@ -328,13 +380,13 @@ export class Screens {
       .join("");
     let body: string;
     if (tab === "totals") {
-      const t = loadTotals();
+      const tot = loadTotals();
       body = `<table class="lb"><tbody>
-        <tr><th>プレイ回数</th><td>${t.plays.toLocaleString()} 回</td></tr>
-        <tr><th>通算ポイント</th><td>${Math.floor(t.totalScore).toLocaleString()}</td></tr>
-        <tr><th>通算で稼いだお金</th><td class="money-txt">$${Math.floor(t.moneyEarned).toLocaleString()}</td></tr>
-        <tr><th>通算分身ポイント</th><td>${Math.floor(t.cloneScore).toLocaleString()}</td></tr>
-        <tr><th>通算プレイ時間</th><td>${formatSec(t.playSec)}</td></tr>
+        <tr><th>${t("lb.plays")}</th><td>${t("lb.playsVal", { n: tot.plays.toLocaleString() })}</td></tr>
+        <tr><th>${t("lb.totalScore")}</th><td>${Math.floor(tot.totalScore).toLocaleString()}</td></tr>
+        <tr><th>${t("lb.totalMoney")}</th><td class="money-txt">$${Math.floor(tot.moneyEarned).toLocaleString()}</td></tr>
+        <tr><th>${t("lb.totalClone")}</th><td>${Math.floor(tot.cloneScore).toLocaleString()}</td></tr>
+        <tr><th>${t("lb.totalTime")}</th><td>${formatSec(tot.playSec)}</td></tr>
       </tbody></table>`;
     } else {
       const def = STATS.find((s) => s.key === tab) ?? STATS[0];
@@ -351,14 +403,14 @@ export class Screens {
                 <td class="sub">R${r.round}・${d.getMonth() + 1}/${d.getDate()}</td></tr>`;
             })
             .join("")}</tbody></table>`
-        : '<p class="sub">まだ記録がありません。遊ぶとここに載ります</p>';
+        : `<p class="sub">${t("lb.empty")}</p>`;
     }
     const el = this.show(`
-      <h2>🏆 ランキング</h2>
-      <p class="sub" style="font-size:12px">この端末での記録（新バージョン）</p>
+      <h2>${t("lb.title")}</h2>
+      <p class="sub" style="font-size:12px">${t("lb.sub", { version: t(`version.${VERSION}`) })}</p>
       <div class="tabs lb-tabs">${tabs}</div>
       ${body}
-      <button class="btn sub" id="btn-lb-back" type="button">もどる</button>
+      <button class="btn sub" id="btn-lb-back" type="button">${t("lb.back")}</button>
     `);
     for (const b of el.querySelectorAll<HTMLButtonElement>("[data-lb]")) {
       b.addEventListener("click", () =>
@@ -370,6 +422,7 @@ export class Screens {
 
   /** SCR-003 キャラ選択 */
   select(onPick: (id: CharacterId) => void): void {
+    this.redraw = () => this.select(onPick);
     const cards = CHARACTER_IDS.map((id) => {
       const c = CHARACTERS[id];
       return `
@@ -377,10 +430,10 @@ export class Screens {
           <canvas data-portrait="${id}" width="160" height="160"></canvas>
           <div class="nm">${c.name}</div>
           <div class="tt">${c.title}</div>
-          <div class="ds">🐾 ${c.passive}<br>⚡ <b>${c.skillName}</b>: ${c.skillDesc}</div>
+          <div class="ds">${t("select.desc", { passive: c.passive, skill: c.skillName, desc: c.skillDesc })}</div>
         </button>`;
     }).join("");
-    const el = this.show(`<h2>キャラクターを選ぶ</h2>${bestLine()}<div class="select-grid">${cards}</div>`);
+    const el = this.show(`<h2>${t("select.title")}</h2>${bestLine()}<div class="select-grid">${cards}</div>`);
     for (const cv of el.querySelectorAll<HTMLCanvasElement>("canvas[data-portrait]")) {
       const ctx = cv.getContext("2d");
       if (ctx) drawCat(ctx, CHARACTERS[cv.dataset.portrait as CharacterId].palette, "happy", 0.5, 0);
@@ -391,36 +444,40 @@ export class Screens {
   }
 
   roundEnd(r: RoundResult, onNext: () => void, onRetry: () => void): void {
+    this.redraw = () => this.roundEnd(r, onNext, onRetry);
     const run = this.game.run;
     if (r.cleared) {
       const warn =
         run.round + 1 === TIME_LIMIT_FROM_ROUND
-          ? `<p class="bad"><b>⏱ 次のラウンドから制限時間 ${TIME_LIMIT_SEC} 秒！</b></p>`
+          ? `<p class="bad"><b>${t("re.warnLimit", { sec: TIME_LIMIT_SEC })}</b></p>`
           : "";
       const el = this.show(`
         <h2 class="good">ROUND ${run.round} CLEAR!</h2>
         <div class="big-num">${r.score.toLocaleString()}</div>
-        <p>目標 ${r.target.toLocaleString()}</p>
-        <p>クリアボーナス <span class="money-txt">+$${r.reward - r.interest - r.ballBonus}</span>
-         ／ 残りボール <span class="money-txt">+$${r.ballBonus}</span>
-         ／ 利子 <span class="money-txt">+$${r.interest}</span></p>
-        <p>所持金 <span class="money-txt">$${run.money.toLocaleString()}</span></p>
+        <p>${t("re.target", { n: r.target.toLocaleString() })}</p>
+        <p>${t("re.bonusClear", { v: money(`+$${r.reward - r.interest - r.ballBonus}`) })}
+         ${t("re.sep")}${t("re.bonusBalls", { v: money(`+$${r.ballBonus}`) })}
+         ${t("re.sep")}${t("re.bonusInterest", { v: money(`+$${r.interest}`) })}</p>
+        <p>${t("re.money", { v: money(`$${run.money.toLocaleString()}`) })}</p>
         ${warn}
-        <button class="btn" id="btn-shop" type="button">ショップへ</button>
+        <button class="btn" id="btn-shop" type="button">${t("re.toShop")}</button>
       `);
       el.querySelector("#btn-shop")?.addEventListener("click", onNext);
     } else {
       const el = this.show(`
         <h2 class="bad">${r.timeUp ? "TIME UP" : "GAME OVER"}</h2>
-        <p>ラウンド ${run.round} で${r.timeUp ? "時間切れ" : "力尽きた"}…</p>
-        <div class="big-num">到達ラウンド ${run.round}</div>
-        ${r.newRecord ? '<p class="best">🏆 ベスト記録更新！</p>' : bestLine()}
-        <p>スコア ${r.score.toLocaleString()} ／ 目標 ${r.target.toLocaleString()}</p>
+        <p>${t(r.timeUp ? "re.timeUpAt" : "re.dieAt", { n: run.round })}</p>
+        <div class="big-num">${t("re.reached", { n: run.round })}</div>
+        ${r.newRecord ? `<p class="best">${t("re.newBest")}</p>` : bestLine()}
+        <p>${t("re.score", { s: r.score.toLocaleString(), t: r.target.toLocaleString() })}</p>
         ${statsBlock(r)}
         ${objectBlock(run)}
-        <button class="btn" id="btn-retry" type="button">もう一回</button>
-        <button class="btn sub" id="btn-ranking" type="button">🏆 ランキングを見る</button>
+        <button class="btn" id="btn-retry" type="button">${t("re.retry")}</button>
+        <button class="btn sub" id="btn-ranking" type="button">${t("re.viewRanking")}</button>
+        ${this.rankingBox()}
       `);
+      // 新記録は送信が終わってから読む（自分の順位が反映される）
+      window.setTimeout(() => void this.fillRanking(), r.newRecord ? 900 : 0);
       for (const c of el.querySelectorAll<HTMLCanvasElement>("canvas[data-os-kind]")) {
         const ctx = c.getContext("2d");
         if (!ctx) continue;
@@ -465,6 +522,7 @@ export class Screens {
   }
 
   shop(onDone: () => void): void {
+    this.redraw = () => this.shop(onDone);
     const g = this.game;
     const run = g.run;
     if (this.filterRun !== run) {
@@ -473,10 +531,10 @@ export class Screens {
     }
     const tabs = `
       <div class="tabs">
-        <button class="tab ${this.tab === "shop" ? "on" : ""}" data-tab="shop" type="button" title="強化（1 キー）"><kbd class="key-only tab-key">1</kbd>強化</button>
-        <button class="tab ${this.tab === "facility" ? "on" : ""}" data-tab="facility" type="button" title="施設（2 キー）"><kbd class="key-only tab-key">2</kbd>施設</button>
-        <button class="tab ${this.tab === "gem" ? "on" : ""}" data-tab="gem" type="button" title="宝石（3 キー）"><kbd class="key-only tab-key">3</kbd>宝石${run.gems.length ? `<span class="tab-n">${run.gems.length}</span>` : ""}</button>
-        <button class="tab ${this.tab === "skill" ? "on" : ""}" data-tab="skill" type="button" title="スキル（4 キー）"><kbd class="key-only tab-key">4</kbd>スキル</button>
+        <button class="tab ${this.tab === "shop" ? "on" : ""}" data-tab="shop" type="button" title="${t("tabtip.shop")}"><kbd class="key-only tab-key">1</kbd>${t("tab.shop")}</button>
+        <button class="tab ${this.tab === "facility" ? "on" : ""}" data-tab="facility" type="button" title="${t("tabtip.facility")}"><kbd class="key-only tab-key">2</kbd>${t("tab.facility")}</button>
+        <button class="tab ${this.tab === "gem" ? "on" : ""}" data-tab="gem" type="button" title="${t("tabtip.gem")}"><kbd class="key-only tab-key">3</kbd>${t("tab.gem")}${run.gems.length ? `<span class="tab-n">${run.gems.length}</span>` : ""}</button>
+        <button class="tab ${this.tab === "skill" ? "on" : ""}" data-tab="skill" type="button" title="${t("tabtip.skill")}"><kbd class="key-only tab-key">4</kbd>${t("tab.skill")}</button>
       </div>`;
     const body =
       this.tab === "shop"
@@ -487,7 +545,7 @@ export class Screens {
             ? this.gemTab()
             : this.skillTab();
     const nextLimit =
-      run.round + 1 >= TIME_LIMIT_FROM_ROUND ? ` ／ <span class="bad">⏱ ${TIME_LIMIT_SEC} 秒</span>` : "";
+      run.round + 1 >= TIME_LIMIT_FROM_ROUND ? t("shop.limitHtml", { sec: TIME_LIMIT_SEC }) : "";
     // CR-024: リロールはどのタブでも 1 段目の右端（同じ場所）
     const rCost = rerollCost(run.shop.rerolls);
     // CR-028: 購入・宝石の付け外しなどで作り直しても、同じタブならスクロール位置を保つ
@@ -505,11 +563,11 @@ export class Screens {
     }
     const el = this.show(`
       <div class="shop-title"><h2>SHOP</h2>
-        <p class="shop-sub">次 R${run.round + 1} ／ 目標 <b>${targetScore(run.round + 1).toLocaleString()}</b>${nextLimit}</p>
-        <button class="btn reroll-top" id="btn-reroll" type="button" title="商品・宝石枠・追加スキルを引き直す（R キー）" ${run.money < rCost ? "disabled" : ""}><span>🔄 リロール</span><b>$${rCost}</b><kbd class="key-only">R</kbd></button></div>
+        <p class="shop-sub">${t("shop.subHtml", { r: run.round + 1, target: targetScore(run.round + 1).toLocaleString(), limit: nextLimit })}</p>
+        <button class="btn reroll-top" id="btn-reroll" type="button" title="${t("shop.rerollTip")}" ${run.money < rCost ? "disabled" : ""}><span>${t("shop.reroll")}</span><b>$${rCost}</b><kbd class="key-only">R</kbd></button></div>
       <div class="shop-head">
         ${tabs}
-        <div class="wallet"><small>所持金</small><span class="money-txt" id="shop-money">$${run.money.toLocaleString()}</span></div>
+        <div class="wallet"><small>${t("shop.wallet")}</small><span class="money-txt" id="shop-money">$${run.money.toLocaleString()}</span></div>
       </div>
       <div class="shop-body tab-${this.tab}">${body}</div>
     `);
@@ -613,7 +671,7 @@ export class Screens {
       if (res.ok) {
         const got = run.gems[run.gems.length - 1];
         this.selGem = got.id;
-        g.say(got.rank >= 3 ? "wow" : "happy", `${gemName(got)}を手に入れたにゃ！`);
+        g.say(got.rank >= 3 ? "wow" : "happy", t("gem.got", { name: gemName(got) }));
       }
       act(res);
     });
@@ -638,7 +696,7 @@ export class Screens {
           act(res);
         } else {
           sound.play("deny");
-          this.toast("先に宝石袋から宝石を選ぶ");
+          this.toast(t("gem.pickFirst"));
         }
       });
     }
@@ -744,7 +802,7 @@ export class Screens {
         return got;
       },
       select: (o) => {
-        info.innerHTML = o ? this.objInfo(o) : HINT;
+        info.innerHTML = o ? this.objInfo(o) : hint();
       },
     });
     // CR-031: 絞り込みに合わない物は薄く描く
@@ -787,18 +845,18 @@ export class Screens {
   private objInfo(o: ObjectInstance): string {
     const run = this.game.run;
     const def = CATALOG[o.kind];
-    const where = o.slot === STORAGE ? '<span class="tag-store">倉庫</span>' : "";
+    const where = o.slot === STORAGE ? `<span class="tag-store">${t("oi.storage")}</span>` : "";
     const head = `<b class="oi-name">${def.name}</b> <span class="lv">Lv${o.level}</span>${where}`;
     // CR-014: 売却額（売却箱へドラッグで売れる）
     const gems = o.sockets?.length
       ? ` <span class="gem-line">${o.sockets.map((g) => (g ? `<b style="color:${GEMS[g.gem].color}">${GEMS[g.gem].name}${diamonds(g.rank)}</b>` : "○")).join(" ")}</span>`
       : "";
-    const sell = `${gems}<span class="oi-sell">売却 $${sellValue(o).toLocaleString()}</span>`;
+    const sell = `${gems}<span class="oi-sell">${t("oi.sell", { v: `$${sellValue(o).toLocaleString()}` })}</span>`;
     if (o.level >= MAX_LEVEL)
       return `<div class="oi-top">${head}<span class="oi-cost max">MAX</span></div><div class="oi-row"><div class="oi-eff">${def.describe(o.level)}</div>${sell}</div>`;
     const cost = objectUpgradeCost(run, o);
     const cls = run.money >= cost ? "ok" : "ng";
-    return `<div class="oi-top">${head}<span class="oi-cost ${cls}">強化 $${cost.toLocaleString()}</span></div><div class="oi-row"><div class="oi-eff">${diffDescribe(def.describe(o.level), def.describe(o.level + 1))}</div>${sell}</div>`;
+    return `<div class="oi-top">${head}<span class="oi-cost ${cls}">${t("oi.upgrade", { v: `$${cost.toLocaleString()}` })}</span></div><div class="oi-row"><div class="oi-eff">${diffDescribe(def.describe(o.level), def.describe(o.level + 1))}</div>${sell}</div>`;
   }
 
   /** 強化で所持金が変わったとき、ショップ全体を作り直さずに表示だけ更新する */
@@ -835,7 +893,7 @@ export class Screens {
         <div class="item ${it.sold ? "sold" : ""}${legend}" style="border-color:${rk.color}" title="${rk.name} ${CATALOG[it.kind].describe(1)}">
           <div class="item-head"><canvas data-kind="${it.kind}" data-sockets="${n}" width="80" height="80"></canvas>
           <div class="name ${CATALOG[it.kind].name.length > 5 ? "long" : ""}">${wrapName(CATALOG[it.kind].name)}</div></div>
-          <div class="item-tags"><span class="rank-tag" style="background:${rk.color}">${rk.name}</span>${n ? `<span class="sock-tag" style="color:${rk.color}" title="ソケット ${n} 個">●×${n}</span>` : ""}</div>
+          <div class="item-tags"><span class="rank-tag" style="background:${rk.color}">${rk.name}</span>${n ? `<span class="sock-tag" style="color:${rk.color}" title="${t("shop.socketTip", { n })}">●×${n}</span>` : ""}</div>
           <div class="desc">${CATALOG[it.kind].describe(1)}</div>
           <button class="btn price" data-buy="${i}" type="button" ${it.sold || run.money < p ? "disabled" : ""}>
             ${it.sold ? "SOLD" : `$${p}`}
@@ -847,18 +905,18 @@ export class Screens {
     const counts = objectKindCounts(run.objects);
     const kind = effectiveKind(this.filter.kind, counts);
     const autoLabel = kind
-      ? `<span>おまかせ強化</span><b class="auto-kind">${CATALOG[kind].name}</b>`
-      : "<span>おまかせ</span><b>強化</b>";
+      ? `<span>${t("tool.autoKind")}</span><b class="auto-kind">${CATALOG[kind].name}</b>`
+      : `<span>${t("tool.autoA")}</span><b>${t("tool.autoB")}</b>`;
     return `
       <div class="shop-grid">${items}</div>
       <div class="shop-tools">
-        <button class="btn sub tool" id="btn-ball" type="button" ${run.money < ballCost ? "disabled" : ""}><span>ボール+1</span><b>$${ballCost}</b></button>
+        <button class="btn sub tool" id="btn-ball" type="button" ${run.money < ballCost ? "disabled" : ""}><span>${t("tool.ball")}</span><b>$${ballCost}</b></button>
         <button class="btn sub up tool" id="btn-auto-up" type="button">${autoLabel}</button>
-        <button class="btn next" id="btn-next" type="button">次へ ▶</button>
+        <button class="btn next" id="btn-next" type="button">${t("shop.next")}</button>
       </div>
-      ${this.kindChips("up", counts, kind, `<button class="chip toggle ${this.filter.canUp ? "on" : ""}" data-fcanup type="button" title="今のお金で強化できる物だけ">▲ 強化できる</button>`)}
+      ${this.kindChips("up", counts, kind, `<button class="chip toggle ${this.filter.canUp ? "on" : ""}" data-fcanup type="button" title="${t("filter.canUpTip")}">${t("filter.canUp")}</button>`)}
       <div id="editor-box"><canvas id="editor"></canvas></div>
-      <div id="obj-info" class="obj-info">${HINT}</div>`;
+      <div id="obj-info" class="obj-info">${hint()}</div>`;
   }
 
   /** CR-030 / FNC-009: オーバードライブ（自己責任）。ボール上限アップ Lv5 のあとに出る。−／＋で使う段階を下げ・上げ（無料） */
@@ -873,24 +931,24 @@ export class Screens {
     const top = ballCapWith(FACILITY_MAX_LEVEL, OVERDRIVE_MAX_LEVEL);
     const now =
       owned === 0
-        ? `<span class="tag-new">未解放</span> 上限を 100 個ずつ最大 ${top} 個まで`
-        : `使用中 <b class="od-now">OD ${active} / ${owned}</b>（上限 ${cap} 個）`;
+        ? `<span class="tag-new">${t("od.locked")}</span> ${t("od.lockedDescHtml", { top })}`
+        : t("od.nowHtml", { active, owned, cap });
     const stepper =
       owned > 0
         ? `<span class="od-step">
-            <button class="btn sub od-btn" data-od="down" type="button" title="オーバードライブを下げる" ${active <= 0 ? "disabled" : ""}>−</button>
-            <button class="btn sub od-btn" data-od="up" type="button" title="オーバードライブを上げる" ${active >= owned ? "disabled" : ""}>＋</button>
+            <button class="btn sub od-btn" data-od="down" type="button" title="${t("od.down")}" ${active <= 0 ? "disabled" : ""}>−</button>
+            <button class="btn sub od-btn" data-od="up" type="button" title="${t("od.up")}" ${active >= owned ? "disabled" : ""}>＋</button>
           </span>`
         : "";
     return `
       <div class="owned-row od-row">
         <span class="dot" style="background:#ef4444"></span>
-        <span class="grow"><b>オーバードライブ</b> ${pips} <span class="lv">${owned > 0 ? `Lv${owned}` : ""}</span><br>
+        <span class="grow"><b>${t("od.name")}</b> ${pips} <span class="lv">${owned > 0 ? `Lv${owned}` : ""}</span><br>
           <small>${now}</small><br>
-          <small class="od-warn">⚠ 自己責任: 端末によってはカクつき、ゲームがスローになります</small></span>
+          <small class="od-warn">${t("od.warn")}</small></span>
         ${stepper}
         <button class="btn price ${max ? "done" : ""}" id="btn-odbuy" type="button" ${max || run.money < cost ? "disabled" : ""}>
-          ${max ? "MAX" : `<span>${owned > 0 ? "強化" : "解放"}</span><b>$${cost.toLocaleString()}</b>`}
+          ${max ? "MAX" : `<span>${owned > 0 ? t("btn.upgrade") : t("btn.unlock")}</span><b>$${cost.toLocaleString()}</b>`}
         </button>
       </div>`;
   }
@@ -905,7 +963,7 @@ export class Screens {
       const pips = `<span class="pips">${"●".repeat(lv)}<i>${"●".repeat(FACILITY_MAX_LEVEL - lv)}</i></span>`;
       const eff =
         lv === 0
-          ? `<span class="tag-new">未建設</span> ${def.describe(1)}`
+          ? `<span class="tag-new">${t("fac.new")}</span> ${def.describe(1)}`
           : max
             ? def.describe(lv)
             : diffDescribe(def.describe(lv), def.describe(lv + 1));
@@ -915,7 +973,7 @@ export class Screens {
           <span class="grow"><b>${def.name}</b> ${pips} <span class="lv">${lv > 0 ? `Lv${lv}` : ""}</span><br>
             <small>${eff}</small></span>
           <button class="btn price ${max ? "done" : ""}" data-fac="${k}" type="button" ${max || run.money < cost ? "disabled" : ""}>
-            ${max ? "MAX" : `<span>${lv > 0 ? "強化" : "建設"}</span><b>$${cost.toLocaleString()}</b>`}
+            ${max ? "MAX" : `<span>${lv > 0 ? t("btn.upgrade") : t("btn.build")}</span><b>$${cost.toLocaleString()}</b>`}
           </button>
         </div>`;
     }).join("");
@@ -924,25 +982,25 @@ export class Screens {
     const auto = `
       <div class="owned-row">
         <span class="dot" style="background:#67e8f9"></span>
-        <span class="grow"><b>オートフリッパー</b><br>
-          <small>ボールが近づくと自動で弾く。解放後は AUTO ボタン / F キーで ON・OFF</small></span>
+        <span class="grow"><b>${t("auto.flipper.name")}</b><br>
+          <small>${t("auto.flipper.desc")}</small></span>
         <button class="btn price ${run.autoFlipperOwned ? "done" : ""}" id="btn-autobuy" type="button" ${run.autoFlipperOwned || run.money < ap ? "disabled" : ""}>
-          ${run.autoFlipperOwned ? "解放済み" : `<span>解放</span><b>$${ap}</b>`}
+          ${run.autoFlipperOwned ? t("btn.unlocked") : `<span>${t("btn.unlock")}</span><b>$${ap}</b>`}
         </button>
       </div>`;
     const sp = autoSkillPrice(run);
     const autoSkill = `
       <div class="owned-row">
         <span class="dot" style="background:${this.game.character.color}"></span>
-        <span class="grow"><b>オートスキル</b><br>
-          <small>スキルがたまったら自動で発動。解放後は AUTO S ボタン / G キーで ON・OFF</small></span>
+        <span class="grow"><b>${t("auto.skill.name")}</b><br>
+          <small>${t("auto.skill.desc")}</small></span>
         <button class="btn price ${run.autoSkillOwned ? "done" : ""}" id="btn-autoskillbuy" type="button" ${run.autoSkillOwned || run.money < sp ? "disabled" : ""}>
-          ${run.autoSkillOwned ? "解放済み" : `<span>解放</span><b>$${sp}</b>`}
+          ${run.autoSkillOwned ? t("btn.unlocked") : `<span>${t("btn.unlock")}</span><b>$${sp}</b>`}
         </button>
       </div>`;
-    return `<div class="sec-label"><b>施設</b>もたつくボールを上へ戻す設備と、盤上のボール上限</div>
+    return `<div class="sec-label"><b>${t("fac.labelB")}</b>${t("fac.labelRest")}</div>
       <div class="owned">${rows}${od}${auto}${autoSkill}</div>
-      <div class="shop-foot"><span></span><button class="btn" id="btn-next" type="button">次のラウンドへ ▶</button></div>`;
+      <div class="shop-foot"><span></span><button class="btn" id="btn-next" type="button">${t("shop.nextRound")}</button></div>`;
   }
 
   /** CR-016 / FNC-016: 追加スキルの購入・スロット（タップで強化 / 入れ替え）・枠の追加 */
@@ -950,12 +1008,13 @@ export class Screens {
     const run = this.game.run;
     const offer = run.shop.skillOffer;
     const full = run.subSkills.length >= run.skillSlots;
-    let offerRow =
-      '<small style="color:var(--muted)">今回の追加スキルはありません（リロールで入れ替わります）</small>';
+    let offerRow = `<small style="color:var(--muted)">${t("skill.none")}</small>`;
     if (offer) {
       const d = SUB_SKILLS[offer];
       const cost = subSkillPrice(run, offer);
-      const label = this.replacing ? "やめる" : `<span>${full ? "入れ替え" : "買う"}</span><b>$${cost}</b>`;
+      const label = this.replacing
+        ? t("skill.cancel")
+        : `<span>${full ? t("skill.swap") : t("skill.buy")}</span><b>$${cost}</b>`;
       offerRow = `
         <span class="dot" style="background:${d.color}"></span>
         <span class="grow"><b>${d.icon} ${d.name}</b> <span class="lv">NEW</span><br>
@@ -968,10 +1027,10 @@ export class Screens {
       const cost = subSkillUpgradeCost(run, sk);
       const next = max ? "" : ` → ${d.describe(sk.level + 1)}`;
       const btn = this.replacing
-        ? "ここと<br>入れ替え"
+        ? t("skill.swapHereHtml")
         : max
           ? "MAX"
-          : `<span>強化</span><b>$${cost.toLocaleString()}</b>`;
+          : `<span>${t("btn.upgrade")}</span><b>$${cost.toLocaleString()}</b>`;
       const off = !this.replacing && (max || run.money < cost);
       return `
         <div class="owned-row skill-slot${this.replacing ? " replacing" : ""}">
@@ -983,21 +1042,21 @@ export class Screens {
     });
     for (let i = run.subSkills.length; i < run.skillSlots; i++)
       slots.push(
-        '<div class="owned-row skill-slot empty"><span class="grow"><small>空きスロット</small></span></div>',
+        `<div class="owned-row skill-slot empty"><span class="grow"><small>${t("skill.empty")}</small></span></div>`,
       );
     const sp = skillSlotPrice(run);
     const slotBtn =
       sp === null
         ? ""
-        : `<button class="btn price" id="btn-skillslot" type="button" ${run.money < sp ? "disabled" : ""}><span>枠を増やす</span><b>$${sp}</b></button>`;
+        : `<button class="btn price" id="btn-skillslot" type="button" ${run.money < sp ? "disabled" : ""}><span>${t("skill.addSlot")}</span><b>$${sp}</b></button>`;
     const c = this.game.character;
     return `
-      <div class="sec-label skill-label"><b>スキル ${run.subSkills.length}/${run.skillSlots}</b>${this.replacing ? "入れ替える相手を選ぶ（外したスキルは消える）" : `「${c.skillName}」と一緒に発動`}</div>
+      <div class="sec-label skill-label"><b>${t("skill.label", { n: run.subSkills.length, max: run.skillSlots })}</b>${this.replacing ? t("skill.pickReplace") : t("skill.withMain", { skill: c.skillName })}</div>
       <div class="owned" style="max-height:none">
         <div class="owned-row skill-offer">${offerRow}</div>
         ${slots.join("")}
       </div>
-      <div class="shop-foot">${slotBtn || "<span></span>"}<button class="btn" id="btn-next" type="button">次のラウンドへ ▶</button></div>`;
+      <div class="shop-foot">${slotBtn || "<span></span>"}<button class="btn" id="btn-next" type="button">${t("shop.nextRound")}</button></div>`;
   }
 
   /** CR-031: オブジェクトの種類の札の列（「全部」＋持っている種類）＋右端のオン/オフ */
@@ -1013,7 +1072,7 @@ export class Screens {
           `<button class="chip ${on === c.kind ? "on" : ""}" data-fkind="${c.kind}" type="button"><i class="chip-dot" style="background:${CATALOG[c.kind].color}"></i>${CATALOG[c.kind].name} ${c.n}</button>`,
       )
       .join("");
-    return `<div class="filter-row" data-row="${row}"><button class="chip ${on ? "" : "on"}" data-fkind="" type="button">全部</button>${chips}<span class="chip-gap"></span>${toggle}</div>`;
+    return `<div class="filter-row" data-row="${row}"><button class="chip ${on ? "" : "on"}" data-fkind="" type="button">${t("filter.all")}</button>${chips}<span class="chip-gap"></span>${toggle}</div>`;
   }
 
   /** CR-015 / FNC-015: 宝石タブ（宝石枠・ソケット付きオブジェクト・宝石袋） */
@@ -1027,7 +1086,7 @@ export class Screens {
       <div class="owned-row gem-offer ${sg.sold ? "sold" : ""}">
         <canvas data-gem="${sg.gem}" data-rank="${sg.rank}" width="72" height="72" class="gem-ic"></canvas>
         <span class="grow"><b style="color:${GEMS[sg.gem].color}">${gemName(sg)}</b> <span class="rank">${diamonds(sg.rank)}</span><br>
-          <small style="color:var(--muted)">${describeGem(sg)}（リロールで引き直し）</small></span>
+          <small style="color:var(--muted)">${describeGem(sg)}${t("gem.redraw")}</small></span>
         <button class="btn sub" id="btn-gem-buy" type="button" ${sg.sold || run.money < p ? "disabled" : ""}>${sg.sold ? "SOLD" : `$${p}`}</button>
       </div>`;
     }
@@ -1041,13 +1100,13 @@ export class Screens {
           "gem",
           counts,
           effectiveKind(this.filter.kind, counts),
-          `<button class="chip toggle ${this.filter.free ? "on" : ""}" data-ffree type="button" title="空きソケットがある物だけ">○ 空きあり</button>`,
+          `<button class="chip toggle ${this.filter.free ? "on" : ""}" data-ffree type="button" title="${t("filter.freeTip")}">${t("filter.free")}</button>`,
         )
       : "";
     const rows = !holders.length
-      ? '<p class="hint">ソケット（●）付きのオブジェクトはまだない。強化タブの商品で ● の付いた物を探そう。</p>'
+      ? `<p class="hint">${t("gem.noHolders")}</p>`
       : !shown.length
-        ? '<p class="hint">条件に合うオブジェクトはない <button class="chip" data-fclear type="button">全部に戻す</button></p>'
+        ? `<p class="hint">${t("gem.noMatch")} <button class="chip" data-fclear type="button">${t("filter.reset")}</button></p>`
         : shown
             .map((o) => {
               const rk = OBJ_RANKS[rankOf(o.kind, o.sockets?.length ?? 0)];
@@ -1056,11 +1115,13 @@ export class Screens {
                   const label = g
                     ? `<canvas data-gem="${g.gem}" data-rank="${g.rank}" width="48" height="48"></canvas>`
                     : `<span class="empty">${sel ? "＋" : "○"}</span>`;
-                  const tip = g ? `${gemName(g)}: ${describeGem(g)}（タップで外す）` : "空き";
+                  const tip = g
+                    ? t("gem.tipFull", { name: gemName(g), desc: describeGem(g) })
+                    : t("gem.tipEmpty");
                   return `<button class="socket ${g ? "full" : sel ? "ready" : ""}" data-socket="${o.id}:${i}" type="button" title="${tip}">${label}</button>`;
                 })
                 .join("");
-              const where = o.slot === STORAGE ? '<span class="tag-store">倉庫</span>' : "";
+              const where = o.slot === STORAGE ? `<span class="tag-store">${t("oi.storage")}</span>` : "";
               const dim = sel && !hasFreeSocket(o) ? " dim" : "";
               return `
             <div class="owned-row${dim}" data-holder="${o.kind}" style="border-color:${rk.color}">
@@ -1075,7 +1136,7 @@ export class Screens {
     const gKind = effectiveKind(this.filter.gem, gCounts);
     const gemChips = run.gems.length
       ? `<div class="filter-row" data-row="bag">
-          <button class="chip ${gKind ? "" : "on"}" data-fgem="" type="button">全部</button>
+          <button class="chip ${gKind ? "" : "on"}" data-fgem="" type="button">${t("filter.all")}</button>
           ${gCounts.map((c) => `<button class="chip ${gKind === c.kind ? "on" : ""}" data-fgem="${c.kind}" type="button"><i class="chip-dot" style="background:${GEMS[c.kind].color}"></i>${GEMS[c.kind].name} ${c.n}</button>`).join("")}
         </div>`
       : "";
@@ -1088,14 +1149,14 @@ export class Screens {
                 <span class="rank">${diamonds(g.rank)}</span></button>`,
           )
           .join("")
-      : '<span class="hint">宝石袋は空っぽ。上の宝石枠で買うか、宝石トイで拾おう。</span>';
+      : `<span class="hint">${t("gem.bagEmpty")}</span>`;
     const canPut = holders.some((o) => o.sockets?.includes(null));
     const legend = ([1, 2, 3, 4] as GemRank[]).map((r) => `${diamonds(r)}${RANKS[r].name}`).join(" ");
     const info = sel
       ? `<div class="obj-info gem-info"><span class="gi-txt"><b style="color:${GEMS[sel.gem].color}">${gemName(sel)}</b> ${describeGem(sel)}
-          → ${canPut ? "空きソケット（＋）をタップで嵌める" : "空きソケットがない"}</span>
-          <button class="btn sub" id="btn-gem-sell" type="button">売る $${gemSellValue(sel)}</button></div>`
-      : `<div class="obj-info gem-info">宝石を選んで ＋ をタップで嵌める ／ 嵌まった宝石をタップで外す（無料）／ ${legend}</div>`;
+          → ${canPut ? t("gem.canPut") : t("gem.cannotPut")}</span>
+          <button class="btn sub" id="btn-gem-sell" type="button">${t("gem.sell", { v: `$${gemSellValue(sel)}` })}</button></div>`
+      : `<div class="obj-info gem-info">${t("gem.helpHtml", { legend })}</div>`;
     return `
       ${offer}
       ${objChips}
@@ -1103,7 +1164,7 @@ export class Screens {
       ${gemChips}
       <div class="gem-bag">${bag}</div>
       ${info}
-      <div class="shop-foot"><span></span><button class="btn" id="btn-next" type="button">次のラウンドへ ▶</button></div>`;
+      <div class="shop-foot"><span></span><button class="btn" id="btn-next" type="button">${t("shop.nextRound")}</button></div>`;
   }
 
   private toast(msg: string): void {

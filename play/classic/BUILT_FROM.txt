@@ -1,0 +1,1 @@
+186a40c (186a40c) を build-classic.sh で凍結ビルド。手で直さない（CR-017 / ADR-002）
