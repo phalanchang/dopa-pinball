@@ -1964,3 +1964,87 @@ table.lb tr.me {
 .shop-body.tab-gem > .gem-holders > * {
   flex: none;
 }
+
+/* CR-031 絞り込みの札（宝石タブの一覧・宝石袋、強化タブの盤面）。1 行・はみ出す分は横スクロール・選択中は紫 */
+.filter-row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  margin: 4px 0;
+  padding-bottom: 1px;
+  flex: none;
+}
+
+.filter-row::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip.on {
+  background: linear-gradient(135deg, #c026d3, #7c3aed);
+  border-color: transparent;
+  color: #fff;
+}
+
+/* オン/オフは列の右端に貼り付け、種類が多くて横スクロールしても見える */
+.chip.toggle {
+  border-style: dashed;
+  position: sticky;
+  right: 0;
+  background: #2a1d57;
+  box-shadow: -8px 0 8px #1a1238;
+}
+
+.chip.toggle.on {
+  border-style: solid;
+  background: linear-gradient(135deg, #c026d3, #7c3aed);
+}
+
+.chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.chip-gap {
+  flex: 1 0 4px;
+}
+
+.hint .chip {
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+/* 宝石を選んでいる間、空きのない行は薄く */
+.gem-holders .owned-row.dim {
+  opacity: 0.55;
+}
+
+.shop-tools .btn.up .auto-kind {
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}

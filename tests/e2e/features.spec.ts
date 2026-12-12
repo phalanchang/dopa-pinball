@@ -602,3 +602,99 @@ test("CR-029: ショップ表示中は 1〜4 / Q・E キーでタブを切り替
   expect(await page.evaluate(() => window.__pinball.phase)).not.toBe("shop");
   expect(errors).toEqual([]);
 });
+
+test("CR-031: 宝石タブ・強化タブの絞り込み（種類・空きあり・宝石の種類・強化できる）", async ({
+  page,
+  evidence,
+}) => {
+  const errors: string[] = [];
+  await start(page, errors);
+  await pickChar(page);
+  await openShop(page, 500);
+  await page.evaluate(() => {
+    const run = window.__pinball.run;
+    for (const [kind, sockets] of [
+      ["bumper", [null, null]],
+      ["bumper", [{ id: 950, gem: "topaz", rank: 1, spent: 7 }]],
+      ["bomb", [null]],
+      ["coin", [null]],
+    ] as const)
+      run.objects.push({
+        id: run.nextId++,
+        kind,
+        level: 1,
+        slot: -1,
+        spent: 10,
+        sockets: sockets.map((s) => (s ? { ...s } : null)),
+      });
+    run.gems.push(
+      { id: 900, gem: "ruby", rank: 1, spent: 6 },
+      { id: 901, gem: "topaz", rank: 3, spent: 7 },
+      { id: 902, gem: "ruby", rank: 2, spent: 6 },
+    );
+  });
+  for (const vp of [
+    { width: 1100, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(vp);
+    await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+    await page.click("[data-tab='facility']");
+    await page.click("[data-tab='gem']");
+    const holders = page.locator(".gem-holders .owned-row");
+    await expect(holders).toHaveCount(4);
+    // 種類で絞る → 空きありも重ねる
+    await page.click(".filter-row[data-row='gem'] [data-fkind='bumper']");
+    await expect(holders).toHaveCount(2);
+    await page.click("[data-ffree]");
+    await expect(holders).toHaveCount(1);
+    // 宝石袋: ランクの高い順・種類で絞る
+    const bag = page.locator(".gem-bag .bag-gem");
+    await expect(bag).toHaveCount(3);
+    expect(await bag.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.bag))).toEqual([
+      "901",
+      "902",
+      "900",
+    ]);
+    await page.click("[data-fgem='ruby']");
+    await expect(bag).toHaveCount(2);
+    await evidence.capture(`CR-031 宝石タブ絞り込み ${vp.width}x${vp.height}`);
+    // 札の列は 1 行で、宝石袋・次へは枠の中
+    const box = await page.evaluate(() => {
+      const r = (s: string) => (document.querySelector(s) as HTMLElement).getBoundingClientRect();
+      return { card: r(".shop-card").bottom, next: r("#btn-next").bottom, chip: r(".filter-row").height };
+    });
+    expect(box.next).toBeLessThanOrEqual(box.card + 1);
+    expect(box.chip).toBeLessThan(34);
+    // 強化タブ: 種類は共通（バンパーが選ばれている）。スクロールは出ない
+    await page.click("[data-tab='shop']");
+    await expect(page.locator(".filter-row[data-row='up'] .chip.on")).toContainText("バンパー");
+    await expect(page.locator("#btn-auto-up")).toContainText("バンパー");
+    const noScroll = await page.evaluate(() => {
+      const b = document.querySelector(".shop-body") as HTMLElement;
+      return b.scrollHeight <= b.clientHeight + 1;
+    });
+    expect(noScroll, `${vp.width}: 強化タブでスクロールが出た`).toBe(true);
+    await evidence.capture(`CR-031 強化タブ絞り込み ${vp.width}x${vp.height}`);
+    // 元に戻す
+    await page.click(".filter-row[data-row='up'] [data-fkind='']");
+    await page.click("[data-tab='gem']");
+    await page.click("[data-ffree]");
+    await page.click("[data-fgem='']");
+  }
+  // おまかせ強化は絞り込み中の種類だけを強化する
+  await page.click("[data-tab='shop']");
+  await page.click(".filter-row[data-row='up'] [data-fkind='bomb']");
+  const lv = () =>
+    page.evaluate(() =>
+      window.__pinball.run.objects.map((o: { kind: string; level: number }) => `${o.kind}:${o.level}`),
+    );
+  const before = await lv();
+  await page.click("#btn-auto-up");
+  await page.waitForTimeout(1500);
+  const after = await lv();
+  const changed = after.filter((v: string, i: number) => v !== before[i]);
+  expect(changed.length).toBeGreaterThan(0);
+  expect(changed.every((v: string) => v.startsWith("bomb:"))).toBe(true);
+  expect(errors).toEqual([]);
+});

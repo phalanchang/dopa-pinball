@@ -18,12 +18,29 @@
 <main class="content">
 <article>
 <h1 id="tsk-232-cr-031-e2e">TSK-232: CR-031 の検証（単体・E2E・プレビュー）</h1>
-<details class="meta-card task-card"><summary><div class="meta-badges"><span class="badge prio-must">Must</span><span class="badge st-todo">未着手</span><span class="badge size">サイズ S</span></div><span class="meta-more">詳細 ▾</span></summary><dl class="meta-grid"><div class="meta-row"><dt>ポイント</dt><dd><span class="pt">3</span>（Must × S）</dd></div><div class="meta-row"><dt>期間（予定）</dt><dd>—</dd></div><div class="meta-row"><dt>着手日時</dt><dd>—</dd></div><div class="meta-row"><dt>完了日時</dt><dd>—</dd></div><div class="meta-row"><dt>タグ</dt><dd><span class="tag">CR-031</span><span class="tag">F8</span></dd></div><div class="meta-row"><dt>親</dt><dd>—</dd></div><div class="meta-row"><dt>依存</dt><dd><a href="TSK-230.html">TSK-230</a>, <a href="TSK-231.html">TSK-231</a></dd></div><div class="meta-row"><dt>関連成果物</dt><dd><a href="../requirements/REQ-015.html">REQ-015</a>, <a href="../requirements/REQ-021.html">REQ-021</a>, <a href="../design/SCR-002.html">SCR-002</a></dd></div></dl></details>
+<details class="meta-card task-card"><summary><div class="meta-badges"><span class="badge prio-must">Must</span><span class="badge st-doing">着手中</span><span class="badge size">サイズ S</span></div><span class="meta-more">詳細 ▾</span></summary><dl class="meta-grid"><div class="meta-row"><dt>ポイント</dt><dd><span class="pt">3</span>（Must × S）</dd></div><div class="meta-row"><dt>期間（予定）</dt><dd>—</dd></div><div class="meta-row"><dt>着手日時</dt><dd>2026-12-12</dd></div><div class="meta-row"><dt>完了日時</dt><dd>—</dd></div><div class="meta-row"><dt>タグ</dt><dd><span class="tag">CR-031</span><span class="tag">F8</span></dd></div><div class="meta-row"><dt>親</dt><dd>—</dd></div><div class="meta-row"><dt>依存</dt><dd><a href="TSK-230.html">TSK-230</a>, <a href="TSK-231.html">TSK-231</a></dd></div><div class="meta-row"><dt>関連成果物</dt><dd><a href="../requirements/REQ-015.html">REQ-015</a>, <a href="../requirements/REQ-021.html">REQ-021</a>, <a href="../design/SCR-002.html">SCR-002</a></dd></div></dl></details><div class="task-elapsed"><div class="te-label" id="te-label">着手からの経過</div><div class="te-bar"><div class="te-fill" id="te-fill"></div></div></div>
 <ul>
 <li>単体: 絞り込みの判定（種類・空きあり・強化できる）、袋の並び順</li>
 <li>E2E: 宝石タブで札を押すと一覧・袋が絞られる、強化タブと種類が共通、強化タブで札を押してもスクロールが出ない（PC・スマホ幅）</li>
 <li><code>pnpm captures</code> 撮り直し、プレビュー（Pages）で確認 → ユーザーの実機確認</li>
-</ul>
+</ul><script>
+(function(){
+  var sd=new Date("2026-12-12T00:00:00");
+  var due=null;
+  var today=new Date(); today.setHours(0,0,0,0);
+  var days=Math.round((today-sd)/86400000);
+  var lbl=document.getElementById('te-label');
+  lbl.textContent='着手から '+days+' 日経過';
+  if(due){
+    var span=Math.max(Math.round((due-sd)/86400000),1);
+    var p=Math.min(Math.max(days/span*100,0),100);
+    document.getElementById('te-fill').style.width=p.toFixed(1)+'%';
+    if(days>span) lbl.textContent+='（予定 '+span+' 日を超過）';
+  } else {
+    document.getElementById('te-fill').style.width='100%';
+  }
+})();
+</script>
 </article>
 </main>
 <script>/* テーマ切替 UI（記憶=localStorage docTheme / 未知値は既定へ）*/
