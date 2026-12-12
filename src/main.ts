@@ -75,10 +75,11 @@ window.addEventListener("keydown", (e) => {
     if (!e.repeat) game.toggleAuto();
   } else if (e.code === "KeyG") {
     if (!e.repeat) game.toggleAutoSkill();
-  } else if (e.code === "KeyR" && game.phase === "shop") {
-    // CR-027 / SCR-002 #13: ショップ表示中だけ R でリロール（Ctrl+R などの再読み込みは横取りしない・押しっぱなしは 1 回）
+  } else if (game.phase === "shop" && screens.isShopKey(e.code)) {
+    // CR-027 / CR-029 / SCR-002 #13・#14: ショップ表示中だけ R リロール・1〜4 / Q・E でタブ切替
+    // （Ctrl+R などブラウザの操作は横取りしない・押しっぱなしは 1 回）
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (!e.repeat) screens.shortcutReroll();
+    if (!e.repeat) screens.shopShortcut(e.code);
   } else if (LAUNCH.has(e.code)) {
     if (game.phase === "title" && !e.repeat) {
       startGame();

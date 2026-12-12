@@ -559,3 +559,46 @@ test("CR-028: 宝石タブは一覧だけスクロールし、宝石袋は下に
   }
   expect(errors).toEqual([]);
 });
+
+test("CR-029: ショップ表示中は 1〜4 / Q・E キーでタブを切り替えられる", async ({ page, evidence }) => {
+  const errors: string[] = [];
+  await start(page, errors);
+  await pickChar(page);
+  await openShop(page, 5000);
+  const on = page.locator(".tabs .tab.on");
+  await expect(on).toHaveAttribute("data-tab", "shop");
+  await expect(page.locator("[data-tab='gem'] .tab-key")).toHaveText("3");
+  // 数字キーで直接
+  for (const [key, tab] of [
+    ["Digit2", "facility"],
+    ["Digit3", "gem"],
+    ["Digit4", "skill"],
+    ["Numpad1", "shop"],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect(on).toHaveAttribute("data-tab", tab);
+  }
+  // Q / E で左右（端で折り返す）
+  await page.keyboard.press("KeyQ");
+  await expect(on).toHaveAttribute("data-tab", "skill");
+  await page.keyboard.press("KeyE");
+  await expect(on).toHaveAttribute("data-tab", "shop");
+  await page.keyboard.press("KeyE");
+  await expect(on).toHaveAttribute("data-tab", "facility");
+  await evidence.capture("CR-029 E キーで施設タブ");
+  // オートリピート・修飾キー付きは無視
+  await page.evaluate(() => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyE", key: "e", repeat: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "Digit4", key: "4", ctrlKey: true }));
+  });
+  await expect(on).toHaveAttribute("data-tab", "facility");
+  // R のリロールも引き続き効く（CR-027）
+  const before = await page.evaluate(() => window.__pinball.run.shop.rerolls);
+  await page.keyboard.press("KeyR");
+  expect(await page.evaluate(() => window.__pinball.run.shop.rerolls)).toBe(before + 1);
+  // ショップを出たら数字キーは何もしない
+  await page.click("#btn-next");
+  await page.keyboard.press("Digit3");
+  expect(await page.evaluate(() => window.__pinball.phase)).not.toBe("shop");
+  expect(errors).toEqual([]);
+});
