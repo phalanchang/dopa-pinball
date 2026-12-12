@@ -103,7 +103,7 @@ test("REQ-011/012: 施設の建設とオートフリッパーの解放", async (
     ...window.__pinball.run.facilities,
     auto: window.__pinball.run.autoFlipperOwned,
   }));
-  expect(r).toEqual({ lift: 1, fan: 1, kicker: 1, auto: true });
+  expect(r).toEqual({ lift: 1, fan: 1, kicker: 1, ballcap: 0, auto: true });
   await evidence.capture("施設を建設・オート解放");
   await page.click("#btn-next");
   await expect(page.locator("#auto-state")).toHaveText("ON");

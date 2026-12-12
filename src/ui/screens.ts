@@ -481,7 +481,7 @@ export class Screens {
     // CR-024: リロールはどのタブでも 1 段目の右端（同じ場所）
     const rCost = rerollCost(run.shop.rerolls);
     // CR-028: 購入・宝石の付け外しなどで作り直しても、同じタブならスクロール位置を保つ
-    const scrollers = [".shop-body", ".gem-holders"];
+    const scrollers = [".shop-body", ".gem-holders", ".tab-facility > .owned"];
     const sameTab = this.overlay.querySelector(`.shop-body.tab-${this.tab}`) !== null;
     const kept = sameTab
       ? scrollers.map((s) => this.overlay.querySelector<HTMLElement>(s)?.scrollTop ?? 0)
@@ -887,8 +887,8 @@ export class Screens {
           ${run.autoSkillOwned ? "解放済み" : `<span>解放</span><b>$${sp}</b>`}
         </button>
       </div>`;
-    return `<div class="sec-label"><b>施設</b>盤面の決まった場所に建ち、もたつくボールを上へ戻す</div>
-      <div class="owned" style="max-height:none">${rows}${auto}${autoSkill}</div>
+    return `<div class="sec-label"><b>施設</b>もたつくボールを上へ戻す設備と、盤上のボール上限</div>
+      <div class="owned">${rows}${auto}${autoSkill}</div>
       <div class="shop-foot"><span></span><button class="btn" id="btn-next" type="button">次のラウンドへ ▶</button></div>`;
   }
 

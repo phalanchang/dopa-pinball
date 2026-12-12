@@ -1,7 +1,14 @@
 // CR-001〜007 の機能テスト
 import { describe, expect, it } from "vitest";
 import { luckyChance } from "../../src/game/catalog";
-import { KICKER_POS, LIFT_EXIT, facilityCost } from "../../src/game/facilities";
+import {
+  BASE_BALL_CAP,
+  FACILITY_MAX_LEVEL,
+  KICKER_POS,
+  LIFT_EXIT,
+  ballCapOf,
+  facilityCost,
+} from "../../src/game/facilities";
 import { Game } from "../../src/game/game";
 import { makeRng } from "../../src/game/rng";
 import { SAFETY_MAX_BALLS, TIME_LIMIT_SEC, interest, timeLimit } from "../../src/game/rules";
@@ -302,7 +309,7 @@ describe("CR-007 制限時間（REQ-014）", () => {
 });
 
 describe("CR-001 ボール上限の撤廃（REQ-008）", () => {
-  it("6 個を超えて分裂し、安全弁（300 個）で止まる", () => {
+  it("6 個を超えて分裂し、施設なしでは上限 200 個で止まる（CR-030）", () => {
     const g = quiet();
     g.newGame("kuro");
     const split = g.run.objects[0];
@@ -313,7 +320,32 @@ describe("CR-001 ボール上限の撤廃（REQ-008）", () => {
       g.time += 1;
       g.activate(split.id, null, 0);
     }
-    expect(g.world.balls.length).toBe(SAFETY_MAX_BALLS);
+    expect(g.world.balls.length).toBe(BASE_BALL_CAP);
+  });
+
+  it("CR-030: ボール上限アップ Lv で 100 個ずつ増え、Lv5 で 700 個（安全弁）", () => {
+    expect([0, 1, 2, 3, 4, 5].map(ballCapOf)).toEqual([200, 300, 400, 500, 600, 700]);
+    expect(ballCapOf(FACILITY_MAX_LEVEL)).toBe(SAFETY_MAX_BALLS);
+    const g = quiet();
+    g.newGame("kuro");
+    g.run.facilities.ballcap = 5;
+    const split = g.run.objects[0];
+    split.kind = "split";
+    split.level = 30;
+    g.syncColliders();
+    for (let i = 0; i < 900; i++) {
+      g.time += 1;
+      g.activate(split.id, null, 0);
+    }
+    expect(g.world.balls.length).toBe(700);
+  });
+
+  it("CR-030: ボール上限アップは施設タブで建設・強化できる（$20 × 1.8^Lv）", () => {
+    const s = newRun(20);
+    s.money = 10_000;
+    expect(facilityCost("ballcap", 0)).toBe(20);
+    expect(buyFacility(s, "ballcap").ok).toBe(true);
+    expect(s.facilities.ballcap).toBe(1);
   });
 
   it("300 個でも 1 フレームの物理計算が軽い（目安 < 16ms）", () => {

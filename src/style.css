@@ -2048,3 +2048,20 @@ table.lb tr.me {
   text-overflow: ellipsis;
   max-width: 100%;
 }
+
+/* CR-030: 施設が 4 つになり狭い画面で枠に収まらないので、施設タブも一覧だけスクロールし「次へ」は下に固定 */
+.shop-body.tab-facility {
+  overflow: hidden;
+}
+
+.shop-body.tab-facility > .owned {
+  max-height: none;
+  flex: 1 1 0;
+  min-height: 60px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.shop-body.tab-facility > .owned > * {
+  flex: none;
+}
