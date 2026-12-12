@@ -385,14 +385,17 @@ export class Screens {
             : this.skillTab();
     const nextLimit =
       run.round + 1 >= TIME_LIMIT_FROM_ROUND ? ` ／ <span class="bad">⏱ ${TIME_LIMIT_SEC} 秒</span>` : "";
+    // CR-024: リロールはどのタブでも 1 段目の右端（同じ場所）
+    const rCost = rerollCost(run.shop.rerolls);
     const el = this.show(`
       <div class="shop-title"><h2>SHOP</h2>
-        <p class="shop-sub">次 R${run.round + 1} ／ 目標 <b>${targetScore(run.round + 1).toLocaleString()}</b>${nextLimit}</p></div>
+        <p class="shop-sub">次 R${run.round + 1} ／ 目標 <b>${targetScore(run.round + 1).toLocaleString()}</b>${nextLimit}</p>
+        <button class="btn reroll-top" id="btn-reroll" type="button" title="商品・宝石枠・追加スキルを引き直す" ${run.money < rCost ? "disabled" : ""}><span>🔄 リロール</span><b>$${rCost}</b></button></div>
       <div class="shop-head">
         ${tabs}
         <div class="wallet"><small>所持金</small><span class="money-txt" id="shop-money">$${run.money.toLocaleString()}</span></div>
       </div>
-      ${body}
+      <div class="shop-body tab-${this.tab}">${body}</div>
     `);
     el.querySelector(".card")?.classList.add("shop-card");
     // ショップ中は使わないスキル・AUTO ボタンの段まで板を広げ、盤面を大きく映す（CR-012）
@@ -574,18 +577,12 @@ export class Screens {
         info.innerHTML = o ? this.objInfo(o) : HINT;
       },
     });
-    // 1 画面に収まる高さを計算して盤面を合わせる（スクロールさせない）。
-    // 1 回目で概算し、2 回目で余り・はみ出しを詰める
-    const card = box.closest<HTMLElement>(".card");
-    const avail = () => this.overlay.clientHeight - 32;
+    // 1 画面に収まる大きさに盤面を合わせる（スクロールさせない）。
+    // CR-024: 枠はどのタブでも画面の高さいっぱいに固定。盤面の箱（#editor-box）が残りの高さを受け持つので、その大きさに合わせる
     const fit = () => {
       if (!cv.isConnected) return;
-      let maxH = Math.max(160, avail() - (card ? card.offsetHeight - box.offsetHeight : 0) - 2);
+      const maxH = Math.max(160, box.clientHeight);
       editor.fit(box.clientWidth, maxH);
-      if (card) {
-        maxH = Math.max(160, maxH + (avail() - card.offsetHeight) - 2);
-        editor.fit(box.clientWidth, maxH);
-      }
       cv.dataset.maxh = String(maxH);
     };
     fit();
@@ -671,11 +668,9 @@ export class Screens {
       })
       .join("");
     const ballCost = extraBallPrice(run);
-    const rCost = rerollCost(run.shop.rerolls);
     return `
       <div class="shop-grid">${items}</div>
       <div class="shop-tools">
-        <button class="btn sub tool" id="btn-reroll" type="button" ${run.money < rCost ? "disabled" : ""}><span>リロール</span><b>$${rCost}</b></button>
         <button class="btn sub tool" id="btn-ball" type="button" ${run.money < ballCost ? "disabled" : ""}><span>ボール+1</span><b>$${ballCost}</b></button>
         <button class="btn sub up tool" id="btn-auto-up" type="button"><span>おまかせ</span><b>強化</b></button>
         <button class="btn next" id="btn-next" type="button">次へ ▶</button>

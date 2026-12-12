@@ -287,6 +287,12 @@ test("画面キャプチャ集", async ({ page }, info) => {
     await page.mouse.up();
   }
 
+  // ---- ショップ: 宝石・スキルタブ（CR-024: どのタブでも枠の大きさとリロールの位置が同じ）。番号がずれないよう最後に撮る ----
+  await page.click("[data-tab='gem']");
+  await shot(page, P, "shop-gem", "宝石タブ", "枠の大きさ・リロールの位置は強化タブと同じ（CR-024）");
+  await page.click("[data-tab='skill']");
+  await shot(page, P, "shop-skill", "スキルタブ", "枠の大きさ・リロールの位置は強化タブと同じ（CR-024）");
+
   // ---- 一覧ページ ----
   writeFileSync(join(OUT, P, "shots.json"), `${JSON.stringify(shots, null, 1)}\n`);
   writeIndex();
