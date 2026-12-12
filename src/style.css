@@ -1453,12 +1453,6 @@ kbd {
   line-height: 14px;
 }
 
-.item .sockets {
-  margin-left: 3px;
-  font-size: 10px;
-  letter-spacing: -1px;
-}
-
 .item.legend {
   box-shadow: 0 0 10px rgba(251, 191, 36, 0.55);
   animation: legend-glow 1.6s ease-in-out infinite alternate;
@@ -1672,4 +1666,69 @@ table.lb tr.me {
   color: var(--money);
   font-weight: 900;
   font-size: 13px;
+}
+
+/* CR-022: 商品カードの名前は省略しない＋ランク・ソケット数のタグ行 */
+.shop-card .item .name,
+.shop-card .item .name.long {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.1;
+}
+
+/* 長い名前は区切りのよい所（コイン／バンパー）でだけ折り返す */
+.shop-card .item .name .nm {
+  display: inline-block;
+}
+
+.item-tags {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.rank-tag {
+  color: #1e1b4b;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.sock-tag {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.shop-card .item.sold .item-tags {
+  opacity: 0.35;
+}
+
+/* CR-022: タグ行を足したぶん、効果欄は 2 行ぶんの高さに（3 行の説明＝ラッキー7 のときだけ伸びる）。盤面エディタを小さくしない */
+@media (max-width: 819px) {
+  .shop-card .item .desc {
+    height: auto;
+    min-height: 2.5em;
+  }
+}
+
+/* CR-022: PC（1 行レイアウト）ではタグ行も左の列。長い名前は 1 行のまま */
+@media (min-width: 820px) {
+  .shop-card .item .item-tags {
+    grid-column: 1;
+  }
+
+  .shop-card .item .btn {
+    grid-row: 1 / span 3;
+  }
+
+  .shop-card .item .name.long {
+    white-space: nowrap;
+  }
 }
