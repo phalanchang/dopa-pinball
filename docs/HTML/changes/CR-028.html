@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CR-028: 宝石タブの「売る」ボタンを必ず見えるようにする</title>
+<title>CR-028: 宝石タブを使いやすくする（売るボタン・スクロール位置・宝石袋の固定）</title>
 <script>/* テーマを描画前適用（チラつき防止 / FNC-001）*/(function(){try{var t=localStorage.getItem("docTheme");if(t&&t!=="default"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}})();</script><link rel="stylesheet" href="../style.css">
 </head>
 <body>
@@ -17,27 +17,34 @@
 </nav>
 <main class="content">
 <article>
-<h1 id="cr-028">CR-028: 宝石タブの「売る」ボタンを必ず見えるようにする</h1>
+<h1 id="cr-028">CR-028: 宝石タブを使いやすくする（売るボタン・スクロール位置・宝石袋の固定）</h1>
 <aside class="cr-detail"><div class="cr-detail-lbl">工程（今どこ）</div><div class="cr-pipe"><span class="cr-step pend">⬜ F2 要件</span><span class="cr-arw">→</span><span class="cr-step pend">⬜ F7 製造</span><span class="cr-arw">→</span><span class="cr-step pend">⬜ F8 検証</span><span class="cr-arw">→</span><span class="cr-step pend">🏁 完了</span></div></aside>
 <h2 id="_1">背景 / これで何をしたいか</h2>
 <p>「宝石の説明の下に何かボタンがあるように見えるけど、画面から見えないです。」（phalanchang, 2026-12-12・PC のスクショ / GitHub Issue #36）</p>
+<p>同じ日の追加要望:<br />
+- 「宝石の付け外しをした時に、一番上までスクロール自動でされちゃうの嫌だな。これ止めてもらいたいです。」<br />
+- 「宝石の画面は下の宝石のストックは常に表示しておいて、で、上の対象のオブジェクトだけスクロールで動くようにしてもらいたいです。」</p>
 <h2 id="_2">原因</h2>
 <ul>
 <li>宝石タブの情報行は強化タブと同じ <code>.obj-info</code>（高さ 44px 固定・<code>overflow: hidden</code>）を使っている</li>
 <li>宝石を選ぶと「名前・効果 → 嵌め方」の後ろに「売る $n」ボタンが並ぶが、説明が長いとボタンが次の行へ折り返し、44px の外に出て上端だけ見える（E2E で再現: ボタン下端 420px ＞ 情報行下端 408px）</li>
 <li>CR-024（枠固定）とは別の原因（「次のラウンドへ」の段に隠れているのではない）</li>
+<li>付け外し・購入のたびにショップ全体を作り直す（<code>shop()</code>）ので、スクロール位置が 0 に戻る</li>
+<li>宝石タブは中身全体（<code>.shop-body</code>）が 1 つでスクロールするので、オブジェクトが多いと宝石袋が画面外に出る</li>
 </ul>
 <h2 id="scr-002-14fnc-015">直し方（SCR-002 #14・FNC-015 を更新）</h2>
 <ul>
 <li>宝石タブの情報行（<code>.obj-info.gem-info</code>）だけ高さ固定をやめる（最低 44px・中身に合わせて伸びる）</li>
 <li>説明文（<code>.gi-txt</code>）は左で折り返し、「売る」ボタンは右端に固定（折り返さない）</li>
 <li>強化タブの情報行（高さ 2 行固定＝盤面エディタの大きさが変わらない）はそのまま</li>
+<li><strong>宝石タブはオブジェクト一覧（<code>.gem-holders</code>）だけスクロール</strong>: 宝石枠は上、宝石袋・説明・「次のラウンドへ」は下に固定（<code>.shop-body.tab-gem</code> はスクロールしない）</li>
+<li><strong>スクロール位置を保つ</strong>: <code>shop()</code> で作り直す前に <code>.shop-body</code>・<code>.gem-holders</code> の <code>scrollTop</code> を覚え、同じタブなら作り直した後に戻す（タブを替えたときは先頭から）</li>
 </ul>
 <h2 id="cr">工程（このCRの通り道）</h2>
 <ul>
 <li class="task"><span class="ac-check checked" aria-hidden="true"></span><span class="task-text">F4 設計: SCR-002・FNC-015 更新</span></li>
 <li class="task"><span class="ac-check checked" aria-hidden="true"></span><span class="task-text">F7 製造: <code>src/ui/screens.ts</code>・<code>src/style.css</code>（TSK-200）</span></li>
-<li class="task"><span class="ac-check" aria-hidden="true"></span><span class="task-text">F8 検証: E2E（売るボタンが情報行からはみ出さない）・captures ＋ プレビュー（TSK-201）</span></li>
+<li class="task"><span class="ac-check" aria-hidden="true"></span><span class="task-text">F8 検証: E2E（売るボタンが情報行からはみ出さない／一覧だけスクロール・付け外しで位置が戻らない）・captures ＋ プレビュー（TSK-201）</span></li>
 </ul>
 <h2 id="_3">生成した成果物（リンク）</h2>
 <ul>

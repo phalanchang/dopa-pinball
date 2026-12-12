@@ -22,6 +22,9 @@
 <ul>
 <li><code>src/ui/screens.ts</code> <code>gemTab()</code>: 選択中の宝石の説明を <code>span.gi-txt</code> で包む</li>
 <li><code>src/style.css</code>: <code>.shop-card .obj-info.gem-info</code> を高さ auto（最低 44px）・横 flex、<code>.gi-txt</code> は flex:1、ボタンは flex:none・折り返さない</li>
+<li><code>shop()</code>: 作り直す前後で <code>.shop-body</code>・<code>.gem-holders</code> の <code>scrollTop</code> を保つ（同じタブのとき）</li>
+<li><code>src/style.css</code>: <code>.shop-body.tab-gem</code> はスクロールせず、<code>.gem-holders</code> が残りの高さでスクロール</li>
+<li>E2E（CR-028）: オブジェクト 12 個で一覧だけスクロール、宝石袋・売る・次へが枠内、下までスクロールして付け外ししても上に戻らない（PC・スマホ幅）</li>
 <li>E2E（REQ-021）: 「売る」ボタンの下端・右端が情報行の内側にあること</li>
 </ul>
 </article>
