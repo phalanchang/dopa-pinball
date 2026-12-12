@@ -884,8 +884,8 @@ export class Screens {
     const canPut = holders.some((o) => o.sockets?.includes(null));
     const legend = ([1, 2, 3, 4] as GemRank[]).map((r) => `${diamonds(r)}${RANKS[r].name}`).join(" ");
     const info = sel
-      ? `<div class="obj-info gem-info"><b style="color:${GEMS[sel.gem].color}">${gemName(sel)}</b> ${describeGem(sel)}
-          → ${canPut ? "空きソケット（＋）をタップで嵌める" : "空きソケットがない"}
+      ? `<div class="obj-info gem-info"><span class="gi-txt"><b style="color:${GEMS[sel.gem].color}">${gemName(sel)}</b> ${describeGem(sel)}
+          → ${canPut ? "空きソケット（＋）をタップで嵌める" : "空きソケットがない"}</span>
           <button class="btn sub" id="btn-gem-sell" type="button">売る $${gemSellValue(sel)}</button></div>`
       : `<div class="obj-info gem-info">宝石を選んで ＋ をタップで嵌める ／ 嵌まった宝石をタップで外す（無料）／ ${legend}</div>`;
     return `

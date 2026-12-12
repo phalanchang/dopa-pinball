@@ -1907,3 +1907,24 @@ table.lb tr.me {
   min-width: 44px;
   text-align: right;
 }
+
+/* ---- CR-028: 宝石タブの情報行は高さ固定（44px・はみ出しは隠す）をやめ、「売る」ボタンを右端に必ず見せる ---- */
+.shop-card .obj-info.gem-info {
+  height: auto;
+  min-height: 44px;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gem-info .gi-txt {
+  flex: 1;
+  min-width: 0;
+}
+
+.shop-card .gem-info .btn {
+  flex: none;
+  margin: 0;
+  white-space: nowrap;
+}

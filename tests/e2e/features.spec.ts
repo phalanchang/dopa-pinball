@@ -387,6 +387,14 @@ test("REQ-021: ソケット付き商品・宝石を買って嵌める・外す�
     const run = window.__pinball.run;
     return { before: run.money, value: Math.floor(run.gems[0].spent * 0.7) };
   });
+  // CR-028: 「売る」ボタンが情報行からはみ出して隠れていない（PC 幅）
+  const clip = await page.evaluate(() => {
+    const b = (document.getElementById("btn-gem-sell") as HTMLElement).getBoundingClientRect();
+    const i = (document.querySelector(".gem-info") as HTMLElement).getBoundingClientRect();
+    return { btnBottom: b.bottom, infoBottom: i.bottom, btnRight: b.right, infoRight: i.right };
+  });
+  expect(clip.btnBottom).toBeLessThanOrEqual(clip.infoBottom + 1);
+  expect(clip.btnRight).toBeLessThanOrEqual(clip.infoRight + 1);
   await page.click("#btn-gem-sell");
   const after = await page.evaluate(() => window.__pinball.run.money);
   expect(after - before).toBe(value);
