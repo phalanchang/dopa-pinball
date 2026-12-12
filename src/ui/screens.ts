@@ -436,6 +436,12 @@ export class Screens {
       run.round + 1 >= TIME_LIMIT_FROM_ROUND ? ` ／ <span class="bad">⏱ ${TIME_LIMIT_SEC} 秒</span>` : "";
     // CR-024: リロールはどのタブでも 1 段目の右端（同じ場所）
     const rCost = rerollCost(run.shop.rerolls);
+    // CR-028: 購入・宝石の付け外しなどで作り直しても、同じタブならスクロール位置を保つ
+    const scrollers = [".shop-body", ".gem-holders"];
+    const sameTab = this.overlay.querySelector(`.shop-body.tab-${this.tab}`) !== null;
+    const kept = sameTab
+      ? scrollers.map((s) => this.overlay.querySelector<HTMLElement>(s)?.scrollTop ?? 0)
+      : [];
     const el = this.show(`
       <div class="shop-title"><h2>SHOP</h2>
         <p class="shop-sub">次 R${run.round + 1} ／ 目標 <b>${targetScore(run.round + 1).toLocaleString()}</b>${nextLimit}</p>
@@ -451,6 +457,10 @@ export class Screens {
     this.overlay.classList.add("shop-mode");
     const lift = $("board").getBoundingClientRect().top - $("actions").getBoundingClientRect().top;
     this.overlay.style.top = `${-Math.max(0, Math.round(lift))}px`;
+    scrollers.forEach((s, i) => {
+      const box = el.querySelector<HTMLElement>(s);
+      if (box && kept[i]) box.scrollTop = kept[i];
+    });
     for (const t of el.querySelectorAll<HTMLButtonElement>("[data-tab]")) {
       t.addEventListener("click", () => {
         this.tab = t.dataset.tab as ShopTab;
@@ -884,8 +894,8 @@ export class Screens {
     const canPut = holders.some((o) => o.sockets?.includes(null));
     const legend = ([1, 2, 3, 4] as GemRank[]).map((r) => `${diamonds(r)}${RANKS[r].name}`).join(" ");
     const info = sel
-      ? `<div class="obj-info gem-info"><b style="color:${GEMS[sel.gem].color}">${gemName(sel)}</b> ${describeGem(sel)}
-          → ${canPut ? "空きソケット（＋）をタップで嵌める" : "空きソケットがない"}
+      ? `<div class="obj-info gem-info"><span class="gi-txt"><b style="color:${GEMS[sel.gem].color}">${gemName(sel)}</b> ${describeGem(sel)}
+          → ${canPut ? "空きソケット（＋）をタップで嵌める" : "空きソケットがない"}</span>
           <button class="btn sub" id="btn-gem-sell" type="button">売る $${gemSellValue(sel)}</button></div>`
       : `<div class="obj-info gem-info">宝石を選んで ＋ をタップで嵌める ／ 嵌まった宝石をタップで外す（無料）／ ${legend}</div>`;
     return `

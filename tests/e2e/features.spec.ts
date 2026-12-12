@@ -387,6 +387,14 @@ test("REQ-021: ソケット付き商品・宝石を買って嵌める・外す�
     const run = window.__pinball.run;
     return { before: run.money, value: Math.floor(run.gems[0].spent * 0.7) };
   });
+  // CR-028: 「売る」ボタンが情報行からはみ出して隠れていない（PC 幅）
+  const clip = await page.evaluate(() => {
+    const b = (document.getElementById("btn-gem-sell") as HTMLElement).getBoundingClientRect();
+    const i = (document.querySelector(".gem-info") as HTMLElement).getBoundingClientRect();
+    return { btnBottom: b.bottom, infoBottom: i.bottom, btnRight: b.right, infoRight: i.right };
+  });
+  expect(clip.btnBottom).toBeLessThanOrEqual(clip.infoBottom + 1);
+  expect(clip.btnRight).toBeLessThanOrEqual(clip.infoRight + 1);
   await page.click("#btn-gem-sell");
   const after = await page.evaluate(() => window.__pinball.run.money);
   expect(after - before).toBe(value);
@@ -481,5 +489,73 @@ test("CR-027: ショップ表示中は R キーでリロールできる（リピ
   await expect(page.locator("#btn-reroll")).toBeDisabled();
   await page.keyboard.press("KeyR");
   expect(await rerolls()).toBe(before + 2);
+  expect(errors).toEqual([]);
+});
+
+test("CR-028: 宝石タブは一覧だけスクロールし、宝石袋は下に固定。付け外ししてもスクロール位置が戻らない", async ({
+  page,
+  evidence,
+}) => {
+  const errors: string[] = [];
+  await start(page, errors);
+  await pickChar(page);
+  await openShop(page, 500);
+  // ソケット付きオブジェクト 12 個（倉庫）と宝石 6 個
+  await page.evaluate(() => {
+    const run = window.__pinball.run;
+    for (let i = 0; i < 12; i++)
+      run.objects.push({
+        id: run.nextId++,
+        kind: "bumper",
+        level: 1,
+        slot: -1,
+        spent: 10,
+        sockets: [null, null],
+      });
+    for (let i = 0; i < 6; i++) run.gems.push({ id: 900 + i, gem: "ruby", rank: 2, spent: 20 });
+  });
+  for (const vp of [
+    { width: 1100, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(vp);
+    await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+    await page.click("[data-tab='facility']");
+    await page.click("[data-tab='gem']");
+    await page.click(".bag-gem");
+    const box = await page.evaluate(() => {
+      const r = (s: string) => (document.querySelector(s) as HTMLElement).getBoundingClientRect();
+      const h = document.querySelector(".gem-holders") as HTMLElement;
+      return {
+        card: r(".shop-card").bottom,
+        bag: r(".gem-bag").bottom,
+        sell: r("#btn-gem-sell").bottom,
+        next: r("#btn-next").bottom,
+        scrollable: h.scrollHeight > h.clientHeight,
+        bodyScroll: (document.querySelector(".shop-body") as HTMLElement).scrollTop,
+      };
+    });
+    // 宝石袋・売る・次へは枠の中に見えていて、スクロールするのは一覧だけ
+    expect(box.scrollable, `${vp.width}: 一覧がスクロールしない`).toBe(true);
+    expect(box.sell).toBeLessThanOrEqual(box.card);
+    expect(box.next).toBeLessThanOrEqual(box.card);
+    expect(box.bag).toBeLessThanOrEqual(box.card);
+    expect(box.bodyScroll).toBe(0);
+    // 一覧を下までスクロールして、一番下のオブジェクトに嵌める → 外す
+    const top = await page.evaluate(() => {
+      const h = document.querySelector(".gem-holders") as HTMLElement;
+      h.scrollTop = h.scrollHeight;
+      return h.scrollTop;
+    });
+    expect(top).toBeGreaterThan(0);
+    // 下の情報行の高さが変わると「一番下」の位置が数 px ずれるので、上に戻っていないことを見る
+    const scrollTop = () =>
+      page.evaluate(() => (document.querySelector(".gem-holders") as HTMLElement).scrollTop);
+    await page.locator(".gem-holders .socket").last().click();
+    expect(await scrollTop()).toBeGreaterThan(top - 40);
+    await page.locator(".gem-holders .socket").last().click();
+    expect(await scrollTop()).toBeGreaterThan(top - 40);
+    await evidence.capture(`CR-028 宝石タブ ${vp.width}x${vp.height}`);
+  }
   expect(errors).toEqual([]);
 });
