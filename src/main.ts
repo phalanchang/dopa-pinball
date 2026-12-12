@@ -92,9 +92,13 @@ window.addEventListener("keyup", (e) => {
 });
 
 // ---- 入力: タッチ / マウス（盤面の左右半分でフリッパー、待機中は長押しで発射） ----
+// CR-023: canvas ではなく盤面エリア #board 全体で受ける（縦長画面で canvas の左右に出る余白を叩いても効くように）
 const pointerAction = new Map<number, "L" | "R" | "launch">();
-canvas.addEventListener("pointerdown", (e) => {
-  if (game.phase !== "play") return;
+/** ボタン・入力欄など、押下（click）を残す要素か */
+const isControl = (t: EventTarget | null): boolean =>
+  t instanceof Element && t.closest("button, a, input, select, textarea, label") !== null;
+board.addEventListener("pointerdown", (e) => {
+  if (game.phase !== "play" || isControl(e.target)) return;
   sound.unlock();
   let action: "L" | "R" | "launch";
   if (game.world.plungerBall() && game.world.balls.length === 1) {
@@ -106,7 +110,7 @@ canvas.addEventListener("pointerdown", (e) => {
     game.setFlipper(action, true);
   }
   pointerAction.set(e.pointerId, action);
-  canvas.setPointerCapture(e.pointerId);
+  board.setPointerCapture(e.pointerId);
   e.preventDefault();
 });
 const pointerUp = (e: PointerEvent) => {
@@ -116,17 +120,33 @@ const pointerUp = (e: PointerEvent) => {
   if (action === "launch") game.chargeRelease();
   else game.setFlipper(action, false);
 };
-canvas.addEventListener("pointerup", pointerUp);
-canvas.addEventListener("pointercancel", pointerUp);
+board.addEventListener("pointerup", pointerUp);
+board.addEventListener("pointercancel", pointerUp);
 board.addEventListener("contextmenu", (e) => e.preventDefault());
 
 // ---- CR-019 / FNC-022: iOS Safari のダブルタップ拡大・ピンチ拡大を止める ----
 // キャンバス（盤面・配置エディタ）への素早い 2 連タップは拡大に使われるので touchstart を止める（入力は Pointer Events なので影響なし）。
 // ボタンの touchend は止めない（2 回目の押下が消え、ショップの連続購入・強化が効かなくなる）。ボタン側は CSS の touch-action で止める。
+// CR-023: プレイ中の盤面エリア（canvas の外の余白も）は touchstart / touchend ごと止める。
+// さらに画面のどこでも、ボタン以外への素早い 2 回目の touchend を止める（iOS は touch-action だけでは連打の拡大を止めきれない）
+const blockOnBoard = (e: TouchEvent): boolean =>
+  e.target instanceof HTMLCanvasElement ||
+  (game.phase === "play" && e.target instanceof Node && board.contains(e.target) && !isControl(e.target));
 document.addEventListener(
   "touchstart",
   (e) => {
-    if (e.target instanceof HTMLCanvasElement) e.preventDefault();
+    if (blockOnBoard(e)) e.preventDefault();
+  },
+  { passive: false },
+);
+let lastTouchEnd = 0;
+document.addEventListener(
+  "touchend",
+  (e) => {
+    const now = e.timeStamp;
+    const quick = now - lastTouchEnd < 350;
+    lastTouchEnd = now;
+    if (blockOnBoard(e) || (quick && !isControl(e.target))) e.preventDefault();
   },
   { passive: false },
 );
