@@ -2065,3 +2065,30 @@ table.lb tr.me {
 .shop-body.tab-facility > .owned > * {
   flex: none;
 }
+
+/* CR-030 オーバードライブ（自己責任） */
+.shop-card .owned-row.od-row {
+  border-color: rgba(239, 68, 68, 0.6);
+  background: #2a1530;
+}
+
+.od-row .od-warn {
+  color: #fca5a5 !important;
+}
+
+.od-row .od-now {
+  color: #fca5a5;
+}
+
+.od-step {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.shop-card .owned-row .od-btn {
+  min-width: 34px;
+  padding: 6px 0;
+  font-size: 16px;
+  font-weight: 900;
+}

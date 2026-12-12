@@ -2,7 +2,14 @@
 import { sound } from "../audio/audio";
 import { CATALOG, MAX_LEVEL, type ObjectInstance, type ObjectKind } from "../game/catalog";
 import { CHARACTERS, CHARACTER_IDS, type CharacterId } from "../game/characters";
-import { FACILITIES, FACILITY_KINDS, FACILITY_MAX_LEVEL, type FacilityKind } from "../game/facilities";
+import {
+  FACILITIES,
+  FACILITY_KINDS,
+  FACILITY_MAX_LEVEL,
+  type FacilityKind,
+  OVERDRIVE_MAX_LEVEL,
+  ballCapWith,
+} from "../game/facilities";
 import type { Game, RoundResult } from "../game/game";
 import {
   GEMS,
@@ -36,6 +43,7 @@ import {
   buyFacility,
   buyGem,
   buyItem,
+  buyOverdrive,
   buySkillSlot,
   buySubSkill,
   extraBallPrice,
@@ -43,10 +51,12 @@ import {
   gemSellValue,
   itemPrice,
   objectUpgradeCost,
+  overdrivePrice,
   reroll,
   sellGem,
   sellObject,
   sellValue,
+  setOverdrive,
   shopGemPrice,
   skillSlotPrice,
   socketGem,
@@ -653,6 +663,14 @@ export class Screens {
     for (const b of el.querySelectorAll<HTMLButtonElement>("[data-fac]")) {
       b.addEventListener("click", () => act(buyFacility(run, b.dataset.fac as FacilityKind)));
     }
+    // CR-030 オーバードライブ
+    el.querySelector("#btn-odbuy")?.addEventListener("click", () => act(buyOverdrive(run)));
+    for (const b of el.querySelectorAll<HTMLButtonElement>("[data-od]")) {
+      b.addEventListener("click", () => {
+        setOverdrive(run, run.overdrive.active + (b.dataset.od === "up" ? 1 : -1));
+        this.shop(onDone);
+      });
+    }
     // CR-016 スキルスロット
     el.querySelector("#btn-skillbuy")?.addEventListener("click", () => {
       if (run.subSkills.length >= run.skillSlots) {
@@ -843,6 +861,40 @@ export class Screens {
       <div id="obj-info" class="obj-info">${HINT}</div>`;
   }
 
+  /** CR-030 / FNC-009: オーバードライブ（自己責任）。ボール上限アップ Lv5 のあとに出る。−／＋で使う段階を下げ・上げ（無料） */
+  private overdriveRow(): string {
+    const run = this.game.run;
+    if (run.facilities.ballcap < FACILITY_MAX_LEVEL) return "";
+    const { owned, active } = run.overdrive;
+    const max = owned >= OVERDRIVE_MAX_LEVEL;
+    const cost = overdrivePrice(run);
+    const pips = `<span class="pips">${"●".repeat(owned)}<i>${"●".repeat(OVERDRIVE_MAX_LEVEL - owned)}</i></span>`;
+    const cap = ballCapWith(run.facilities.ballcap, active);
+    const top = ballCapWith(FACILITY_MAX_LEVEL, OVERDRIVE_MAX_LEVEL);
+    const now =
+      owned === 0
+        ? `<span class="tag-new">未解放</span> 上限を 100 個ずつ最大 ${top} 個まで`
+        : `使用中 <b class="od-now">OD ${active} / ${owned}</b>（上限 ${cap} 個）`;
+    const stepper =
+      owned > 0
+        ? `<span class="od-step">
+            <button class="btn sub od-btn" data-od="down" type="button" title="オーバードライブを下げる" ${active <= 0 ? "disabled" : ""}>−</button>
+            <button class="btn sub od-btn" data-od="up" type="button" title="オーバードライブを上げる" ${active >= owned ? "disabled" : ""}>＋</button>
+          </span>`
+        : "";
+    return `
+      <div class="owned-row od-row">
+        <span class="dot" style="background:#ef4444"></span>
+        <span class="grow"><b>オーバードライブ</b> ${pips} <span class="lv">${owned > 0 ? `Lv${owned}` : ""}</span><br>
+          <small>${now}</small><br>
+          <small class="od-warn">⚠ 自己責任: 端末によってはカクつき、ゲームがスローになります</small></span>
+        ${stepper}
+        <button class="btn price ${max ? "done" : ""}" id="btn-odbuy" type="button" ${max || run.money < cost ? "disabled" : ""}>
+          ${max ? "MAX" : `<span>${owned > 0 ? "強化" : "解放"}</span><b>$${cost.toLocaleString()}</b>`}
+        </button>
+      </div>`;
+  }
+
   private facilityTab(): string {
     const run = this.game.run;
     const rows = FACILITY_KINDS.map((k) => {
@@ -868,6 +920,7 @@ export class Screens {
         </div>`;
     }).join("");
     const ap = autoFlipperPrice(run);
+    const od = this.overdriveRow();
     const auto = `
       <div class="owned-row">
         <span class="dot" style="background:#67e8f9"></span>
@@ -888,7 +941,7 @@ export class Screens {
         </button>
       </div>`;
     return `<div class="sec-label"><b>施設</b>もたつくボールを上へ戻す設備と、盤上のボール上限</div>
-      <div class="owned">${rows}${auto}${autoSkill}</div>
+      <div class="owned">${rows}${od}${auto}${autoSkill}</div>
       <div class="shop-foot"><span></span><button class="btn" id="btn-next" type="button">次のラウンドへ ▶</button></div>`;
   }
 
