@@ -70,7 +70,11 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 type ShopTab = "shop" | "facility" | "gem" | "skill";
 
 const diamonds = (rank: GemRank) => "◆".repeat(rank);
-const socketDots = (n: number) => "●".repeat(n);
+/** CR-022: 商品名は省略しない。6 文字以上は 3 文字目の後で折り返す（コイン／バンパー） */
+const wrapName = (name: string) =>
+  name.length > 5
+    ? `<span class="nm">${name.slice(0, 3)}</span><span class="nm">${name.slice(3)}</span>`
+    : name;
 
 const HINT =
   '<div class="oi-hint"><span class="up-mark">▲</span>＝今のお金で強化できる　タップ＝強化／長押し＝連続強化<br>ドラッグ＝付け替え（倉庫へ＝外す／売却箱へ＝ 7 割で売却）</div>';
@@ -657,7 +661,8 @@ export class Screens {
         return `
         <div class="item ${it.sold ? "sold" : ""}${legend}" style="border-color:${rk.color}" title="${rk.name} ${CATALOG[it.kind].describe(1)}">
           <div class="item-head"><canvas data-kind="${it.kind}" data-sockets="${n}" width="80" height="80"></canvas>
-          <div class="name ${CATALOG[it.kind].name.length > 5 ? "long" : ""}">${CATALOG[it.kind].name}${n ? `<span class="sockets" style="color:${rk.color}">${socketDots(n)}</span>` : ""}</div></div>
+          <div class="name ${CATALOG[it.kind].name.length > 5 ? "long" : ""}">${wrapName(CATALOG[it.kind].name)}</div></div>
+          <div class="item-tags"><span class="rank-tag" style="background:${rk.color}">${rk.name}</span>${n ? `<span class="sock-tag" style="color:${rk.color}" title="ソケット ${n} 個">●×${n}</span>` : ""}</div>
           <div class="desc">${CATALOG[it.kind].describe(1)}</div>
           <button class="btn price" data-buy="${i}" type="button" ${it.sold || run.money < p ? "disabled" : ""}>
             ${it.sold ? "SOLD" : `$${p}`}
