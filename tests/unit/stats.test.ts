@@ -5,11 +5,13 @@ import {
   MAX_RUNS,
   RANK_SIZE,
   type RunRecord,
+  addObjectStat,
   addRun,
   addTotals,
   emptyStats,
   emptyTotals,
   formatSec,
+  objectRanking,
   ranking,
 } from "../../src/game/stats";
 import { World } from "../../src/physics/world";
@@ -102,5 +104,40 @@ describe("CR-018 集計（FNC-020）", () => {
     expect(r?.record?.round).toBe(1);
     expect(r?.record?.bestRoundScore).toBe(g.run.score);
     expect(r?.record?.cloneScore).toBe(st.cloneScore);
+  });
+});
+
+describe("CR-026 オブジェクト別成績（FNC-020 / DAT-007）", () => {
+  it("種類ごとに合算し、ポイント → 回数 → お金の順に並ぶ", () => {
+    const s = {};
+    addObjectStat(s, "peg", 10, 0);
+    addObjectStat(s, "peg", 10, 0);
+    addObjectStat(s, "bumper", 50, 0);
+    addObjectStat(s, "coin", 0, 3);
+    addObjectStat(s, "mult", 0, 0);
+    addObjectStat(s, "mult", 0, 0);
+    const r = objectRanking(s);
+    expect(r.map((x) => x.kind)).toEqual(["bumper", "peg", "mult", "coin"]);
+    expect(r[1]).toMatchObject({ points: 20, hits: 2, money: 0 });
+  });
+
+  it("activate の発動が種類別に入り、合計が獲得ポイントと合う。倉庫・待ち時間中は数えない", () => {
+    const g = new Game({ hud() {}, mascot() {}, roundEnd() {} });
+    g.newGame("mike");
+    expect(g.run.objStats).toEqual({});
+    const coin = g.run.objects.find((o) => o.kind === "coin");
+    const bumper = g.run.objects.find((o) => o.kind === "bumper");
+    if (!coin || !bumper) throw new Error("no start objects");
+    g.activate(coin.id, null, 0);
+    g.activate(bumper.id, null, 0);
+    g.activate(bumper.id, null, 0); // 待ち時間中なので発動しない
+    const st = g.run.objStats;
+    expect(st.bumper?.hits).toBe(1);
+    expect(st.coin?.hits).toBe(1);
+    expect(st.coin?.money).toBeGreaterThan(0);
+    const sum = objectRanking(st).reduce((a, x) => a + x.points, 0);
+    expect(sum).toBe(g.run.totalScore);
+    g.newGame("mike");
+    expect(g.run.objStats).toEqual({});
   });
 });

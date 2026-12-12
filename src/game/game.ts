@@ -49,7 +49,7 @@ import {
   startNextRound,
   target,
 } from "./state";
-import { type Ranks, type RunRecord, saveRun } from "./stats";
+import { type Ranks, type RunRecord, addObjectStat, saveRun } from "./stats";
 import { SLOTS } from "./table";
 // ゲーム進行の中枢。物理イベント → 効果（FNC-002）→ 演出（FNC-005）/ 音（FNC-006）/ ラウンド判定（FNC-003）
 // ＋ スキル（FNC-011）/ オートフリッパー（FNC-010）/ 施設（FNC-009）/ 制限時間（REQ-014）
@@ -611,6 +611,8 @@ export class Game {
       this.fx.burst(pos.x, pos.y, "#facc15", 6 + Math.min(20, out.money * 3), 300, 3, 600);
       this.listener.hud();
     }
+    // CR-026 / FNC-020: 発動したオブジェクトの種類ごとに点・回数・お金
+    addObjectStat(this.run.objStats, o.kind, pts, out.money);
     const lite = this.world.balls.length > 60;
     this.fx.burst(pos.x, pos.y, def.color, Math.min(lite ? 10 : 40, 8 + pts / 8), 200 + Math.min(300, pts));
     if (!lite) this.fx.ring(pos.x, pos.y, def.color, def.radius + 18 + Math.min(40, pts / 10));

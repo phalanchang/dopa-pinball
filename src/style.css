@@ -1816,3 +1816,82 @@ table.lb tr.me {
   color: #8e89ab;
   background: #2b2740;
 }
+
+/* CR-026 SCR-004 ゲームオーバーのオブジェクト別成績 */
+.obj-stats {
+  margin: 6px 0 8px;
+  text-align: left;
+}
+
+.obj-stats .os-title {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.obj-stats ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.os-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px 0 2px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  overflow: hidden;
+  font-size: 12px;
+}
+
+/* 1 位を 100% とした割合バー（種類の色） */
+.os-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--os-w);
+  background: var(--os-color);
+  opacity: 0.22;
+}
+
+.os-row > * {
+  position: relative;
+}
+
+.os-row canvas {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.os-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.os-pts {
+  font-size: 13px;
+  min-width: 64px;
+  text-align: right;
+}
+
+.os-hits {
+  color: var(--muted);
+  min-width: 60px;
+  text-align: right;
+}
+
+.os-money {
+  color: #facc15;
+  min-width: 44px;
+  text-align: right;
+}
