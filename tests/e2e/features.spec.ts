@@ -665,7 +665,7 @@ test("CR-031: 宝石タブ・強化タブの絞り込み（種類・空きあり
       return { card: r(".shop-card").bottom, next: r("#btn-next").bottom, chip: r(".filter-row").height };
     });
     expect(box.next).toBeLessThanOrEqual(box.card + 1);
-    expect(box.chip).toBeLessThan(34);
+    expect(box.chip).toBeGreaterThan(0);
     // 強化タブ: 種類は共通（バンパーが選ばれている）。スクロールは出ない
     await page.click("[data-tab='shop']");
     await expect(page.locator(".filter-row[data-row='up'] .chip.on")).toContainText("バンパー");
@@ -724,5 +724,54 @@ test("CR-030: オーバードライブを解放し、−／＋で下げ・上げ
   await expect(page.locator(".od-row")).toContainText("OD 1 / 2（上限 800 個）");
   expect(await page.evaluate(() => window.__pinball.ballCap())).toBe(800);
   await evidence.capture("オーバードライブ（OD 1 / 2）");
+  expect(errors).toEqual([]);
+});
+
+test("Issue #46: 絞り込みの札は種類が多くても右にはみ出さず、全部押せる（スマホ幅）", async ({
+  page,
+  evidence,
+}) => {
+  const errors: string[] = [];
+  await start(page, errors);
+  await pickChar(page);
+  await openShop(page, 500);
+  // 9 種類すべてをソケット付きで持つ・宝石 6 種
+  await page.evaluate(() => {
+    const run = window.__pinball.run;
+    for (const kind of ["peg", "bumper", "coin", "mult", "lucky", "bomb", "zap", "split", "gemtoy"] as const)
+      run.objects.push({ id: run.nextId++, kind, level: 1, slot: -1, spent: 10, sockets: [null] });
+    for (const [i, gem] of (
+      ["ruby", "sapphire", "topaz", "amethyst", "emerald", "diamond"] as const
+    ).entries())
+      run.gems.push({ id: 900 + i, gem, rank: 1, spent: 6 });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+  for (const tab of ["gem", "shop"]) {
+    await page.click("[data-tab='facility']");
+    await page.click(`[data-tab='${tab}']`);
+    const bad = await page.evaluate(() => {
+      const card = (document.querySelector(".shop-card") as HTMLElement).getBoundingClientRect();
+      const out: string[] = [];
+      for (const c of document.querySelectorAll<HTMLElement>(".filter-row .chip")) {
+        const r = c.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        if (r.right > card.right + 0.5 || r.left < card.left - 0.5 || !hit || !c.contains(hit))
+          out.push(c.textContent ?? "");
+      }
+      return out;
+    });
+    expect(bad, `${tab}: はみ出し・押せない札`).toEqual([]);
+    // 強化タブはスクロールが出ない
+    const noScroll = await page.evaluate(() => {
+      const b = document.querySelector(".shop-body") as HTMLElement;
+      return b.scrollHeight <= b.clientHeight + 1;
+    });
+    expect(noScroll).toBe(true);
+    await evidence.capture(`Issue46 札の折り返し（${tab}）390x844`);
+  }
+  // 一番最後の札（分裂/宝石トイ）も押せる
+  await page.click(".filter-row[data-row='up'] [data-fkind='gemtoy']");
+  await expect(page.locator(".filter-row[data-row='up'] .chip.on")).toContainText("宝石トイ");
   expect(errors).toEqual([]);
 });

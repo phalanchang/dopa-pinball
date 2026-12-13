@@ -1965,21 +1965,15 @@ table.lb tr.me {
   flex: none;
 }
 
-/* CR-031 絞り込みの札（宝石タブの一覧・宝石袋、強化タブの盤面）。1 行・はみ出す分は横スクロール・選択中は紫 */
+/* CR-031 絞り込みの札（宝石タブの一覧・宝石袋、強化タブの盤面）。選択中は紫。
+   Issue #46: 横スクロールだと右にはみ出した札が選べないので、折り返して全部見せる */
 .filter-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   align-items: center;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
   margin: 4px 0;
-  padding-bottom: 1px;
   flex: none;
-}
-
-.filter-row::-webkit-scrollbar {
-  display: none;
 }
 
 .chip {
@@ -1988,7 +1982,7 @@ table.lb tr.me {
   align-items: center;
   gap: 4px;
   height: 26px;
-  padding: 0 9px;
+  padding: 0 8px;
   border-radius: 13px;
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.06);
@@ -2007,13 +2001,10 @@ table.lb tr.me {
   color: #fff;
 }
 
-/* オン/オフは列の右端に貼り付け、種類が多くて横スクロールしても見える */
+/* オン/オフは最後の行の右端 */
 .chip.toggle {
   border-style: dashed;
-  position: sticky;
-  right: 0;
-  background: #2a1d57;
-  box-shadow: -8px 0 8px #1a1238;
+  margin-left: auto;
 }
 
 .chip.toggle.on {
@@ -2029,7 +2020,7 @@ table.lb tr.me {
 }
 
 .chip-gap {
-  flex: 1 0 4px;
+  display: none;
 }
 
 .hint .chip {

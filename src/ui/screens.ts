@@ -554,13 +554,6 @@ export class Screens {
     const kept = sameTab
       ? scrollers.map((s) => this.overlay.querySelector<HTMLElement>(s)?.scrollTop ?? 0)
       : [];
-    // CR-031: 札の列の横スクロールも保つ
-    const keptLeft = new Map<string, number>();
-    if (sameTab) {
-      for (const r of this.overlay.querySelectorAll<HTMLElement>(".filter-row[data-row]")) {
-        keptLeft.set(r.dataset.row ?? "", r.scrollLeft);
-      }
-    }
     const el = this.show(`
       <div class="shop-title"><h2>SHOP</h2>
         <p class="shop-sub">${t("shop.subHtml", { r: run.round + 1, target: targetScore(run.round + 1).toLocaleString(), limit: nextLimit })}</p>
@@ -580,10 +573,6 @@ export class Screens {
       const box = el.querySelector<HTMLElement>(s);
       if (box && kept[i]) box.scrollTop = kept[i];
     });
-    for (const r of el.querySelectorAll<HTMLElement>(".filter-row[data-row]")) {
-      const left = keptLeft.get(r.dataset.row ?? "");
-      if (left) r.scrollLeft = left;
-    }
     // CR-031: 絞り込みの札
     const refilter = (change: (f: ShopFilter) => void) => {
       change(this.filter);
