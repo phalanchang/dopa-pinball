@@ -89,12 +89,32 @@ function devEntry() {
   };
 }
 
+/**
+ * CR-032: 通常のビルド（Cloudflare Pages・本番 Workers）は `/` で開けるよう、`dist/app.html` を `dist/index.html` にもコピーする。
+ * Palcade 用ビルド（PALCADE_BUILD=1）は scripts/build-palcade.mjs が最上部の index.html を作るので使わない
+ */
+function standaloneIndex() {
+  let outDir = "dist";
+  return {
+    name: "standalone-index",
+    apply: "build" as const,
+    configResolved(config: { build: { outDir: string } }) {
+      outDir = config.build.outDir;
+    },
+    closeBundle() {
+      const app = resolve(process.cwd(), outDir, "app.html");
+      if (existsSync(app)) cpSync(app, resolve(process.cwd(), outDir, "index.html"));
+    },
+  };
+}
+
 // PALCADE_BUILD=1（scripts/build-palcade.mjs）: 配信ページ用のビルド。クラシック版の同梱はしない（Palcade では動かない）
 const palcadeBuild = Boolean(process.env.PALCADE_BUILD);
 
 export default defineConfig({
   base: "./",
-  plugins: [heroines(), devEntry(), publishDocs(), ...(palcadeBuild ? [] : [bundleClassic()])],
+  define: { __PALCADE_BUILD__: JSON.stringify(palcadeBuild) },
+  plugins: [heroines(), devEntry(), publishDocs(), ...(palcadeBuild ? [] : [bundleClassic(), standaloneIndex()])],
   build: { target: "es2022", rollupOptions: { input: resolve(process.cwd(), "app.html") } },
   test: {
     include: [process.env.SIM ? "tests/sim/**/*.test.ts" : "tests/unit/**/*.test.ts"],

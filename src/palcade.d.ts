@@ -24,3 +24,6 @@ interface PalcadeApi {
   };
 }
 declare const Palcade: { init(opts?: { startScreen?: boolean }): Promise<PalcadeApi> };
+
+/** Palcade 用ビルド（PALCADE_BUILD=1）なら true。vite.config.ts の define で入る（CR-032） */
+declare const __PALCADE_BUILD__: boolean;

@@ -9,7 +9,7 @@ const cache = new Map<string, unknown>();
 let api: SaveApi | null = null;
 
 /** Palcade の保存に使えるキー（英数字と - _ だけにする） */
-const norm = (key: string): string => key.replace(/[^\w-]/g, "_");
+export const norm = (key: string): string => key.replace(/[^\w-]/g, "_");
 
 export async function initStorage(
   save: SaveApi,
