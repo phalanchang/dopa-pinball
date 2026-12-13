@@ -9,16 +9,20 @@ import { installText, t } from "./i18n";
 import { en, ja } from "./messages";
 import { installRanking, submitRank } from "./ranking";
 import { Renderer } from "./render/renderer";
+import { initPalcade } from "./standalone";
 import { initStorage } from "./storage";
 import { Mascot, loadHeroine } from "./ui/mascot";
 import { Screens } from "./ui/screens";
 
 // ---- Palcade: 起動・言語・保存 ----
-const palcade = await Palcade.init({ startScreen: true });
+// CR-032: Palcade の外（Pages・本番 Workers・開発サーバー）では代わり（src/standalone.ts）で動く
+const SAVE_KEYS = [BEST_KEY, RUNS_KEY, TOTALS_KEY, TIP_KEY];
+const { api: palcade, host: palcadeHost } = await initPalcade(SAVE_KEYS);
 const text = await palcade.i18n.create({ messages: { ja, en } });
 installText(text);
-await initStorage(palcade.gameservice.save, [BEST_KEY, RUNS_KEY, TOTALS_KEY, TIP_KEY]);
-installRanking(palcade.gameservice.scores, palcade.gameservice.save, palcade.player.id);
+await initStorage(palcade.gameservice.save, SAVE_KEYS);
+// みんなのランキングは Palcade の中だけ（外では「取れない」表示）
+if (palcadeHost) installRanking(palcade.gameservice.scores, palcade.gameservice.save, palcade.player.id);
 const analytics = palcade.world.analytics;
 
 const langBtn = document.getElementById("lang") as HTMLButtonElement;
@@ -282,5 +286,5 @@ analytics.logOnboardingFunnelStep(1, "Loaded");
 
 // ---- E2E / デバッグ用フック（?debug のときだけ） ----
 if (new URLSearchParams(location.search).has("debug")) {
-  Object.assign(window, { __pinball: game, __slots: SLOTS, __sound: sound });
+  Object.assign(window, { __pinball: game, __slots: SLOTS, __sound: sound, __palcadeHost: palcadeHost });
 }

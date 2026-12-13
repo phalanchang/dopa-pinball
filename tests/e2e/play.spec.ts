@@ -106,7 +106,7 @@ test("REQ-024: ゲームオーバーで記録 → ランキングに載る（CR-
   const errors: string[] = [];
   await start(page, errors);
   await page.click("#btn-ranking");
-  await expect(page.locator(".card h2")).toContainText("ランキング");
+  await expect(page.locator(".card h2")).toContainText("この端末の記録");
   await expect(page.locator(".card")).toContainText("まだ記録がありません");
   await page.click("#btn-lb-back");
   await pickChar(page);
@@ -164,5 +164,23 @@ test("CR-017 タイトルからクラシック（今までの版）を選べる"
   const link = page.locator("#btn-classic");
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute("href", "./classic/");
-  await expect(page.locator(".version-pick")).toContainText("新バージョン");
+  await expect(link).toContainText("クラシック版で遊ぶ");
+});
+
+test("CR-032: Palcade の外でも起動し、言語の切り替えをブラウザに覚える", async ({ page }) => {
+  const errors: string[] = [];
+  await start(page, errors);
+  expect(await page.evaluate(() => (window as unknown as { __palcadeHost: boolean }).__palcadeHost)).toBe(
+    false,
+  );
+  await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+  await page.click("#lang");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  expect(await page.evaluate(() => localStorage.getItem("dopa-pinball-locale"))).toBe("en");
+  await page.reload();
+  await expect(page.locator("#btn-start")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await pickChar(page);
+  await expect(page.locator("#hud-balls")).toBeVisible();
+  expect(errors).toEqual([]);
 });

@@ -8,8 +8,11 @@ export const VERSION_LABEL: Record<GameVersion, string> = {
   v2: "新バージョン",
 };
 
-/** クラシックの配信パス（このページからの相対） */
-export const CLASSIC_PATH = "./classic/";
+/**
+ * クラシックの配信パス（このページからの相対）。
+ * Palcade 用ビルドは play/classic/ に置く（scripts/build-palcade.mjs）。通常ビルド（Pages・Workers）は /classic/（CR-032）
+ */
+export const CLASSIC_PATH = __PALCADE_BUILD__ ? "./play/classic/index.html" : "./classic/";
 
 /** 版ごとに分けた localStorage のキー（例: `dopa-pinball-best:v2`） */
 export function storageKey(name: string, version: GameVersion = VERSION): string {

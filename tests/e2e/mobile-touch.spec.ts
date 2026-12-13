@@ -56,7 +56,7 @@ test("REQ-025: スキルボタンにたまり具合とタップの案内が出�
   await page.locator("#btn-skill").tap();
   expect(await page.evaluate(() => window.__pinball.world.balls.length)).toBeGreaterThan(1);
   await expect(page.locator("#skill-tip")).toBeHidden();
-  expect(await page.evaluate(() => localStorage.getItem("dopa-pinball-skill-tip"))).toBe("1");
+  expect(await page.evaluate(() => localStorage.getItem("dopa-pinball-skill-tip"))).toBe("true");
   // 一度使えば以後は吹き出しが出ない
   await page.reload();
   await pickChar(page, "kuro");

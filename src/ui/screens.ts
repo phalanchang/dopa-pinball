@@ -78,7 +78,7 @@ import {
   ranking,
 } from "../game/stats";
 import { skillTipSeen } from "../game/tips";
-import { VERSION } from "../game/version";
+import { CLASSIC_PATH, VERSION } from "../game/version";
 import { locale, t } from "../i18n";
 import { fetchRanking } from "../ranking";
 import { drawGem, drawObject } from "../render/renderer";
@@ -359,7 +359,7 @@ export class Screens {
       ${bestLine()}
       <button class="btn" id="btn-start" type="button">START</button>
       <button class="btn sub" id="btn-ranking" type="button">${t("title.ranking")}</button>
-      <a class="btn sub" id="btn-classic" href="./play/classic/index.html">${t("title.classic")}</a>
+      <a class="btn sub" id="btn-classic" href="${CLASSIC_PATH}">${t("title.classic")}</a>
       ${this.rankingBox()}
     `);
     void this.fillRanking();
