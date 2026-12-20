@@ -40,3 +40,17 @@ test("CR-020: window のリサイズ無しで #board が変わっても盤面が
   await expect.poll(async () => (await fill(page)).ch).toBeCloseTo(before.ch, 0);
   expect(errors).toEqual([]);
 });
+
+test("CR-033: スマホ幅で HUD が 1 行に収まる（言語切替は短い 1 ボタン）", async ({ page, evidence }) => {
+  const errors: string[] = [];
+  await start(page, errors);
+  await pickChar(page, "kuro");
+  const hudH = await page.evaluate(
+    () => (document.getElementById("hud") as HTMLElement).getBoundingClientRect().height,
+  );
+  expect(hudH).toBeLessThanOrEqual(60);
+  await expect(page.locator("#lang .lang-short")).toBeVisible();
+  await expect(page.locator("#lang .lang-opt").first()).toBeHidden();
+  await evidence.capture("スマホ幅の HUD");
+  expect(errors).toEqual([]);
+});

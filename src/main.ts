@@ -36,7 +36,8 @@ function applyStatic(): void {
     el.setAttribute("aria-label", t(el.dataset.i18nAria as never));
   }
   const ja = text.locale === "ja";
-  langBtn.innerHTML = `<span class="lang-opt${ja ? " on" : ""}">${t("lang.ja")}</span><span class="lang-opt${ja ? "" : " on"}">${t("lang.en")}</span>`;
+  // CR-033: スマホ幅では 2 つ並びを隠し、切り替え先の言語だけの短い表示（EN / JA）にする（HUD を 1 行に収める）
+  langBtn.innerHTML = `<span class="lang-opt${ja ? " on" : ""}">${t("lang.ja")}</span><span class="lang-opt${ja ? "" : " on"}">${t("lang.en")}</span><span class="lang-short">${ja ? "EN" : "JA"}</span>`;
   langBtn.title = ja ? "Click: English" : "クリック: 日本語";
 }
 applyStatic();
