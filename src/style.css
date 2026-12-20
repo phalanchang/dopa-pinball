@@ -926,6 +926,36 @@ kbd {
     padding: 6px 8px;
   }
 
+  /* CR-033: HUD を 1 行に収める（言語切替は切り替え先だけの短い表示。ラベルは折り返さない） */
+  #hud .label {
+    white-space: nowrap;
+    letter-spacing: 0.02em;
+  }
+
+  #hud .icon-btn {
+    padding: 0 6px;
+    font-size: 15px;
+  }
+
+  #hud .stat.grow {
+    overflow: hidden;
+  }
+
+  #hud .lang-btn {
+    align-items: center;
+    justify-content: center;
+  }
+
+  .lang-btn .lang-opt {
+    display: none;
+  }
+
+  .lang-btn .lang-short {
+    display: inline;
+    font-size: 12px;
+    font-weight: 900;
+  }
+
   /* ショップの商品: 幅が狭いので名前と価格を縦に積む（説明は省く） */
   .shop-card .item {
     flex-direction: column;
@@ -2092,6 +2122,9 @@ table.lb tr.me {
   white-space: nowrap;
   display: inline-flex;
   gap: 2px;
+}
+.lang-short {
+  display: none;
 }
 .lang-opt {
   padding: 5px 8px;
