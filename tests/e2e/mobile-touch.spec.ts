@@ -109,3 +109,55 @@ test("REQ-025 / CR-023: 盤面の左右の余白（canvas の外）を押して�
   expect(await page.evaluate(() => window.visualViewport?.scale ?? 1)).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test("CR-034: 盤面より下を押してもフリッパーが動き、プレイ中は盤面の外へのタッチも拡大に使われない", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  const errors: string[] = [];
+  await start(page, errors);
+  await pickChar(page, "kuro");
+  await page.evaluate(() => {
+    window.__pinball.world.spawnAt(240, 300, 0, 0); // 発射待ちを外し、フリッパー操作にする
+  });
+  await page.waitForTimeout(300);
+  const board = await page.locator("#board").boundingBox();
+  if (!board) throw new Error("盤面が無い");
+  const cdp = await page.context().newCDPSession(page);
+  const touch = async (type: "touchStart" | "touchEnd", x: number, y: number) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  const manual = () =>
+    page.evaluate(() => ({
+      ...(window.__pinball as unknown as { manual: { L: boolean; R: boolean } }).manual,
+    }));
+  // 盤面の下の余白（#app の下の padding）
+  const below = board.y + board.height + 2;
+  await touch("touchStart", board.x + 20, below);
+  expect((await manual()).L).toBe(true);
+  await touch("touchEnd", board.x + 20, below);
+  expect((await manual()).L).toBe(false);
+  await touch("touchStart", board.x + board.width - 20, below);
+  expect((await manual()).R).toBe(true);
+  await touch("touchEnd", board.x + board.width - 20, below);
+  // HUD（ボタンでない所）への touchstart はプレイ中は止める。ボタンへのタッチは止めない
+  const blocked = await page.evaluate(() => {
+    const fire = (el: Element) => {
+      const t = new Touch({ identifier: 1, target: el, clientX: 1, clientY: 1 });
+      const ev = new TouchEvent("touchstart", {
+        touches: [t],
+        targetTouches: [t],
+        bubbles: true,
+        cancelable: true,
+      });
+      el.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    };
+    return {
+      hud: fire(document.getElementById("hud-score") as Element),
+      skill: fire(document.getElementById("btn-skill") as Element),
+    };
+  });
+  expect(blocked).toEqual({ hud: true, skill: false });
+  expect(await page.evaluate(() => window.visualViewport?.scale ?? 1)).toBe(1);
+  expect(errors).toEqual([]);
+});

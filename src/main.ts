@@ -167,8 +167,17 @@ const pointerAction = new Map<number, "L" | "R" | "launch">();
 /** ボタン・入力欄など、押下（click）を残す要素か */
 const isControl = (t: EventTarget | null): boolean =>
   t instanceof Element && t.closest("button, a, input, select, textarea, label") !== null;
-board.addEventListener("pointerdown", (e) => {
-  if (game.phase !== "play" || isControl(e.target)) return;
+/**
+ * CR-034: 盤面エリアとして扱うか。#board の中に加えて、盤面より下（下の余白・ホームバーのあたり）も含める
+ * （連打で指が少し下にはみ出しても空振りせず、拡大の操作にもならないように）
+ */
+const onPlayArea = (e: { target: EventTarget | null; clientY: number }): boolean => {
+  if (isControl(e.target)) return false;
+  if (e.target instanceof Node && board.contains(e.target)) return true;
+  return e.clientY >= board.getBoundingClientRect().bottom;
+};
+document.addEventListener("pointerdown", (e) => {
+  if (game.phase !== "play" || !onPlayArea(e)) return;
   sound.unlock();
   let action: "L" | "R" | "launch";
   if (game.world.plungerBall() && game.world.balls.length === 1) {
@@ -180,7 +189,6 @@ board.addEventListener("pointerdown", (e) => {
     game.setFlipper(action, true);
   }
   pointerAction.set(e.pointerId, action);
-  board.setPointerCapture(e.pointerId);
   e.preventDefault();
 });
 const pointerUp = (e: PointerEvent) => {
@@ -190,8 +198,8 @@ const pointerUp = (e: PointerEvent) => {
   if (action === "launch") game.chargeRelease();
   else game.setFlipper(action, false);
 };
-board.addEventListener("pointerup", pointerUp);
-board.addEventListener("pointercancel", pointerUp);
+document.addEventListener("pointerup", pointerUp);
+document.addEventListener("pointercancel", pointerUp);
 board.addEventListener("contextmenu", (e) => e.preventDefault());
 
 // ---- CR-019 / FNC-022: iOS Safari のダブルタップ拡大・ピンチ拡大を止める ----
@@ -199,9 +207,9 @@ board.addEventListener("contextmenu", (e) => e.preventDefault());
 // ボタンの touchend は止めない（2 回目の押下が消え、ショップの連続購入・強化が効かなくなる）。ボタン側は CSS の touch-action で止める。
 // CR-023: プレイ中の盤面エリア（canvas の外の余白も）は touchstart / touchend ごと止める。
 // さらに画面のどこでも、ボタン以外への素早い 2 回目の touchend を止める（iOS は touch-action だけでは連打の拡大を止めきれない）
+// CR-034: プレイ中はボタン以外へのタッチを画面のどこでも止める（盤面の外に当たった指が 2 本指の拡大・ダブルタップ拡大にならないように）
 const blockOnBoard = (e: TouchEvent): boolean =>
-  e.target instanceof HTMLCanvasElement ||
-  (game.phase === "play" && e.target instanceof Node && board.contains(e.target) && !isControl(e.target));
+  e.target instanceof HTMLCanvasElement || (game.phase === "play" && !isControl(e.target));
 document.addEventListener(
   "touchstart",
   (e) => {
@@ -224,6 +232,26 @@ for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
   document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
 }
 document.addEventListener("dblclick", (e) => e.preventDefault());
+
+// CR-034: それでも拡大・ずれが起きたら、すぐ等倍・元の位置に戻す（操作バーが画面の外に出たままにしない）。
+// iOS Safari は viewport の meta を設定し直すと拡大率が 1 に戻る
+const viewportMeta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+const viewportContent = viewportMeta?.content ?? "";
+let resetting = false;
+function resetZoom(): void {
+  const vv = window.visualViewport;
+  if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
+  if (!vv || vv.scale <= 1.01 || !viewportMeta || resetting) return;
+  resetting = true;
+  viewportMeta.content = `${viewportContent}, minimum-scale=1`;
+  requestAnimationFrame(() => {
+    viewportMeta.content = viewportContent;
+    resetting = false;
+  });
+}
+window.visualViewport?.addEventListener("resize", resetZoom);
+window.visualViewport?.addEventListener("scroll", resetZoom);
+window.addEventListener("scroll", resetZoom);
 
 // ---- スキル / オートフリッパーのボタン ----
 const skillBtn = document.getElementById("btn-skill") as HTMLButtonElement;
